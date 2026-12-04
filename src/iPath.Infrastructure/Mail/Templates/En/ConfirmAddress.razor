@@ -1,0 +1,27 @@
+@inherits MailTemplate<ConfirmAddressMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Confirm your iPath email address</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Please confirm your email address to finish setting up your iPath account:</p>
+            <p><a href="@Model.Link">Confirm my email address</a></p>
+            <p>If you did not create an iPath account, you can ignore this mail.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Please confirm your email address to finish setting up your iPath account:
+
+@Model.Link
+
+If you did not create an iPath account, you can ignore this mail.</text>
+        break;
+}

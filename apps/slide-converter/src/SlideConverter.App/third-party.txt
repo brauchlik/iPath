@@ -1,0 +1,25 @@
+iPath Slide Converter: third-party software
+
+Inside this application:
+  Photino.NET and Photino.Native 4.0.x   Apache-2.0   https://github.com/tryphotino/photino.NET
+  WebView2Loader.dll (Microsoft)         WebView2 SDK licence   https://aka.ms/webview2
+  Velopack 1.2.x                         MIT          https://github.com/velopack/velopack
+  System.Security.Cryptography.ProtectedData 10.0.x   MIT   https://github.com/dotnet/runtime (Windows DPAPI: keeps the upload link protected)
+  The .NET runtime                       MIT          https://github.com/dotnet/runtime
+
+Licence texts carried with this application (next to this file):
+  LICENSE.txt                            the licence of iPath and of this application (MIT)
+  licenses/Apache-2.0.txt                Apache License 2.0 (Photino.NET and Photino.Native)
+  licenses/MIT-dotnet-velopack.txt       MIT text (.NET, ProtectedData, Velopack)
+  WebView2Loader.dll comes with its own Microsoft licence terms: https://aka.ms/webview2
+
+Downloaded by this PC at first start from the projects themselves (see engines.json; each file is checked against a
+fixed SHA-256 before use). Each is started as a separate program; none is part of this application:
+  libvips 8.19.0 (Windows build)         LGPL-2.1-or-later   https://github.com/libvips/libvips
+  OpenSlide 4.0.1                        LGPL-2.1            https://github.com/openslide/openslide
+  fftw (in the libvips build, unused)    GPL-2.0-or-later    https://www.fftw.org
+  Bio-Formats 8.5.0                      GPL-2.0             https://github.com/ome/bioformats
+  Eclipse Temurin JRE 21                 GPL-2.0 with Classpath Exception   https://adoptium.net
+  (The libvips bundle holds more libraries than these; some may be GPL as fftw is. Not checked.)
+
+The full list with notes is in THIRD-PARTY-NOTICES.md of the iPath repository (next to the LICENSE file at its top).

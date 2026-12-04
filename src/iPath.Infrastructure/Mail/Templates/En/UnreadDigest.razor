@@ -1,0 +1,27 @@
+@inherits MailTemplate<UnreadDigestMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>You have @Model.Count unread @(Model.Count == 1 ? "message" : "messages") in iPath</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>You have @Model.Count unread @(Model.Count == 1 ? "message" : "messages") in iPath. Please sign in to read @(Model.Count == 1 ? "it" : "them"):</p>
+            <p><a href="@Model.Link">Open iPath</a></p>
+            <p>We write again only when there are new messages.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+You have @Model.Count unread @(Model.Count == 1 ? "message" : "messages") in iPath. Please sign in to read @(Model.Count == 1 ? "it" : "them"):
+
+@Model.Link
+
+We write again only when there are new messages.</text>
+        break;
+}

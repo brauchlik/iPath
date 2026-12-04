@@ -1,0 +1,24 @@
+@inherits MailTemplate<ApplicationGrantedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Welcome to @Model.CommunityName</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Your application to join @Model.CommunityName on iPath was approved. You are now a member.</p>
+            <p><a href="@Model.Link">Open @Model.CommunityName</a></p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Your application to join @Model.CommunityName on iPath was approved. You are now a member.
+
+@Model.Link</text>
+        break;
+}

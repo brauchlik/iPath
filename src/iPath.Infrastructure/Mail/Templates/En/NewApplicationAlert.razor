@@ -1,0 +1,27 @@
+@inherits MailTemplate<NewApplicationAlertMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>iPath: a new application to approve</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello</p>
+            <p>There is a new application to join an iPath community you look after. Please sign in to look at it:</p>
+            <p><a href="@Model.Link">Open the applications</a></p>
+            <p>You get at most one such notice per community and hour.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello
+
+There is a new application to join an iPath community you look after. Please sign in to look at it:
+
+@Model.Link
+
+You get at most one such notice per community and hour.</text>
+        break;
+}

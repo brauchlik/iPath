@@ -1,0 +1,14 @@
+# NOT RUN on a server yet: only checked with "docker compose config".
+# Optional override for deploy/portainer-stack.yml: a Mailpit that catches every mail, for a test server (nothing leaves the host).
+#   docker compose -f portainer-stack.yml -f compose.mailpit.yml up -d        with, in .env or the stack variables:
+#   COMPOSE_PROFILES=mailpit   (with the https profile as well: COMPOSE_PROFILES=https,mailpit)
+#   Mail__SenderAddress=ipath@example.org   Mail__Host=mailpit   Mail__Port=1025   Mail__Security=None   (Mail__Username/Password empty)
+# The mail screen is on http://127.0.0.1:${MAILPIT_PORT:-8026} on the server (loopback only; reach it through an SSH tunnel).
+# Remove the profile and the Mail__ lines again to leave the test mode.
+services:
+  mailpit:
+    profiles: ["mailpit"]
+    image: docker.io/axllent/mailpit:v1.32.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"

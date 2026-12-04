@@ -1,0 +1,24 @@
+@inherits MailTemplate<EmailChangedNoticeMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Your iPath email address was changed</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>An iPath administrator changed the email address of your account. Mails from iPath no longer go to this address.</p>
+            <p>If this was not expected, tell an administrator.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+An iPath administrator changed the email address of your account. Mails from iPath no longer go to this address.
+
+If this was not expected, tell an administrator.</text>
+        break;
+}

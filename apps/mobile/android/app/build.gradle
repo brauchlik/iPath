@@ -1,0 +1,223 @@
+import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+// The app version lives in one place: "version" in apps/mobile/package.json (X.Y.Z). versionName is that text; versionCode is major*10000 + minor*100 + patch (0.2.7 gives 207), so every
+// new version is above the previous one and Android can tell the APKs apart. Never put a literal versionName or versionCode here (npm run check:version fails on it).
+def appPackageJson = file('../../package.json')
+def appVersionName = new JsonSlurper().parse(appPackageJson).version
+def appVersionParts = (appVersionName instanceof String ? appVersionName : '') =~ /^(\d+)\.(\d+)\.(\d+)$/
+if (!appVersionParts.matches()) {
+    throw new GradleException("The version in apps/mobile/package.json must be X.Y.Z (digits only), found '${appVersionName}'.")
+}
+def (appMajor, appMinor, appPatch) = [1, 2, 3].collect { appVersionParts.group(it).toLong() }
+if (appMinor >= 100 || appPatch >= 100) {
+    throw new GradleException("The version ${appVersionName} in apps/mobile/package.json has a minor or patch number of 100 or more; versionCode (major*10000 + minor*100 + patch) needs both below 100.")
+}
+def appVersionCodeLong = appMajor * 10000 + appMinor * 100 + appPatch
+if (appVersionCodeLong < 1 || appVersionCodeLong > 2100000000) {
+    throw new GradleException("The version ${appVersionName} in apps/mobile/package.json gives versionCode ${appVersionCodeLong}; Android needs 1 to 2100000000.")
+}
+int appVersionCode = appVersionCodeLong
+
+android {
+    namespace = "org.ipathnetwork.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "org.ipathnetwork.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode appVersionCode
+        versionName appVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // PUSH1: IPathMessagingService extends FirebaseMessagingService. The push plugin declares firebase-messaging as "implementation", which the app module cannot see, so the app declares it itself (same version, set in variables.gradle).
+    implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// PUSH1: push with the app closed (Firebase Cloud Messaging) is optional. The client configuration google-services.json is NOT in the repository (it is ignored by git, see
+// android/.gitignore and ../../.gitignore): the build machine keeps it outside every repository and copies it here, as app/google-services.json, just before Gradle runs, and deletes the
+// copy afterwards (docs: apps/mobile/README.md). The Google services plugin is applied only when the file is there; a build without it is a normal build with push off (the
+// app then never asks Firebase for a token, see src/notices/pushRegistration.ts), exactly like the Capacitor template's own optional plugin.
+def googleServicesFile = file('google-services.json')
+if (googleServicesFile.isFile() && googleServicesFile.length() > 0) {
+    apply plugin: 'com.google.gms.google-services'
+    logger.lifecycle('google-services.json found: this build can use push notifications.')
+} else {
+    logger.lifecycle('No google-services.json: this build has push notifications off.')
+}
+
+
+// A release APK is made only from the production web build (see scripts/build-apk.mjs and vite.config.ts: build-kind.txt). A debug or e2e web build carries the
+// tester settings, so Gradle refuses to package it as a release.
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') {
+        task.doFirst {
+            def marker = file('src/main/assets/public/build-kind.txt')
+            def kind = marker.exists() ? marker.text.trim() : '(missing)'
+            if (kind != 'production') {
+                throw new GradleException("A release build needs the production web build (npm run apk:release); the synced web build is '${kind}'.")
+            }
+        }
+    }
+}
+
+
+// Debug-only trust anchor. The test server uses a certificate that is not issued by a system authority, so the DEBUG APK can additionally trust one certificate, named at
+// build time by the environment variable IPATH_DEBUG_TRUST_CERT (path of a PEM or DER file). The configuration and the certificate are generated into app/build (never into
+// src/, never committed) and only the debug variant gets them; src/debug/AndroidManifest.xml points at the generated @xml/network_security_config. Without the variable the
+// debug APK trusts the system authorities only. The release variant has no networkSecurityConfig at all and a check below fails the build of every non-debug variant if that changes.
+abstract class GenerateDebugTrustConfig extends DefaultTask {
+    @Input @Optional
+    abstract Property<String> getCertPath()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutDir()
+
+    GenerateDebugTrustConfig() {
+        outputs.upToDateWhen { false }
+    }
+
+    @TaskAction
+    void generate() {
+        def res = outDir.get().asFile
+        project.delete(res)
+        def xml = new File(res, 'xml')
+        xml.mkdirs()
+        def path = certPath.getOrNull()
+        def anchors = '<certificates src="system" />'
+        if (path != null && !path.trim().isEmpty()) {
+            def source = new File(path)
+            if (!source.isFile() || !source.canRead()) {
+                throw new GradleException("IPATH_DEBUG_TRUST_CERT is set but names no readable file. Give the path of a PEM or DER certificate file, or unset the variable.")
+            }
+            def cert
+            try {
+                def bytes = source.bytes
+                def pem = new String(bytes, 'ISO-8859-1') =~ /(?s)-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/
+                // A PEM file: take its first certificate block (other blocks, such as a private key, are ignored). Anything else must be DER.
+                def input = pem.find() ? new ByteArrayInputStream(pem.group(0).getBytes('ISO-8859-1')) : new ByteArrayInputStream(bytes)
+                cert = java.security.cert.CertificateFactory.getInstance('X.509').generateCertificate(input)
+            } catch (Exception ignored) {
+                throw new GradleException("IPATH_DEBUG_TRUST_CERT does not name a PEM or DER X.509 certificate file.")
+            }
+            // Only the certificate itself is written (re-encoded as DER), so a file that also holds a private key never puts the key into the APK.
+            def raw = new File(res, 'raw')
+            raw.mkdirs()
+            new File(raw, 'ipath_debug_trust.der').bytes = cert.encoded
+            anchors += '\n            <certificates src="@raw/ipath_debug_trust" />'
+        }
+        def overrides = anchors.contains('@raw') ? """
+    <debug-overrides>
+        <trust-anchors>
+            ${anchors}
+        </trust-anchors>
+    </debug-overrides>""" : ''
+        new File(xml, 'network_security_config.xml').text = """<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>${overrides}
+</network-security-config>
+"""
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        def generate = tasks.register('generateDebugTrustConfig', GenerateDebugTrustConfig) {
+            certPath.set(providers.environmentVariable('IPATH_DEBUG_TRUST_CERT'))
+            outDir.set(layout.buildDirectory.dir('generated/ipathDebugTrust/res'))
+        }
+        variant.sources.res.addGeneratedSourceDirectory(generate, { it.outDir })
+    }
+}
+
+// Every variant except debug must carry no extra trust: no networkSecurityConfig in its FINAL merged manifest, usesCleartextTraffic="false" kept, and no network security
+// configuration or debug trust certificate in its merged resources. One check is registered per variant (release, and any build type added later, with or without flavors);
+// it takes the variant's merged manifest through the variant API and the output of its mergeResources task, so Gradle runs those first. The APK tasks (package, assemble) and the
+// bundle tasks (packageBundle, bundle) of the variant depend on the check, so no packaging path skips it. A missing input fails the build, the check never passes on nothing.
+abstract class VerifyStrictTransport extends DefaultTask {
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getMergedManifest()
+
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getMergedRes()
+
+    @Input
+    abstract Property<String> getVariantName()
+
+    @TaskAction
+    void verify() {
+        def problems = []
+        def manifest = mergedManifest.get().asFile
+        if (!manifest.isFile()) {
+            problems << 'the merged manifest to check is missing'
+        } else {
+            def text = manifest.text
+            if (text.contains('networkSecurityConfig')) problems << 'the merged manifest has networkSecurityConfig'
+            if (!text.contains('android:usesCleartextTraffic="false"')) problems << 'the merged manifest lost usesCleartextTraffic="false"'
+        }
+        def res = mergedRes.get().asFile
+        def files = res.isDirectory() ? project.fileTree(res).files : []
+        if (files.isEmpty()) problems << 'no merged resources found to check'
+        files.each {
+            if (it.name.contains('network_security_config') || it.name.contains('ipath_debug_trust')) problems << "the merged resources carry the debug trust configuration (${it.name})"
+        }
+        if (problems) {
+            throw new GradleException("The ${variantName.get()} build must not carry the debug trust configuration:\n  " + problems.join('\n  '))
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.buildType == 'debug') return
+        def cap = variant.name.capitalize()
+        def check = tasks.register("verify${cap}StrictTransport", VerifyStrictTransport) {
+            variantName.set(variant.name)
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST.INSTANCE))
+        }
+        // The merged resources of the same variant: the output directory of its mergeResources task, which the check also depends on by name (a missing task fails the build).
+        check.configure {
+            dependsOn "merge${cap}Resources"
+            mergedRes.set(providers.provider { tasks.getByName("merge${cap}Resources").outputDir.get() })
+        }
+        def guarded = ["package${cap}".toString(), "assemble${cap}".toString(), "package${cap}Bundle".toString(), "bundle${cap}".toString()]
+        tasks.matching { it.name in guarded }.configureEach { dependsOn check }
+    }
+}

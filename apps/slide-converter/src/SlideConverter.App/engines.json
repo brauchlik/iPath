@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "vips",
+      "title": "libvips with OpenSlide (reads SVS and writes the slide file)",
+      "version": "8.19.0",
+      "url": "https://github.com/libvips/build-win64-mxe/releases/download/v8.19.0/vips-dev-x64-all-8.19.0.zip",
+      "sha256": "93ec360ed025340fc50772a1cf708713c2b2f0031f79aaa56887073ec9ca49e9",
+      "size": 19680104,
+      "kind": "zip",
+      "stripTopFolder": true,
+      "main": "bin/vips.exe",
+      "licence": "LGPL-2.1-or-later (libvips, OpenSlide); this bundle also holds GPL-2.0 fftw, which is not used",
+      "source": "https://github.com/libvips/build-win64-mxe",
+      "platforms": ["win-x64"],
+      "needed": ["svs", "vsi"]
+    },
+    {
+      "id": "bioformats",
+      "title": "Bio-Formats (reads Olympus VSI)",
+      "version": "8.5.0",
+      "url": "https://downloads.openmicroscopy.org/bio-formats/8.5.0/artifacts/bioformats_package.jar",
+      "sha256": "c6e60665d53a334b66e4d635340151f403dfe57a64704c573dd4c03b873befb9",
+      "size": 53843906,
+      "kind": "file",
+      "main": "bioformats_package.jar",
+      "licence": "GPL-2.0 (run as a separate program)",
+      "source": "https://github.com/ome/bioformats",
+      "platforms": ["win-x64", "linux-x64", "osx"],
+      "needed": ["vsi"]
+    },
+    {
+      "id": "jre",
+      "title": "Java runtime (Eclipse Temurin 21, needed by Bio-Formats)",
+      "version": "21.0.13.1+2",
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+      "sha256": "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
+      "size": 49108427,
+      "kind": "zip",
+      "stripTopFolder": true,
+      "main": "bin/java.exe",
+      "licence": "GPL-2.0 with Classpath Exception",
+      "source": "https://adoptium.net",
+      "platforms": ["win-x64"],
+      "needed": ["vsi"]
+    }
+  ]
+}

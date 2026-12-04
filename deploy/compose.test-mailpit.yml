@@ -1,0 +1,89 @@
+# Minimal local test install: iPath (built from this repo) + Postgres + Mailpit, all mail caught by Mailpit.
+# Build context is the repo root (one level up from this file). From the deploy folder:
+#   cd deploy
+#   $env:POSTGRES_PASSWORD = "<any hex string, e.g. from: openssl rand -hex 24>"        (bash: export POSTGRES_PASSWORD=...)
+#   export IPATH_COMMIT=$(git rev-parse --short HEAD) IPATH_BUILT_ON=$(date -u +%FT%TZ)      (optional: the About page shows them)
+#   podman compose -f compose.test-mailpit.yml up -d --build
+#   podman compose -f compose.test-mailpit.yml exec ipath_server dotnet iPath.Api.dll create-admin you@example.org your.name --by <your-name>
+# Open http://localhost:8090 (iPath) and http://localhost:8026 (Mailpit: every mail iPath sends lands here, nothing leaves the machine).
+# Ports 8090 and 8026 avoid the dev stack (5080, 5173, 8025, 1025, 8080). Remove everything again with: ... down -v
+# Production mode over plain http works only on localhost (browsers accept secure cookies there); for another machine use
+# portainer-stack.yml with its https profile. Override the ports with IPATH_PORT and MAILPIT_PORT.
+# ICD-O value sets (optional, WHO licence, never in the repo): add under ipath_server > volumes
+#     - ${IPATH_VALUESETS_DIR}:/valuesets:ro
+# and under environment  ValueSets__Folder: /valuesets  (the host folder must exist: Podman refuses a missing bind source).
+# Without them the app starts and shows plain code fields.
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_DB: ipath
+      POSTGRES_USER: ipathuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (hex only)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ipathuser -d ipath"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.32.0
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"
+
+  # A new named volume is owned by root; the app runs as the image's non-root user (1654).
+  volume_owner:
+    image: docker.io/library/busybox:1.37
+    user: "0"
+    command: ["chown", "-R", "1654:1654", "/data"]
+    volumes:
+      - ipath_data:/data
+
+  ipath_server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      # VERSION2: the About page shows these; export them before "up --build" (see RUNBOOK 8c), else the commit shows as unknown.
+      args:
+        IPATH_COMMIT: ${IPATH_COMMIT:-unknown}
+        IPATH_BUILT_ON: ${IPATH_BUILT_ON:-}
+    image: ipath-api:test
+    depends_on:
+      db:
+        condition: service_healthy
+      volume_owner:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      App__PublicBaseUrl: http://localhost:${IPATH_PORT:-8090}/
+      AllowedHosts: localhost;127.0.0.1
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=ipath;Username=ipathuser;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      Files__Root: /data/files
+      Mail__SenderAddress: ipath@example.org
+      Mail__SenderName: iPath test
+      Mail__Host: mailpit
+      Mail__Port: "1025"
+      Mail__Security: None
+    ports:
+      - "127.0.0.1:${IPATH_PORT:-8090}:8080"
+    volumes:
+      - ipath_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  pgdata:
+  ipath_data:

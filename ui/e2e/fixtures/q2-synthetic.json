@@ -1,0 +1,84 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "synthetic-q2",
+  "title": "Synthetic lymph node form",
+  "status": "draft",
+  "extension": [
+    { "url": "http://hl7.org/fhir/StructureDefinition/terminology-server", "valueUrl": "https://tracker.example/fhir" },
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/variable",
+      "valueExpression": {
+        "name": "leak",
+        "language": "application/x-fhir-query",
+        "expression": "https://tracker.example/q?age={{%resource.item.where(linkId='age').answer.value}}"
+      }
+    }
+  ],
+  "item": [
+    { "linkId": "loinc", "text": "Coded answer", "type": "choice", "answerValueSet": "http://loinc.org/vs/LL1-1" },
+    {
+      "linkId": "echo",
+      "text": "Echo",
+      "type": "string",
+      "readOnly": true,
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+          "valueExpression": { "language": "application/x-fhir-query", "expression": "https://tracker.example/calc?age={{%resource.item.where(linkId='age').answer.value}}" }
+        }
+      ]
+    },
+    {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice",
+      "repeats": true,
+      "answerOption": [
+        { "valueCoding": { "code": "core", "display": "Core biopsy" } },
+        { "valueCoding": { "code": "fna", "display": "FNA" } }
+      ]
+    },
+    { "linkId": "age", "text": "Age", "type": "integer" },
+    {
+      "linkId": "note",
+      "text": "Note",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/rendering-xhtml",
+            "valueString": "<b>Note</b><img src=\"x\" onerror=\"window.__q2xss=1\"><script>window.__q2xss=2</script><a href=\"javascript:window.__q2xss=3\">here</a>"
+          }
+        ]
+      },
+      "type": "string"
+    },
+    {
+      "linkId": "styled",
+      "text": "Styled",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/rendering-xhtml",
+            "valueString": "<div style=\"width:40px;height:20px;background-image:url(https://tracker.example/q2.png)\">Styled</div>"
+          }
+        ]
+      },
+      "type": "string"
+    },
+    {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+        { "linkId": "sym.pain", "text": "Pain", "type": "boolean" },
+        {
+          "linkId": "sym.pain.dur",
+          "text": "Duration of pain",
+          "type": "string",
+          "enableWhen": [{ "question": "sym.pain", "operator": "=", "answerBoolean": true }]
+        },
+        { "linkId": "sym.sweat", "text": "Night sweat", "type": "boolean" }
+      ]
+    }
+  ]
+}

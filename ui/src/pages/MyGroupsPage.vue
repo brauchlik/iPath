@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import { groupSortFromQuery, groupSortToQuery, sortAfterClick, sortGroups, type GroupSort } from '../content/myGroupsSort';
+import { badgeText, badgeTitle } from '../content/badgeCount';
+import Icon from '../components/Icon.vue';
+import { useGroups } from '../content/useGroups';
+import { useSession } from '../session/useSession';
+import AppShell from '../components/AppShell.vue';
+import SubscriptionDialog from '../components/SubscriptionDialog.vue';
+
+// "My groups": the groups used to be a list in the sidebar; they live on this page now, with their case totals and unread counts.
+const { t, locale } = useI18n();
+const me = useSession().me;
+const { groups, failed, ensure, refreshCounts } = useGroups();
+const route = useRoute();
+const router = useRouter();
+
+// MOBILE-UI3: the home page's community rows lead here with ?community=<id>: only the groups the user is in, of that community. The key lives in the
+// address like the other list state. The list is the user's own groups, so a community the user is not in (or an unknown id) shows an empty list.
+const communityId = computed(() => (typeof route.query.community === 'string' ? route.query.community : ''));
+// Sorted by the column in the address; the default is the name, A to Z.
+const order = computed(() => groupSortFromQuery(route.query.sort, route.query.desc));
+const shown = computed(() => sortGroups((groups.value ?? []).filter((g) => !communityId.value || g.communityId === communityId.value), order.value, locale.value));
+const sortBy = (column: GroupSort) => router.replace({ path: route.path, query: { ...route.query, ...groupSortToQuery(sortAfterClick(order.value, column)) } });
+const ariaSort = (column: GroupSort) => (order.value.sort !== column ? 'none' : order.value.desc ? 'descending' : 'ascending');
+const arrow = (column: GroupSort) => (order.value.sort !== column ? null : order.value.desc ? 'arrow_drop_down' : 'arrow_drop_up');
+const communityName = computed(() => (groups.value ?? []).find((g) => g.communityId === communityId.value)?.communityName
+  ?? me.value?.memberships.find((m) => m.communityId === communityId.value)?.name ?? '');
+const columns = computed<{ key: GroupSort; label: string; cls?: string }[]>(() => [
+  { key: 'name', label: t('admin.group.one') },
+  { key: 'community', label: t('admin.communityLabel'), cls: 'hide-phone' },
+  { key: 'role', label: t('shell.myGroups.role'), cls: 'hide-phone' },
+  { key: 'cases', label: t('shell.myGroups.cases'), cls: 'nowrap-num' },
+]);
+// NOTIF1: the bell of a row opens the subscription dialog of that group.
+const notifying = ref<{ id: string; name: string } | null>(null);
+const clearCommunity = () => router.replace({ path: route.path, query: { ...route.query, community: undefined } });
+
+// The shared list is loaded once per sign-in and kept right by the live stream; opening the page takes the server's answer once more (without
+// blanking the list), so a group made or joined while no event reached this tab (stream down, reconnecting, an event the server cannot name)
+// is not missing until a reload (LIVE2).
+onMounted(() => {
+  if (!me.value) return;
+  const loaded = groups.value !== null;
+  void ensure(me.value.account.id);
+  if (loaded) void refreshCounts();
+});
+</script>
+
+<template>
+  <AppShell>
+    <main class="page-wide">
+      <h1 tabindex="-1">{{ t('shell.nav.myGroups') }}</h1>
+      <p v-if="failed" class="note bad" role="alert">{{ t('shell.nav.groupsFailed') }}</p>
+      <p v-else-if="groups === null" class="sub" aria-busy="true">{{ t('common.loading') }}</p>
+      <p v-else-if="groups.length === 0" class="empty" data-testid="groups-empty">{{ t('shell.nav.noGroups') }}</p>
+      <template v-else>
+        <p v-if="communityId" class="comm-filter" data-testid="groups-community-filter">
+          <span>{{ t('shell.myGroups.inCommunity', { name: communityName || '…' }) }}</span>
+          <button type="button" class="chip" data-testid="groups-community-clear" @click="clearCommunity">{{ t('shell.myGroups.showAll') }}</button>
+        </p>
+        <p v-if="shown.length === 0" class="empty" data-testid="groups-community-empty">{{ t('shell.myGroups.noneInCommunity') }}</p>
+      </template>
+      <table v-if="shown.length > 0" class="admintable" data-testid="my-groups-table">
+        <thead>
+          <tr>
+            <th v-for="c in columns" :key="c.key" scope="col" :class="c.cls" :aria-sort="ariaSort(c.key)">
+              <button type="button" class="sortbtn" :data-testid="`sort-${c.key}`" @click="sortBy(c.key)">
+                {{ c.label }} <Icon v-if="arrow(c.key)" :name="arrow(c.key)!" size="18" />
+              </button>
+            </th>
+            <th scope="col"><span class="sr-only">{{ t('notif.dialog.title') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="group in shown" :key="group.id" :data-group="group.id">
+            <td><RouterLink class="link" :to="`/groups/${group.id}`">{{ group.name }}</RouterLink></td>
+            <td class="hide-phone">{{ group.communityName }}</td>
+            <td class="hide-phone">
+              <span v-if="group.access.isModerator" class="bd imp">{{ t('admin.group.moderator') }}</span>
+              <span v-if="group.access.canManage && !group.access.isModerator" class="bd adm">{{ t('admin.group.manager') }}</span>
+            </td>
+            <td class="nowrap-num">
+              <span data-testid="total-count">{{ group.totalCount }}</span>
+              <span v-if="group.unreadCount > 0" class="bd lock" data-testid="unread-count" :title="badgeTitle(group.unreadCount) ?? t('shell.nav.unread')">{{ badgeText(group.unreadCount) }}</span>
+            </td>
+            <td class="nowrap-num">
+              <button type="button" class="sbtn" :title="t('notif.dialog.open')" :aria-label="t('notif.dialog.open')" data-testid="group-bell" @click="notifying = { id: group.id, name: group.name }">
+                <Icon name="notifications" size="18" />
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <SubscriptionDialog v-if="notifying" :group-id="notifying.id" :group-name="notifying.name" @close="notifying = null" />
+    </main>
+  </AppShell>
+</template>

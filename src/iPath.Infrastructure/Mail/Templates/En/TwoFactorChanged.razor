@@ -1,0 +1,24 @@
+@inherits MailTemplate<TwoFactorChangedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Two-factor authentication was switched @(Model.Enabled ? "on" : "off") for your iPath account</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Two-factor authentication with an authenticator app was switched @(Model.Enabled ? "on" : "off") for your iPath account.</p>
+            <p>If this was not you, tell another administrator right away.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Two-factor authentication with an authenticator app was switched @(Model.Enabled ? "on" : "off") for your iPath account.
+
+If this was not you, tell another administrator right away.</text>
+        break;
+}

@@ -1,0 +1,26 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "synthetic-w2-site",
+  "title": "Synthetic site form",
+  "description": "Synthetic: case type, age and one question",
+  "status": "draft",
+  "item": [
+    {
+      "linkId": "case-type",
+      "text": "Case type",
+      "type": "choice",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl",
+          "valueCodeableConcept": { "coding": [{ "system": "http://hl7.org/fhir/questionnaire-item-control", "code": "radio-button" }] }
+        }
+      ],
+      "answerOption": [
+        { "valueCoding": { "code": "fna", "display": "FNA" } },
+        { "valueCoding": { "code": "excision", "display": "Excision" } }
+      ]
+    },
+    { "linkId": "age", "text": "Age", "type": "integer" },
+    { "linkId": "question", "text": "Question to the group", "type": "string" }
+  ]
+}

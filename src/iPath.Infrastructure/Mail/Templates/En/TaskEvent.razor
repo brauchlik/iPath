@@ -1,0 +1,54 @@
+@inherits MailTemplate<TaskEventMail>
+@preservewhitespace true
+@{
+    // TASKMAIL1: the event in plain words, the group and its community, for a proposal the deadline, and a link. Never a case title, a person, a reason or a body site.
+    var what = Model.Kind switch
+    {
+        "TaskProposed" => "A task was proposed to you",
+        "TaskAssigned" => "A task was assigned to you",
+        "TaskDeclined" => "A task was declined",
+        "TaskReturned" => "A task was returned",
+        "TaskExpired" => "A task expired",
+        "TaskCompleted" => "A task was completed",
+        "TaskCancelled" => "A task was cancelled",
+        "TaskUnassigned" => "A case has nobody for its task",
+        _ => "There is a task event",
+    };
+}
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>@what in iPath</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>@what.</p>
+            <p>Group: @Model.GroupName (@Model.CommunityName)</p>
+            @if (Model.Deadline is not null)
+            {
+                <p>Please answer by @Model.Deadline.</p>
+            }
+            <p><a href="@Model.Link">Open the case</a></p>
+            <p>You get this mail because you switched on "Email me about tasks" in your notification settings. You can switch it off there. No case details are included.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+@what.
+
+Group: @Model.GroupName (@Model.CommunityName)
+@if (Model.Deadline is not null)
+{
+<text>Please answer by @Model.Deadline.
+</text>
+}
+
+Open the case: @Model.Link
+
+You get this mail because you switched on "Email me about tasks" in your notification settings. You can switch it off there. No case details are included.</text>
+        break;
+}

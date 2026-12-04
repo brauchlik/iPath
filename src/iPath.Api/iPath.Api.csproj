@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>ipath-api-6d1f0c52-3a4e-4f7b-9c1a-2b8e5d7f9a10</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\iPath.Infrastructure\iPath.Infrastructure.csproj" />
+    <ProjectReference Include="..\iPath.Migrations.Sqlite\iPath.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\iPath.Migrations.Postgres\iPath.Migrations.Postgres.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Internal\Generated\**\*.cs" Watch="false" />
+  </ItemGroup>
+  <!-- Holds seed-dev's development admin password: never part of a published install. -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <!-- One publish for every host: the built UI (ui/dist, from "npm run build") goes into wwwroot of the publish folder and
+       of the container image. A publish without it fails, so an API without a UI is never shipped by accident. -->
+  <PropertyGroup>
+    <UiDist>$(MSBuildThisFileDirectory)..\..\ui\dist\</UiDist>
+    <ContainerRepository>ipath-api</ContainerRepository>
+    <ContainerImageTags>latest</ContainerImageTags>
+  </PropertyGroup>
+  <!-- VERSION2: deploy/publish.ps1 -Container passes -p:IPathCommit and -p:IPathBuiltOn; the PublishContainer image carries them as the environment
+       variables the server reads (the Dockerfile does the same from its build arguments). Without them the server shows an unknown commit. -->
+  <ItemGroup>
+    <ContainerEnvironmentVariable Include="IPATH_BUILD_COMMIT" Value="$(IPathCommit)" Condition="'$(IPathCommit)' != ''" />
+    <ContainerEnvironmentVariable Include="IPATH_BUILD_TIME" Value="$(IPathBuiltOn)" Condition="'$(IPathBuiltOn)' != ''" />
+  </ItemGroup>
+  <Target Name="IncludeBuiltUi" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <Error Condition="!Exists('$(UiDist)index.html')" Text="ui/dist/index.html is missing: build the UI first (cd ui; npm ci; npm run build), or use deploy/publish.ps1." />
+    <ItemGroup>
+      <BuiltUiFile Include="$(UiDist)**" />
+      <ResolvedFileToPublish Include="@(BuiltUiFile)" RelativePath="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+  <!-- Licence notices travel with every binary distribution (publish folder, Dockerfile image, PublishContainer image): THIRD-PARTY-NOTICES.md and licenses/
+       (for example Magick.NET's Notice.txt, which the NuGet package does not copy to the publish output) go next to the application. Dockerfile copies both into its build stage. -->
+  <PropertyGroup>
+    <NoticesFile>$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.md</NoticesFile>
+    <LicensesDir>$(MSBuildThisFileDirectory)..\..\licenses\</LicensesDir>
+  </PropertyGroup>
+  <Target Name="IncludeLicenceNotices" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <Error Condition="!Exists('$(NoticesFile)') Or !Exists('$(LicensesDir)Magick.NET-Notice.txt')" Text="THIRD-PARTY-NOTICES.md or licenses/Magick.NET-Notice.txt is missing: a binary distribution must carry its licence notices." />
+    <ItemGroup>
+      <LicenceFile Include="$(LicensesDir)**" />
+      <ResolvedFileToPublish Include="$(NoticesFile)" RelativePath="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="@(LicenceFile)" RelativePath="licenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+</Project>

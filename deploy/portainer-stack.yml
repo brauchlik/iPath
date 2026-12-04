@@ -1,0 +1,127 @@
+# Portainer stack that builds iPath from the repository (no registry). Stacks > Add stack > Repository, compose path
+# deploy/portainer-stack.yml; every setting below is a Portainer environment variable (see deploy/PORTAINER.md).
+# The build context is the repository root (one level up from this file). Same services as docker-compose.yml.
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ipath
+      POSTGRES_USER: ipathuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (hex only, e.g. openssl rand -hex 24)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ipathuser -d ipath"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # A new named volume is owned by root; the app runs as the image's non-root user (1654) and must be able to write.
+  volume_owner:
+    image: docker.io/library/busybox:1.37
+    user: "0"
+    command: ["chown", "-R", "1654:1654", "/data"]
+    volumes:
+      - ipath_data:/data
+
+  ipath_server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      # VERSION2: shown on the About page and by GET /api/version. Portainer cannot compute them: set IPATH_COMMIT (short commit) and IPATH_BUILT_ON
+      # (UTC, 2026-12-04T12:30:00Z) as environment variables of the stack, or leave them (the commit then shows as unknown).
+      args:
+        IPATH_COMMIT: ${IPATH_COMMIT:-unknown}
+        IPATH_BUILT_ON: ${IPATH_BUILT_ON:-}
+    image: ipath-api:${IPATH_TAG:-portainer}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      volume_owner:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Files__Root: /data/files
+      ValueSets__Folder: /valuesets
+      Files__MaxUploadBytes: ${Files__MaxUploadBytes:-4294967296}
+      # Quotas in bytes (empty = unlimited), the zip-unpack limit (empty = 4 times the upload limit) and the "new" window in days (empty = 30).
+      Files__MaxStoredBytesPerUser: ${Files__MaxStoredBytesPerUser:-}
+      Files__MaxBytesPerUserPerDay: ${Files__MaxBytesPerUserPerDay:-}
+      Files__MaxUncompressedBytes: ${Files__MaxUncompressedBytes:-}
+      Cases__NewWindowDays: ${Cases__NewWindowDays:-}
+      App__PublicBaseUrl: ${App__PublicBaseUrl:?Set App__PublicBaseUrl, e.g. https://ipath.example.org/ (https, trailing slash)}
+      AllowedHosts: ${AllowedHosts:?Set AllowedHosts, e.g. ipath.example.org;localhost;127.0.0.1}
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=ipath;Username=ipathuser;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      # The proxy in front, as the container sees it: the bridge network. Narrow it to the proxy's address if you know it.
+      Hosting__TrustedNetworks__0: ${Hosting__TrustedNetworks__0:-172.16.0.0/12}
+      # Mail stays off (queued, nothing sent) while Mail__SenderAddress is empty.
+      Mail__SenderAddress: ${Mail__SenderAddress:-}
+      Mail__SenderName: ${Mail__SenderName:-iPath}
+      Mail__Host: ${Mail__Host:-smtp.example.org}
+      Mail__Port: ${Mail__Port:-587}
+      Mail__Security: ${Mail__Security:-StartTls}
+      Mail__Username: ${Mail__Username:-}
+      Mail__Password: ${Mail__Password:-}
+      # Google sign-in is off while both are empty.
+      Authentication__Google__ClientId: ${Authentication__Google__ClientId:-}
+      Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}
+      # OpenTelemetry export is off while OpenTelemetry__Enabled is not true. The collector must be reachable from the container (not localhost).
+      OpenTelemetry__Enabled: ${OpenTelemetry__Enabled:-false}
+      OpenTelemetry__Logs__Enabled: ${OpenTelemetry__Logs__Enabled:-false}
+      OpenTelemetry__ServiceName: ${OpenTelemetry__ServiceName:-iPath.Api}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+    ports:
+      - "${IPATH_BIND:-127.0.0.1}:${IPATH_PORT:-8080}:8080"
+    volumes:
+      - ipath_data:/data
+      - ${IPATH_VALUESETS_DIR:-/opt/ipath/valuesets}:/valuesets:ro      # the operator's ICD-O value-set files (PORTAINER.md)
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # Optional HTTPS for a LAN install: only started with COMPOSE_PROFILES=https (see deploy/PORTAINER.md).
+  # The Caddyfile is written from the command instead of bind-mounted: a relative bind mount of a repo file is not reliable
+  # in Portainer's repository stacks (the clone lives in Portainer's own data path, not on the Docker host).
+  caddy:
+    profiles: ["https"]
+    image: docker.io/library/caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      ipath_server:
+        condition: service_healthy
+    environment:
+      IPATH_HOSTNAME: ${IPATH_HOSTNAME:-localhost}
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<'EOF'
+        {$$IPATH_HOSTNAME} {
+          tls internal
+          reverse_proxy ipath_server:8080
+        }
+        EOF
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    ports:
+      - "${IPATH_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  ipath_data:
+  caddy_data:
+  caddy_config:

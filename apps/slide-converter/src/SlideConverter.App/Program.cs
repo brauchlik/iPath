@@ -1,0 +1,207 @@
+using System.Reflection;
+using Photino.NET;
+using Velopack;
+
+namespace SlideConverter.App;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        // Velopack's installer and updater hooks run here and exit; a normal start falls through.
+        VelopackApp.Build().Run();
+
+        var paths = AppPaths.Default();
+        paths.EnsureCreated();
+        paths.CleanWork();
+        var log = new AppLog(paths.Logs);
+        log.PruneOldFiles();
+
+        var baseDir = AppContext.BaseDirectory;
+        var manifest = EngineManifest.Load(Path.Combine(baseDir, "engines.json")).WithUserOverrides(paths.UserEnginesFile);
+        var setup = new EngineSetupService(manifest, new EngineStore(paths.Engines), log);
+        // A partial result of an earlier run (the app was killed) holds patient pixels: delete it before anything else.
+        var partials = new PartialRegistry(paths.PartialsFile);
+        if (partials.DeleteLeftovers() is var leftovers and > 0)
+        {
+            log.Info($"deleted {leftovers} partial file(s) of an earlier run");
+        }
+        var pipeline = new ConversionPipeline(() => setup.Current, new ProcessRunner(), paths, log, partials: partials);
+        var service = new ConverterService(pipeline, paths, log);
+        var version = Version();
+        var uploads = new UploadService(service, paths, LinkStores.Create(paths), log, new UploadOptions { AllowLoopbackHttp = HostBridge.AllowLoopbackHttp, AppVersion = version });
+        var clipboard = new LinkClipboard(new SystemClipboard(), HostBridge.AllowLoopbackHttp);
+        var wwwroot = Path.Combine(baseDir, "wwwroot");
+
+#if DEBUG
+        var devAt = Array.IndexOf(args, "--dev-http");
+        if (devAt >= 0)
+        {
+            return RunDev(devAt + 1 < args.Length && int.TryParse(args[devAt + 1], out var p) ? p : 8765, wwwroot, service, uploads, clipboard, setup, manifest, version);
+        }
+#endif
+
+        if (OperatingSystem.IsWindows() && !WebView2Check.IsInstalled())
+        {
+            WebView2Check.ShowMissingMessage();
+            return 1;
+        }
+
+        log.Info($"start version={version}");
+        PhotinoWindow window = null!;
+        using var bridge = new HostBridge(service, uploads, clipboard, setup, manifest, new PhotinoDialogs(() => window), version, dev: false,
+            json =>
+            {
+                // The window is sent to only after the page said "ready" (see HostBridge); a window that is closing may still refuse.
+                try
+                {
+                    window.Invoke(() => window.SendWebMessage(json));
+                }
+                catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or NullReferenceException)
+                {
+                    log.Error($"state not sent to the window kind={e.GetType().Name}");
+                }
+            });
+        window = new PhotinoWindow()
+            .SetTitle("iPath Slide Converter")
+            .SetUseOsDefaultSize(false)
+            .SetSize(1060, 780)
+            .SetMinSize(480, 560)
+            .Center()
+            .SetDevToolsEnabled(false)
+            .SetLogVerbosity(0)
+            .RegisterWebMessageReceivedHandler((_, message) => bridge.OnMessage(message))
+            .RegisterWindowClosingHandler((_, _) => !ConfirmClose(window, service, uploads));
+        var icon = Path.Combine(baseDir, "app.ico");
+        if (OperatingSystem.IsWindows() && File.Exists(icon))
+        {
+            window.SetIconFile(icon);
+        }
+        window.Load(Path.Combine(wwwroot, "index.html"));
+        // Open uploads of the last run come back, and the stored link is checked again (in the background).
+        _ = uploads.RestoreAsync((p, key) => service.AddFinished(p, targetKey: key));
+        window.WaitForClose();
+        uploads.Dispose();
+        return 0;
+    }
+
+    /// <summary>Closing while slides are converting would leave work half done: ask, and stop the engines before leaving.</summary>
+    private static bool ConfirmClose(PhotinoWindow window, ConverterService service, UploadService uploads)
+    {
+        if (!service.IsBusy)
+        {
+            if (!uploads.IsBusy)
+            {
+                return true;
+            }
+            var stop = window.ShowMessage("Stop sending?", "Slide Scans are still being sent to iPath. If you close the window now, sending stops and continues from where it stopped the next time you open the program (the link is kept while an upload is open; if it has ended, paste a new link for the same case).", PhotinoDialogButtons.YesNo, PhotinoDialogIcon.Question);
+            if (stop != PhotinoDialogResult.Yes)
+            {
+                return false;
+            }
+            uploads.StopSending();
+            try
+            {
+                uploads.WaitIdleAsync(CancellationToken.None).Wait(TimeSpan.FromSeconds(15));
+            }
+            catch (AggregateException)
+            {
+            }
+            return true;
+        }
+        var answer = window.ShowMessage("Stop converting?", "Slide Scans are still being converted. If you close the window now, they are stopped and nothing is saved for them.", PhotinoDialogButtons.YesNo, PhotinoDialogIcon.Question);
+        if (answer != PhotinoDialogResult.Yes)
+        {
+            return false;
+        }
+        service.CancelAll();
+        uploads.StopSending();
+        // Wait until the engines are really gone (the kill is quick; the minute is only a safety net against a stuck process).
+        try
+        {
+            service.WaitIdleAsync(CancellationToken.None).Wait(TimeSpan.FromSeconds(60));
+        }
+        catch (AggregateException)
+        {
+        }
+        return true;
+    }
+
+#if DEBUG
+    private static int RunDev(int port, string wwwroot, ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, string version)
+    {
+        var current = "{}";
+        long stateVersion = 1;
+        var gate = new object();
+        using var bridge = new HostBridge(service, uploads, clipboard, setup, manifest, new NoDialogs(), version, dev: true, json =>
+        {
+            lock (gate)
+            {
+                current = json;
+                stateVersion++;
+            }
+        });
+        bridge.OnMessage("""{"type":"ready"}""");
+        _ = uploads.RestoreAsync((p, key) => service.AddFinished(p, targetKey: key));
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            stop.Cancel();
+        };
+        var host = new DevHost(port, wwwroot,
+            raw =>
+            {
+                bridge.OnMessage(raw);
+                return null;
+            },
+            () =>
+            {
+                lock (gate)
+                {
+                    return current;
+                }
+            },
+            () =>
+            {
+                lock (gate)
+                {
+                    return stateVersion;
+                }
+            },
+            stop.Token);
+        Console.WriteLine($"Development server: http://127.0.0.1:{port}/  (Ctrl+C to stop)");
+        host.RunAsync().GetAwaiter().GetResult();
+        return 0;
+    }
+#endif
+
+    private static string Version()
+    {
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+    }
+}
+
+internal sealed class PhotinoDialogs(Func<PhotinoWindow> window) : IDialogs
+{
+    public IReadOnlyList<string> ChooseSlides() =>
+        window().ShowOpenFile("Choose Slide Scan files", multiSelect: true,
+            filters: [("Slide Scan files", ["svs", "ndpi", "mrxs", "vsi"]), ("All files", ["*"])]) ?? [];
+
+    public string? ChooseFolder(string title) => window().ShowOpenFolder(title, multiSelect: false)?.FirstOrDefault();
+
+    public string? ChoosePackage() =>
+        window().ShowOpenFile("Choose a downloaded part (zip or jar)", multiSelect: false,
+            filters: [("Converter parts", ["zip", "jar"]), ("All files", ["*"])])?.FirstOrDefault();
+}
+
+#if DEBUG
+internal sealed class NoDialogs : IDialogs
+{
+    public IReadOnlyList<string> ChooseSlides() => [];
+    public string? ChooseFolder(string title) => null;
+    public string? ChoosePackage() => null;
+}
+#endif

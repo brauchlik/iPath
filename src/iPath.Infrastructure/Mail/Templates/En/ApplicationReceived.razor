@@ -1,0 +1,24 @@
+@inherits MailTemplate<ApplicationReceivedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Your application to @Model.CommunityName was received</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Thank you for your application to join @Model.CommunityName on iPath. The community's administrators will look at it; we will write to you when it is approved.</p>
+            <p>Until then you can sign in to iPath, but you will not see the community's content yet.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Thank you for your application to join @Model.CommunityName on iPath. The community's administrators will look at it; we will write to you when it is approved.
+
+Until then you can sign in to iPath, but you will not see the community's content yet.</text>
+        break;
+}

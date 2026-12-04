@@ -1,0 +1,513 @@
+'use strict';
+// The page keeps no state of its own: the host sends the whole state after every change and this file draws it.
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- transport: the Photino window, or (development) a browser talking to --dev-http ----------
+const host = (() => {
+  if (window.external && typeof window.external.sendMessage === 'function') {
+    return {
+      send: (m) => window.external.sendMessage(JSON.stringify(m)),
+      listen: (cb) => window.external.receiveMessage((text) => cb(JSON.parse(text))),
+    };
+  }
+  let since = 0;
+  return {
+    send: (m) => fetch('/api/message', { method: 'POST', body: JSON.stringify(m) }).catch(() => {}),
+    listen: (cb) => {
+      const poll = async () => {
+        try {
+          const r = await (await fetch('/api/state?since=' + since)).json();
+          since = r.version;
+          cb(r.state);
+        } catch { await new Promise((ok) => setTimeout(ok, 1000)); }
+        setTimeout(poll, 0);
+      };
+      poll();
+    },
+  };
+})();
+const send = (type, extra) => host.send({ type, ...extra });
+
+// ---------- small DOM helper (text only, never innerHTML: file names are the user's) ----------
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  return el;
+}
+
+let state = null;
+let showSetup = false;
+let showLink = false;
+let lastMessageSeq = 0;
+let dragId = null;            // the row being dragged by its grip
+let menuFor = null;           // row id whose "Send to..." menu is open
+let askMove = null;           // { id, key }: waiting for "yes" before an open upload is stopped
+let lastBoxCount = -1;
+let lastLinkOk = 0;
+const boxEls = new Map();
+const rowEls = new Map();
+const openDetails = new Set();
+
+const QUALITY_HINT = {
+  smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
+  same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
+};
+
+const FORMAT_HINT = {
+  automatic: 'Automatic: a scanner file that holds JPEG gets JPEG tiles at its own quality (the same compression). Any other file gets WebP.',
+  jpeg: 'JPEG tiles: fast to convert, and about the size of a JPEG scanner file. Works everywhere.',
+  webp: 'WebP tiles: a quarter to a half smaller than JPEG, but slower to convert (several times). On a slow internet line choose WebP: the upload is smaller.',
+};
+
+// ---------- top-level wiring ----------
+$('addFiles').onclick = () => send('chooseFiles');
+$('addFolder').onclick = () => send('chooseFolder');
+$('emptyAdd').onclick = () => send('chooseFiles');
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); send(e.shiftKey ? 'chooseFolder' : 'chooseFiles'); }
+  else if (e.key === 'Escape' && (menuFor != null || askMove)) { menuFor = null; askMove = null; draw(); }
+});
+document.addEventListener('click', (e) => {
+  if (menuFor != null && !e.target.closest('.menu, [data-menu-btn]')) { menuFor = null; askMove = null; draw(); }
+});
+$('chooseOutput').onclick = () => send('chooseOutputFolder');
+$('nextToOriginal').onclick = () => send('outputNextToOriginal');
+$('allOriginal').onclick = () => send('allOriginal');
+$('allNeutral').onclick = () => send('allNeutral');
+$('convert').onclick = () => send('convert');
+$('stopAll').onclick = () => send('cancelAll');
+$('clearFinished').onclick = () => send('clearFinished');
+$('setupBtn').onclick = () => { showSetup = !showSetup; draw(); };
+$('setupClose').onclick = () => { showSetup = false; draw(); };
+$('setupAll').onclick = () => send('setupInstall', { includeVsi: true });
+$('setupSvs').onclick = () => send('setupInstall', { includeVsi: false });
+$('setupFile').onclick = () => send('setupFromFile');
+$('setupCancel').onclick = () => send('setupCancel');
+$('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
+$('qualitySeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) send('setQuality', { quality: b.dataset.q }); });
+$('pasteCase').onclick = () => { showLink = true; draw(); $('linkInput').focus(); };
+$('linkClose').onclick = () => { showLink = false; $('linkInput').value = ''; draw(); };
+$('linkCheck').onclick = () => send('linkCheck', { link: $('linkInput').value });
+$('linkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send('linkCheck', { link: $('linkInput').value }); });
+$('linkPaste').onclick = () => send('pasteClipboard');
+$('offerUse').onclick = () => { showLink = true; send('clipboardUse'); };
+$('offerNo').onclick = () => send('clipboardNo');
+$('ipForgetOpen').onclick = () => send('forgetOpenUploads');
+// When the window comes to the front the program looks at the clipboard once (only a link is ever offered, never used silently).
+window.addEventListener('focus', () => send('windowFocus'));
+$('devAdd').onclick = () => send('addPaths', { paths: $('devPaths').value.split('\n').map((s) => s.trim()).filter(Boolean) });
+$('devSetOut').onclick = () => send('setOutputFolderText', { path: $('devOut').value.trim() });
+
+// A dropped file arrives in the page without its location, and a multi-GB slide cannot be read through the page.
+// Say so instead of letting the web view open the file.
+for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => {
+  e.preventDefault();
+  if (type === 'drop') toast('Dropping files does not work yet: the window cannot see where a dropped file is. Use Choose files.');
+});
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, 7000);
+}
+
+// ---------- drawing ----------
+function draw() {
+  if (!state) return;
+  const s = state;
+  const needSetup = !s.setup.svsReady;
+  const ip = s.ipath;
+  if (ip.linkOk !== lastLinkOk) { lastLinkOk = ip.linkOk; if (showLink) { showLink = false; $('linkInput').value = ''; } }
+  const setupVisible = needSetup || showSetup || s.setup.busy;
+
+  $('devCard').hidden = !s.dev;
+  $('setupPanel').hidden = !setupVisible;
+  $('listCard').hidden = setupVisible && needSetup;
+  $('setupBtn').textContent = '⚙ Setup';
+  drawSetup(s, needSetup);
+
+  for (const b of $('qualitySeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.q === s.quality));
+  $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
+  for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
+  $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  $('outputText').textContent = s.outputFolder ? `Saved in ${s.outputFolder}` : 'Saved next to the original file.';
+  $('nextToOriginal').hidden = !s.outputFolder;
+
+  drawIpath(s);
+  drawRows(s);
+  $('howSum').textContent = `${{ smaller: 'Smaller files', same: 'Same quality as the source' }[s.quality] || ''}, ${{ automatic: 'automatic format', jpeg: 'JPEG', webp: 'WebP' }[s.pictureFormat] || ''}`;
+
+  const c = s.counts;
+  $('listCount').textContent = c.total ? `${c.total} Slide Scan${c.total === 1 ? '' : 's'}` : '';
+  $('empty').hidden = c.total > 0;
+  $('dropNote').hidden = c.total === 0 || s.ipath.targets.length === 0;
+  $('clearFinished').hidden = !s.items.some((i) => i.status === 'done' && (!i.send || i.send.state === 'done'));
+
+  const pill = $('summaryPill');
+  if (c.total && (c.done || c.failed || c.converting)) {
+    pill.hidden = false;
+    pill.className = 'pill ' + (c.failed ? 'warn' : c.done === c.total ? 'ok' : 'info');
+    pill.textContent = c.converting || c.waiting ? `${c.done} of ${c.total} done` : c.failed ? `${c.done} done, ${c.failed} not converted` : `${c.done} of ${c.total} done`;
+  } else pill.hidden = true;
+
+  $('stopAll').hidden = !s.busy;
+  const convertBtn = $('convert');
+  convertBtn.disabled = !s.setup.svsReady || c.ready === 0;
+  convertBtn.textContent = c.ready > 0 ? `Convert ${c.ready} Slide Scan${c.ready === 1 ? '' : 's'}` : 'Convert';
+
+  const running = s.items.find((i) => i.status === 'converting');
+  let live;
+  if (running) live = `Converting ${running.fileName}: step ${running.step} of ${running.steps}, ${running.stepName.toLowerCase()}` + (running.percent != null ? `, ${Math.round(running.percent * 100)} %` : '');
+  else if (c.sending) live = `Sending to iPath: ${c.sent} of ${c.total} done.`;
+  else if (c.waiting) live = 'Waiting to start.';
+  else if (c.total && c.done && !c.ready) live = `All done: ${c.done} Slide Scan${c.done === 1 ? '' : 's'} converted.`;
+  else if (c.done || c.failed) live = `${c.done} converted, ${c.failed} not converted.`;
+  else live = needSetup ? 'Set up the converter first.' : c.total ? 'Ready.' : 'Add Slide Scans to begin.';
+  $('live').textContent = live;
+
+  if (s.message && s.message.seq !== lastMessageSeq) { lastMessageSeq = s.message.seq; toast(s.message.text); }
+}
+
+function drawIpath(s) {
+  const ip = s.ipath;
+  const boxes = ip.targets;
+  $('offerBar').hidden = !ip.offer;
+  $('linkPanel').hidden = !showLink;
+  $('linkChecking').hidden = !ip.checking;
+  $('linkCheck').disabled = ip.checking;
+  const problem = $('linkError');
+  problem.hidden = !ip.problem || !showLink;
+  problem.replaceChildren(...(ip.problem ? [h('b', {}, ip.problem.title), ' ', ip.problem.action] : []));
+
+  $('tgSub').textContent = ip.server
+    ? `Where the Slide Scans go. New Slide Scans use the highlighted case. Server: ${ip.server}.`
+    : 'Where the Slide Scans go. A converted file always stays on this PC; paste a case link to send a copy to iPath.';
+  $('pasteHint').textContent = boxes.length ? 'or copy the link in iPath: a blue bar offers it here.' : 'Copy the upload link on the case page in iPath.';
+  $('ipForeign').hidden = !ip.foreignOpen;
+  $('ipForeignText').textContent = ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`;
+  $('ipStore').hidden = !boxes.length;
+  $('ipStore').textContent = `The links are kept on this PC (${ip.storeKind}) while they can be used: for the case marked "New Slide Scans" and for cases with an open upload.`;
+
+  // The first start shows "How to convert" open; with a case in the list it folds to one line (the person may still open it).
+  if (lastBoxCount < 0 || (lastBoxCount === 0) !== (boxes.length === 0)) $('howCard').open = boxes.length === 0;
+  lastBoxCount = boxes.length;
+
+  const seen = new Set();
+  let previous = null;
+  for (const t of boxes) {
+    seen.add(t.key);
+    let b = boxEls.get(t.key);
+    if (!b) { b = buildBox(t.key); boxEls.set(t.key, b); }
+    updateBox(b, t);
+    if (b.root.previousElementSibling !== previous || b.root.parentNode !== $('boxes')) $('boxes').insertBefore(b.root, previous ? previous.nextSibling : $('boxes').firstChild);
+    previous = b.root;
+  }
+  for (const [key, b] of boxEls) if (!seen.has(key)) { b.root.remove(); boxEls.delete(key); }
+}
+
+function buildBox(key) {
+  const b = { key };
+  b.title = h('b', {});
+  b.tag = h('span', { class: 'tag' }, 'New Slide Scans');
+  b.d1 = h('small', {});
+  b.d2 = h('small', {});
+  b.err = h('div', { class: 'err' });
+  b.openBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => send('openCase', { key }) }, 'Open in iPath');
+  b.pauseBtn = h('button', { class: 'btn sm', type: 'button' });
+  b.useBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => send('useTarget', { key }) }, 'Use for new Slide Scans');
+  b.forgetBtn = h('button', { class: 'btn sm danger', type: 'button', onclick: () => send('forgetTarget', { key }) }, 'Forget');
+  b.acts = h('div', { class: 'ta' }, b.useBtn, b.openBtn, b.pauseBtn, b.forgetBtn);
+  b.root = h('div', { class: 'tgt', role: 'group' }, h('div', { class: 'tt' }, b.title, b.tag), b.d1, b.d2, b.err, b.acts);
+  // A converted Slide Scan can be dropped on a case (the drag starts at the grip of a row).
+  b.root.addEventListener('dragover', (e) => { if (dragId != null) { e.preventDefault(); b.root.classList.add('over'); } });
+  b.root.addEventListener('dragleave', () => b.root.classList.remove('over'));
+  b.root.addEventListener('drop', (e) => { e.preventDefault(); b.root.classList.remove('over'); if (dragId != null) requestMove(dragId, key); dragId = null; });
+  return b;
+}
+
+function updateBox(b, t) {
+  b.title.textContent = t.title;
+  b.root.classList.toggle('active', t.active);
+  b.root.setAttribute('aria-label', `case ${t.title}, ${t.active ? 'active' : 'not active'}`);
+  b.tag.hidden = !t.active;
+  const d1 = [];
+  if (t.group) d1.push(`Group: ${t.group}`);
+  if (t.caseLine) d1.push(t.caseLine);
+  if (t.host) d1.push(`Server: ${t.host}`);
+  b.d1.textContent = d1.join(' · ');
+  b.d1.hidden = d1.length === 0;
+  const d2 = [`${t.owner}`, t.state === 'ended' ? 'link ended' : `valid until ${t.validUntil}`, `${t.sent} sent, ${t.pending} waiting`];
+  if (t.paused) d2.push('paused');
+  b.d2.textContent = d2.join(' · ');
+  b.err.hidden = !(t.state === 'ended' || t.slideUploadOff);
+  const esig = t.state === 'ended' ? 'ended' : t.slideUploadOff ? 'off' : '';
+  if (b.errSig !== esig) {
+    b.errSig = esig;
+    if (esig === 'ended') {
+      b.err.replaceChildren(h('b', {}, 'The link has ended. '), 'What was already sent stays in iPath for 48 hours: paste a new link for this case to continue. ',
+        h('button', { class: 'linkbtn', type: 'button', onclick: () => { showLink = true; draw(); $('linkInput').focus(); } }, 'Paste a new link…'));
+    } else if (esig === 'off') {
+      b.err.replaceChildren(h('b', {}, 'Slide upload is not switched on for this group. '), 'Ask your administrator, then press Send again on a Slide Scan.');
+    }
+  }
+  b.useBtn.hidden = t.active;
+  b.pauseBtn.hidden = t.state === 'ended';
+  b.pauseBtn.textContent = t.paused ? 'Resume sending' : 'Pause sending';
+  b.pauseBtn.onclick = () => send(t.paused ? 'resumeTarget' : 'pauseTarget', { key: t.key });
+}
+
+function requestMove(id, key) {
+  const it = state && state.items.find((x) => x.id === id);
+  if (!it) return;
+  const sd = it.send;
+  if (sd && (sd.hasSession || ['preparing', 'sending', 'interrupted'].includes(sd.state))) { askMove = { id, key }; menuFor = id; draw(); return; }
+  send('moveSlide', { id, target: key });
+}
+
+function drawSetup(s, needSetup) {
+  const su = s.setup;
+  $('setupIntro').textContent = needSetup
+    ? 'The converter uses free programs from other projects. They are downloaded once, from the projects themselves, and checked before use.'
+    : 'The parts of the converter that are installed on this PC.';
+  const parts = $('setupParts');
+  parts.replaceChildren(...su.components.map((c) => h('div', { class: 'part' },
+    h('div', { class: 't' },
+      h('b', {}, c.title),
+      h('span', { class: 'pill ' + (c.installed ? 'ok' : '') }, c.installed ? 'Installed' : 'Not installed'),
+      c.phase ? h('span', { class: 'muted' }, c.phase + (c.percent != null ? ` ${Math.round(c.percent * 100)} %` : '')) : null),
+    h('small', {}, `Version ${c.version}, ${c.sizeText}. Licence: ${c.licence}. Needed for: ${c.needed.map((n) => n.toUpperCase()).join(', ')}.`),
+    h('small', {}, h('button', { class: 'linkbtn', type: 'button', onclick: () => send('openLink', { url: c.source }) }, 'Where it comes from')),
+    c.phase === 'Downloading' ? partBar(c) : null)));
+  const err = $('setupError');
+  err.hidden = !su.error;
+  err.replaceChildren(...(su.error ? [h('b', {}, 'Not installed. '), su.error] : []));
+  const note = $('setupNote');
+  const other = su.platform !== 'win-x64';
+  note.hidden = !other;
+  note.textContent = other ? 'On this system the converter uses the programs installed on the PC: libvips (vips and vipsheader) and Java. Install them with your package manager, then restart the converter. Only Bio-Formats (for VSI) is downloaded here.' : '';
+  $('setupAll').hidden = $('setupSvs').hidden = !su.canDownload;
+  $('setupSvs').hidden = !su.canDownload || other;
+  $('setupAll').textContent = other ? 'Download Bio-Formats' : 'Download and install';
+  $('setupAll').disabled = $('setupSvs').disabled = $('setupFile').disabled = su.busy;
+  $('setupCancel').hidden = !su.busy;
+  $('setupClose').hidden = needSetup || su.busy;
+}
+
+function partBar(c) {
+  const fill = h('i', {});
+  fill.style.width = Math.round((c.percent || 0) * 100) + '%'; // set through the style object: the page's policy has no inline style attributes
+  return h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round((c.percent || 0) * 100)), 'aria-label': c.title }, fill);
+}
+
+function drawRows(s) {
+  const seen = new Set();
+  const container = $('rows');
+  let previous = null;
+  for (const item of s.items) {
+    seen.add(item.id);
+    let r = rowEls.get(item.id);
+    if (!r) { r = buildRow(item); rowEls.set(item.id, r); }
+    updateRow(r, item);
+    const wantAfter = previous;
+    if (r.root.previousElementSibling !== wantAfter || r.root.parentNode !== container) {
+      container.insertBefore(r.root, wantAfter ? wantAfter.nextSibling : container.firstChild);
+    }
+    previous = r.root;
+  }
+  for (const [id, r] of rowEls) if (!seen.has(id)) { r.root.remove(); rowEls.delete(id); }
+}
+
+function buildRow(item) {
+  const r = {};
+  r.fmt = h('span', { class: 'fmt' });
+  r.fname = h('span', { class: 'fname' });
+  r.size = h('span', { class: 'muted' });
+  r.input = h('input', { class: 'inp', maxlength: '150', 'aria-label': 'Name of the converted file', spellcheck: 'false' });
+  r.input.addEventListener('change', () => send('setName', { id: item.id, name: r.input.value }));
+  r.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') r.input.blur(); });
+  r.original = h('button', { class: 'btn sm', type: 'button', onclick: () => send('useNeutral', { id: item.id }) }, 'Neutral name');
+  r.nameRow = h('div', { class: 'namerow' }, h('span', {}, 'Save as'), r.input, h('span', {}, '.dzi.zip'), r.original);
+  r.pill = h('span', { class: 'pill' });
+  r.text = h('span', {});
+  r.stat = h('div', { class: 'sstat' }, r.pill, r.text);
+  r.barFill = h('i', {});
+  r.bar = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, r.barFill);
+  r.note = h('div', { class: 'note' });
+  r.err = h('div', { class: 'err' });
+  r.sendPill = h('span', { class: 'pill' });
+  r.sendText = h('span', {});
+  r.sendBarFill = h('i', {});
+  r.sendBar = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, r.sendBarFill);
+  r.sendErr = h('div', { class: 'err' });
+  r.sendLine = h('div', { class: 'sendline' }, h('div', { class: 'sstat' }, r.sendPill, r.sendText), r.sendBar, r.sendErr);
+  r.acts = h('div', { class: 'sact' });
+  r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
+  r.grip.addEventListener('dragstart', (e) => {
+    dragId = item.id;
+    r.root.classList.add('dragging');
+    if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(r.root, 16, 16); }
+  });
+  r.grip.addEventListener('dragend', () => { dragId = null; r.root.classList.remove('dragging'); for (const b of boxEls.values()) b.root.classList.remove('over'); });
+  r.chipFolder = h('span', { class: 'chip' });
+  r.chipCase = h('span', { class: 'chip' });
+  r.tline = h('div', { class: 'tline' }, r.chipFolder, r.chipCase);
+  r.menu = h('div', { class: 'menu', role: 'menu' });
+  r.root = h('div', { class: 'slide', role: 'listitem' }, h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow, r.stat, r.bar, r.note, r.err, r.sendLine, r.menu), r.acts);
+  return r;
+}
+
+const SEND_PILLS = {
+  waiting: ['', 'Waiting to send'], preparing: ['info', 'Checking the file'], sending: ['info', 'Sending'], interrupted: ['bad', 'Interrupted'],
+  finishing: ['info', 'Finishing'], done: ['ok', 'In iPath'], notsent: ['warn', 'Not sent'], stopped: ['', 'Stopped'],
+};
+
+// A Slide Scan can change its case until it is stored (or being finished) in iPath; one that is only converted can still be given a case.
+function canMove(i) {
+  if (i.status === 'converting') return true;
+  return !i.send || ['waiting', 'preparing', 'sending', 'interrupted', 'notsent', 'stopped'].includes(i.send.state);
+}
+
+function drawTarget(r, i) {
+  r.grip.hidden = !canMove(i) || !state.ipath.targets.length;
+  r.grip.setAttribute('draggable', r.grip.hidden ? 'false' : 'true');
+  r.chipFolder.textContent = '📁 ' + (state.outputFolder ? state.outputFolder : 'next to the original');
+  r.chipFolder.title = state.outputFolder || 'Saved next to the original file';
+  const t = i.target;
+  let text; let cls = 'chip';
+  if (t.state === 'none') { text = 'no case: not sent'; cls += ' none'; }
+  else if (t.state === 'missing') { text = 'case link missing: paste it again'; cls += ' none'; }
+  else if (t.state === 'ended') { text = `→ ${t.title} (link ended)`; cls += ' none'; }
+  else if (t.state === 'paused') { text = `→ ${t.title} (paused)`; cls += ' case'; }
+  else { text = `→ ${t.title}`; cls += ' case'; }
+  r.chipCase.className = cls;
+  r.chipCase.textContent = text;
+  r.chipCase.title = t.title || '';
+  // "Send to..." menu, and the question before an open upload for the old case is stopped.
+  const open = menuFor === i.id && canMove(i);
+  r.menu.hidden = !open;
+  if (!open) { r.menu.replaceChildren(); r.menuSig = ''; return; }
+  const msig = (askMove && askMove.id === i.id ? 'ask:' + askMove.key : 'list') + '|' + t.key + '|' + state.ipath.targets.map((x) => x.key + x.title).join(',');
+  if (r.menuSig === msig) return;
+  r.menuSig = msig;
+  if (askMove && askMove.id === i.id) {
+    const target = state.ipath.targets.find((x) => x.key === askMove.key);
+    r.menu.replaceChildren(h('div', { class: 'ask' }, `Stop the open upload and send to ${target ? target.title : 'the other case'}?`),
+      h('button', { type: 'button', role: 'menuitem', onclick: () => { const m = askMove; askMove = null; menuFor = null; send('moveSlide', { id: m.id, target: m.key, confirm: true }); draw(); } }, 'Yes, stop it and send there'),
+      h('button', { type: 'button', role: 'menuitem', onclick: () => { askMove = null; menuFor = null; draw(); } }, 'No'));
+    return;
+  }
+  r.menu.replaceChildren(...state.ipath.targets.filter((x) => x.key !== t.key).map((x) =>
+    h('button', { type: 'button', role: 'menuitem', onclick: () => { menuFor = null; requestMove(i.id, x.key); draw(); } }, x.title)));
+}
+
+function drawSend(r, i) {
+  const sd = i.send;
+  r.sendLine.hidden = !sd;
+  if (!sd) return;
+  const [cls, word] = SEND_PILLS[sd.state] || ['', sd.state];
+  r.sendPill.className = 'pill ' + cls;
+  r.sendPill.textContent = word;
+  const pct = sd.percent != null ? Math.round(sd.percent * 100) : null;
+  let text = '';
+  if (sd.state === 'preparing') text = pct != null ? `${pct} %` : '';
+  else if (sd.state === 'sending') text = `piece ${sd.piece} of ${sd.pieces}` + (pct != null ? ` · ${pct} %` : '') + (sd.speedText ? ` · ${sd.speedText}` : '');
+  else if (sd.state === 'finishing') text = 'iPath joins the pieces and checks the whole file';
+  else if (sd.state === 'interrupted') text = sd.retryInSeconds != null ? `tries again in ${sd.retryInSeconds} s` : '';
+  else if (sd.state === 'done') text = 'checked: the same content as the file here';
+  else if (sd.state === 'waiting') text = 'starts when the Slide Scan before it is in iPath';
+  r.sendText.textContent = text;
+  const showBar = ['sending', 'done', 'interrupted', 'finishing'].includes(sd.state);
+  r.sendBar.hidden = !showBar;
+  r.sendBar.className = 'bar' + (sd.state === 'done' ? ' ok' : '');
+  const w = sd.state === 'done' || sd.state === 'finishing' ? 100 : (pct || 0);
+  r.sendBarFill.style.width = w + '%';
+  r.sendBar.setAttribute('aria-valuenow', String(w));
+  r.sendBar.setAttribute('aria-label', 'Sending ' + i.fileName);
+  r.sendErr.hidden = !sd.error;
+  if (sd.error) {
+    const kids = [h('b', {}, sd.error.title), ' ', sd.error.action];
+    if (sd.error.detail) kids.push(' ', h('small', { class: 'muted' }, sd.error.detail));
+    r.sendErr.replaceChildren(...kids);
+  }
+}
+
+function updateRow(r, i) {
+  r.fmt.textContent = i.format;
+  r.fname.textContent = i.fileName;
+  r.fname.title = i.fileName;
+  r.size.textContent = '· ' + i.sizeText;
+  r.input.setAttribute('aria-label', `Name of the converted file for ${i.fileName}`);
+  drawTarget(r, i);
+  const idle = ['ready', 'waiting', 'failed', 'cancelled'].includes(i.status);
+  r.nameRow.hidden = !idle;
+  if (document.activeElement !== r.input) r.input.value = i.outputName;
+  r.original.disabled = false;
+
+  const pills = { ready: ['', 'Ready'], waiting: ['', 'Waiting'], converting: ['info', 'Converting'], done: ['ok', 'Done'], failed: ['bad', 'Not converted'], cancelled: ['warn', 'Stopped'] };
+  const [cls, word] = pills[i.status];
+  r.pill.className = 'pill ' + cls;
+  r.pill.textContent = word;
+  if (i.status === 'converting') r.text.textContent = `Step ${i.step} of ${i.steps}: ${i.stepName}` + (i.percent != null ? ` · ${Math.round(i.percent * 100)} %` : '') + (i.resultName ? ` · saving as ${i.resultName}` : '');
+  else if (i.status === 'done') r.text.textContent = `${i.resultName} · ${i.resultSizeText}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}` + (i.target.state === 'none' ? ' · kept on this PC. Use Send to… or drag it onto a case.' : '');
+  else if (i.status === 'waiting') r.text.textContent = 'starts when the Slide Scan before it is done' + (i.formatText ? ' · ' + i.formatText : '');
+  else if (i.status === 'cancelled') r.text.textContent = 'nothing was saved';
+  else r.text.textContent = i.formatText || '';
+
+  const showBar = i.status === 'converting' || i.status === 'done';
+  r.bar.hidden = !showBar;
+  r.bar.className = 'bar' + (i.status === 'done' ? ' ok' : i.status === 'converting' && i.percent == null ? ' indet' : '');
+  const pct = i.status === 'done' ? 100 : Math.round((i.percent || 0) * 100);
+  r.barFill.style.width = pct + '%';
+  r.bar.setAttribute('aria-valuenow', String(pct));
+  r.bar.setAttribute('aria-label', i.fileName);
+
+  const vsiNote = i.vsiNeedsParts && i.status === 'ready';
+  r.note.hidden = !vsiNote && !i.qualityNote;
+  r.note.textContent = vsiNote ? 'VSI support is not installed yet. Open Setup to download it.' : (i.qualityNote || '');
+
+  r.err.hidden = !i.error || i.status === 'cancelled';
+  if (!r.err.hidden) {
+    const kids = [h('b', {}, i.error.note || i.error.title), ' ', i.error.note ? '' : i.error.action];
+    if (i.error.detail) {
+      const open = openDetails.has(i.id);
+      kids.push(' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => { open ? openDetails.delete(i.id) : openDetails.add(i.id); draw(); } }, open ? 'Hide details' : 'Details'));
+      if (open) kids.push(h('pre', {}, i.error.detail));
+    }
+    r.err.replaceChildren(...kids);
+  }
+
+  drawSend(r, i);
+
+  const act = [];
+  if (canMove(i) && state.ipath.targets.length) act.push(h('button', { class: 'btn sm', type: 'button', 'aria-haspopup': 'menu', 'data-menu-btn': '', onclick: () => { menuFor = menuFor === i.id ? null : i.id; askMove = null; draw(); } }, 'Send to…'));
+  if (i.send) {
+    const st = i.send.state;
+    if (['preparing', 'sending', 'finishing', 'waiting', 'interrupted'].includes(st)) act.push(h('button', { class: 'btn sm danger', type: 'button', onclick: () => send('cancelUpload', { id: i.id }) }, 'Cancel upload'));
+    if (st === 'interrupted') act.push(h('button', { class: 'btn sm primary', type: 'button', onclick: () => send('retryUpload', { id: i.id }) }, 'Try now'));
+    if (['notsent', 'stopped'].includes(st) && i.target.state === 'ok') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('retryUpload', { id: i.id }) }, 'Send again'));
+    if (st === 'done' && i.target.key) act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('openCase', { key: i.target.key }) }, 'Open in iPath'));
+  }
+  if (i.status === 'converting') act.push(h('button', { class: 'btn sm danger', type: 'button', onclick: () => send('cancel', { id: i.id }) }, 'Cancel'));
+  if (i.status === 'waiting') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('cancel', { id: i.id }) }, 'Skip'));
+  if (i.status === 'done') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('showInFolder', { id: i.id }) }, 'Show in folder'));
+  if (i.status === 'failed' || i.status === 'cancelled') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('retry', { id: i.id }) }, 'Try again'));
+  const sending = i.send && ['waiting', 'preparing', 'sending', 'interrupted', 'finishing'].includes(i.send.state);
+  if (i.status !== 'converting' && !sending) act.push(h('button', { class: 'ibtn', type: 'button', 'aria-label': `Remove ${i.fileName} from the list`, title: 'Remove from the list', onclick: () => send('remove', { id: i.id }) }, '✕'));
+  // Progress changes the state several times a second: buttons are rebuilt only when the set of buttons changes, or a click that lands
+  // while the page redraws would be lost.
+  const sig = act.map((a) => a.textContent).join('|') + '#' + (i.target.key || '') + '#' + i.id + '#' + (state.ipath.targets.length ? 1 : 0);
+  if (r.actSig !== sig) { r.actSig = sig; r.acts.replaceChildren(...act); }
+}
+
+host.listen((s) => { state = s; draw(); });
+send('ready');
+send('windowFocus');

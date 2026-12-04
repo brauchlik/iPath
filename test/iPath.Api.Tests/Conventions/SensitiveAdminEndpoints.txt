@@ -1,0 +1,15 @@
+PUT /api/admin/users/{id:guid}/password users.password
+PUT /api/admin/users/{id:guid}/roles/{role} users.role.admin.grant
+DELETE /api/admin/users/{id:guid}/roles/{role} users.role.admin.revoke
+PUT /api/admin/settings settings.weakening
+POST /api/admin/api-tokens api-tokens.create
+PUT /api/admin/mail/settings mail.settings.save
+PUT /api/admin/sign-in-providers/google sign-in.google.save
+PUT /api/admin/sign-in-providers/oidc sign-in.oidc.save
+PUT /api/admin/push push.settings.save
+PUT /api/admin/storage/profiles/{id} storage.profile.save
+DELETE /api/admin/storage/profiles/{id} storage.profile.remove
+PUT /api/admin/storage/default storage.default
+POST /api/admin/storage/check storage.check
+PUT /api/admin/email-import/mailboxes/{id} emailimport.mailbox.save
+DELETE /api/admin/email-import/mailboxes/{id} emailimport.mailbox.remove

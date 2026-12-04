@@ -1,0 +1,41 @@
+{
+  "resourceType": "ValueSet",
+  "id": "synthetic-topography",
+  "language": "en",
+  "title": "Sample topography, subset",
+  "status": "draft",
+  "compose": {
+    "include": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "descendent-of",
+            "value": "T"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "parameter": [
+      {
+        "name": "displayLanguage",
+        "valueString": "en"
+      }
+    ],
+    "contains": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "C92",
+        "display": "Sample site two"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "C92.0",
+        "display": "Sample site two, part zero"
+      }
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPath Slide Converter</title>
+<!-- No script or style from anywhere else, no network from the page. "file:" is the window's own location. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark" aria-hidden="true">iP</div><div><b>Slide Converter</b><small>Convert scanner files for iPath</small></div></div>
+  <div class="grow"></div>
+  <span class="pill" id="summaryPill" hidden></span>
+  <button class="btn primary" id="addFiles" type="button" title="Choose Slide Scan files (Ctrl+O)">+ Add Slide Scans</button>
+  <button class="btn" id="addFolder" type="button" title="Choose a folder with Slide Scans (Ctrl+Shift+O)">Add a folder&hellip;</button>
+  <button class="tbtn" id="setupBtn" type="button">&#9881; Setup</button>
+</header>
+
+<main class="work">
+  <div class="side">
+    <section class="card" aria-labelledby="tgh" id="targetsCard">
+      <h3 id="tgh">Targets</h3>
+      <p class="sub" id="tgSub">Where the Slide Scans go. A converted file always stays on this PC; a case in iPath gets a copy.</p>
+      <div class="tgt" aria-label="This PC">
+        <div class="tt"><b>This PC</b></div>
+        <small id="outputText"></small>
+        <div class="ta"><button class="btn sm" id="chooseOutput" type="button">Choose a folder&hellip;</button><button class="btn sm" id="nextToOriginal" type="button" hidden>Next to the original</button></div>
+      </div>
+      <div id="boxes"></div>
+      <div class="info" id="ipForeign" hidden><span id="ipForeignText"></span> <button class="linkbtn" id="ipForgetOpen" type="button">Forget them</button></div>
+      <div class="row wrap"><button class="btn sm" id="pasteCase" type="button">Paste case link&hellip;</button><span class="hint" id="pasteHint">Copy the upload link on the case page in iPath.</span></div>
+      <p class="hint" id="ipStore" hidden></p>
+    </section>
+
+    <section class="card">
+      <details id="howCard" class="how">
+        <summary>How to convert <span class="sum" id="howSum"></span></summary>
+        <p class="sub mt8">Applies to Slide Scans that have not started yet.</p>
+        <div class="field"><span class="lbl" id="ql">Quality</span>
+          <div class="seg" role="group" aria-labelledby="ql" id="qualitySeg">
+            <button type="button" data-q="smaller">Smaller</button><button type="button" data-q="same">Same as the source</button>
+          </div>
+          <span class="hint" id="qualityHint"></span></div>
+        <div class="field"><span class="lbl" id="fl">Picture format</span>
+          <div class="seg" role="group" aria-labelledby="fl" id="formatSeg">
+            <button type="button" data-f="automatic">Automatic</button><button type="button" data-f="jpeg">JPEG</button><button type="button" data-f="webp">WebP</button>
+          </div>
+          <span class="hint" id="formatHint"></span></div>
+        <div class="field"><span class="lbl">File names</span>
+          <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
+          <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
+        <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles: it does <b>not</b> carry the pixel size or the magnification, so iPath shows no scale bar for it, and the scanner's colour profile is not carried (the colours are treated as standard sRGB).</p></details>
+      </details>
+    </section>
+
+    <section class="card" id="devCard" hidden>
+      <h3>Development</h3><p class="sub">Only with <code>--dev-http</code>: no file dialogs in a browser.</p>
+      <div class="field"><label class="lbl" for="devPaths">Slide Scan paths (one per line)</label><textarea class="inp autoheight" id="devPaths" rows="3"></textarea></div>
+      <div class="field"><label class="lbl" for="devOut">Output folder (empty: next to the original)</label><input class="inp" id="devOut"></div>
+      <div class="row"><button class="btn sm" id="devAdd" type="button">Add paths</button><button class="btn sm" id="devSetOut" type="button">Set folder</button></div>
+    </section>
+  </div>
+
+  <div class="main">
+    <div class="info offer" id="offerBar" hidden role="status"><span>A link to an iPath case is in the clipboard. Use it?</span><button class="btn sm primary" id="offerUse" type="button">Use the link</button><button class="btn sm" id="offerNo" type="button">No</button></div>
+
+    <section class="card" id="linkPanel" aria-labelledby="lph" hidden>
+      <h3 id="lph">Paste the upload link</h3>
+      <p class="sub">In iPath, open the case and press <b>Upload with slide converter</b>. Copy the link it shows and paste it here. The link works for that one case only, and only for Slide Scans.</p>
+      <div class="field"><label class="lbl" for="linkInput">Upload link</label>
+        <div class="row"><input class="inp" id="linkInput" type="password" autocomplete="off" spellcheck="false" maxlength="400"><button class="btn sm" id="linkPaste" type="button">Paste from clipboard</button></div>
+        <span class="hint">"Paste from clipboard" reads the clipboard only when you press it, and only takes a text that is an iPath upload link. After the link is accepted the clipboard is cleared if it still holds that link. The link is a secret: anyone who has it can add Slide Scans to that case until it ends. A file name can identify a patient: iPath stores the names you send.</span></div>
+      <div class="err" id="linkError" hidden></div>
+      <div class="row wrap"><button class="btn primary" id="linkCheck" type="button">Check the link</button><button class="btn" id="linkClose" type="button">Close</button><span class="pill info" id="linkChecking" hidden>Checking&hellip;</span></div>
+    </section>
+
+    <section class="card" id="setupPanel" aria-labelledby="seth" hidden>
+      <h3 id="seth">Set up the converter</h3>
+      <p class="sub" id="setupIntro"></p>
+      <div id="setupParts"></div>
+      <div class="err" id="setupError" hidden></div>
+      <div class="info" id="setupNote" hidden></div>
+      <div class="row wrap mt12">
+        <button class="btn primary" id="setupAll" type="button">Download and install</button>
+        <button class="btn" id="setupSvs" type="button">Only standard scanners (SVS)</button>
+        <button class="btn" id="setupFile" type="button">Install from a file&hellip;</button>
+        <button class="btn danger" id="setupCancel" type="button" hidden>Stop</button>
+        <button class="btn" id="setupClose" type="button" hidden>Close</button>
+      </div>
+    </section>
+
+    <section class="card list" aria-labelledby="lh" id="listCard">
+      <div class="list-head"><b id="lh">Slide Scans</b><span class="muted" id="listCount"></span><span class="grow"></span><button class="btn sm" id="clearFinished" type="button" hidden>Clear finished</button></div>
+      <div class="rows" id="rows" role="list"></div>
+      <div class="empty" id="empty"><b>No Slide Scans yet.</b><p>Choose the scanner files you want to convert: <b>.svs</b>, <b>.ndpi</b>, <b>.mrxs</b> or <b>.vsi</b>. A .vsi or .mrxs file needs its folder (same name) next to it.</p><button class="btn primary" id="emptyAdd" type="button">+ Add Slide Scans</button></div>
+      <div class="dropnote" id="dropNote" hidden>A Slide Scan that is converted but not sent yet can be dragged by its grip onto a case on the left, or use Send to&hellip;. New Slide Scans use the highlighted case.</div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span class="grow muted" id="live" aria-live="polite"></span>
+  <button class="btn danger" id="stopAll" type="button" hidden>Stop all</button>
+  <button class="btn primary" id="convert" type="button" disabled>Convert</button>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

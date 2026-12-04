@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>ipath-similarity-3b7c9e41-52d8-4f0a-9a63-7e1d2c4b8f05</UserSecretsId>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The sidecar's versions stay out of the central pins: with transitive pinning on, a pin here would reach every other project. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="sqlite-vec" Version="0.1.7-alpha.2.1" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+  </ItemGroup>
+</Project>

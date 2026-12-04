@@ -1,0 +1,56 @@
+{
+  "resourceType": "ValueSet",
+  "id": "synthetic-morphology",
+  "language": "en",
+  "title": "Sample morphology set",
+  "status": "draft",
+  "compose": {
+    "include": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "descendent-of",
+            "value": "M"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "parameter": [
+      {
+        "name": "displayLanguage",
+        "valueString": "en"
+      }
+    ],
+    "contains": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9901/3",
+        "display": "Sample neoplasm A, malignant"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9902/0",
+        "display": "Sample neoplasm B, benign"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9903/1",
+        "display": "Sample neoplasm C, uncertain"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9904/2",
+        "display": "Sample neoplasm D, in situ"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9905/6",
+        "display": "Sample neoplasm E, metastatic"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "resourceType": "ValueSet",
+  "id": "synthetic-morphology",
+  "language": "de",
+  "title": "Beispiel-Morphologie",
+  "status": "draft",
+  "compose": {
+    "include": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "descendent-of",
+            "value": "M"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "parameter": [
+      {
+        "name": "displayLanguage",
+        "valueString": "de"
+      }
+    ],
+    "contains": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9901/3",
+        "display": "Beispielneoplasie A, maligne"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9902/0",
+        "display": "Beispielneoplasie B, benigne"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9903/1"
+      }
+    ]
+  }
+}

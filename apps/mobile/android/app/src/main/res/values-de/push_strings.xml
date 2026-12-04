@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="push_new_task">Neue Aufgabe in iPath</string>
+    <string name="push_new_activity">Neue Aktivität in iPath</string>
+    <string name="push_channel_name">iPath</string>
+</resources>

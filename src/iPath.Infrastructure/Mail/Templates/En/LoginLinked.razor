@@ -1,0 +1,24 @@
+@inherits MailTemplate<LoginLinkedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>A @Model.Provider login was linked to your iPath account</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>You can now sign in to iPath with your @Model.Provider account. It was linked because it uses the same email address as your iPath account.</p>
+            <p>If this was not you, tell an administrator right away.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+You can now sign in to iPath with your @Model.Provider account. It was linked because it uses the same email address as your iPath account.
+
+If this was not you, tell an administrator right away.</text>
+        break;
+}

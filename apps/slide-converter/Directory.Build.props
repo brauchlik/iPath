@@ -1,0 +1,7 @@
+<Project>
+  <!-- Same compiler rules as the server (warnings are errors), own version: the converter is released on its own. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <Version>0.5.1</Version>
+  </PropertyGroup>
+</Project>

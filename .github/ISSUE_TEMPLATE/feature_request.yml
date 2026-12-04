@@ -1,0 +1,25 @@
+name: Feature request
+description: An idea or a missing capability
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach patient data, real case content, credentials or tokens.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do
+      description: The task or problem, in your own words, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+      description: How it could work. Optional.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: Workarounds or other tools. Optional.

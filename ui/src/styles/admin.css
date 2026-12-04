@@ -1,0 +1,272 @@
+/* Admin area: desktop only. The grid card is PrimeVue DataTable (unstyled) dressed with our tokens. */
+.adminpage .deskonly { display: none; }
+@media (max-width: 760px) { .adminpage .deskonly { display: block; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text-2); } }
+.gcard { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.tbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.tbar h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.tbar .cnt { color: var(--text-3); font-size: 13px; }
+.grow { flex: 1; }
+.gsearch { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; width: 280px; color: var(--text-3); background: var(--surface); }
+.gsearch input { border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; flex: 1; min-width: 0; }
+.abtn { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; }
+.abtn:disabled { opacity: .5; cursor: default; }
+.abtn.adm { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); color: var(--warn); }
+.abtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gchips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.gchip { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 3px 11px; font: inherit; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.gchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.gchip b { font-weight: 600; color: var(--text-3); margin-left: 4px; }
+.tbar select, .gchips select { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.dt { width: 100%; overflow-x: auto; }
+.dt-table { width: 100%; border-collapse: collapse; }
+.dt-th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); padding: 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; font-weight: 600; }
+.dt-th.sortable { cursor: pointer; user-select: none; }
+.dt-th.on { color: var(--accent); }
+.dt-hc { display: inline-flex; gap: 4px; align-items: center; }
+.dt-th.col-fix, .dt-td.col-fix { width: 1%; white-space: nowrap; }
+/* REVIEW2: a date in a table never wraps; the column is as wide as its date. */
+.nowrap-date { white-space: nowrap; }
+.dt-td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.dt-row:hover .dt-td { background: var(--surface-2); }
+.u { display: flex; align-items: center; gap: 10px; }
+.u small { display: block; color: var(--text-3); font-size: 12px; }
+.av2 { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; }
+.bd { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 6px; margin-right: 4px; display: inline-block; }
+.bd.ok { color: var(--ok); background: var(--ok-soft); }
+.bd.lock { color: var(--warn); background: var(--warn-soft); }
+.bd.ban { color: var(--bad); background: var(--bad-soft); }
+.bd.adm { color: var(--warn); border: 1px solid var(--warn); }
+.bd.imp { color: var(--text-2); background: var(--surface-2); }
+.gpager { display: flex; align-items: center; gap: 4px; justify-content: flex-end; padding: 8px 14px; color: var(--text-3); font-size: 13px; }
+.gpager button { min-width: 28px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; color: var(--text); background: var(--surface); font: inherit; }
+.gpager button:disabled { opacity: .4; cursor: default; }
+.gpager button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.gpager select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--surface); color: var(--text); margin-right: 10px; font: inherit; }
+.gpager .range { margin-right: 8px; }
+.adminpage .empty, .adminpage .note, .agrid > .empty, .agrid > .note { padding: 14px; margin: 0; }
+
+/* user detail: one page of groups */
+.grp { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; }
+.grp h2 { margin: 0; padding: 10px 14px; font-size: 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.grp h2 span { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--text-3); }
+.g2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+.fld2 { margin-bottom: 10px; }
+/* REVIEW3 (R13): the account panel uses the width: name and e-mail side by side, the status badges, the last sign-in and the buttons in one row each (they wrap only as whole items when the row is full). */
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.fld2 .row.statusrow { flex-wrap: wrap; gap: 4px 6px; }
+.fld2 .row.statusrow .bd { margin-right: 0; }
+.fld2 .row.statusrow .sub { white-space: nowrap; }
+.bd { white-space: nowrap; }
+.acts .abtn { white-space: nowrap; }
+@media (max-width: 760px) { .g2, .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.fld2 label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 3px; }
+.fld2 .row { display: flex; gap: 6px; align-items: center; }
+.fld2 input:not([type=checkbox]), .fld2 select { flex: 1; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: var(--surface-2); color: var(--text); font: inherit; }
+.ib2 { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; color: var(--accent); flex: none; }
+.roles { display: flex; flex-direction: column; gap: 6px; }
+.roles > span { font-size: 12px; color: var(--text-3); }
+.tog { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.tog.on { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.tog:disabled { cursor: default; opacity: .7; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; padding: 14px; }
+.cols3 .sub { grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 4px 0 8px; }
+.cols3 .check { display: flex; align-items: center; gap: 6px; margin-top: 22px; }
+.mt { width: 100%; border-collapse: collapse; }
+.mt td, .mt th { padding: 7px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.mt th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
+.mt .rm { color: var(--text-3); cursor: pointer; background: none; border: 0; font: inherit; }
+.mt .rm:hover { color: var(--bad); }
+.mt select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--surface); color: var(--text); font: inherit; }
+.foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-2); border-radius: 0 0 8px 8px; }
+.foot select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.gcrumb { color: var(--text-3); font-size: 12.5px; margin-bottom: 8px; }
+.gcrumb a { color: var(--accent); text-decoration: none; }
+
+/* the community and group pages (tabs and forms of Admin P0) */
+.adminrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.adminrow .inp { max-width: 320px; }
+.adminkv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0 0 14px; }
+.adminkv dt { color: var(--text-3); font-size: 13px; }
+.adminkv dd { margin: 0; }
+.adminpanel h2 { font-size: 16px; margin: 18px 0 8px; }
+.adminpanel .panel { max-width: 720px; }
+.adminpanel.wide .panel { max-width: none; }
+.adminpanel.wide { max-width: none; }
+.admintable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admintable th { text-align: left; font-size: 12px; color: var(--text-3); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.admintable th .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
+.admintable th .sortbtn:hover { color: var(--text); }
+.admintable th .sortbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.admintable th[aria-sort="ascending"] .sortbtn, .admintable th[aria-sort="descending"] .sortbtn { color: var(--accent); }
+@media (max-width: 760px) { .admintable th .sortbtn { min-height: 44px; } }
+.admintable td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.adminpanel textarea.inp { height: auto; padding: 8px 11px; }
+.adminform { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 14px; background: var(--surface-2); }
+.adminform .fld { margin-bottom: 10px; }
+.adminform label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.adminmsg { font-size: 13px; margin: 6px 0; color: var(--text-2); }
+.adminmsg.bad { color: var(--bad); }
+.admintabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+.admintabs button { border: 0; background: none; padding: 8px 14px; cursor: pointer; color: var(--text-2); font: inherit; border-bottom: 2px solid transparent; }
+.admintabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.adminactions { display: flex; gap: 8px; align-items: center; }
+
+/* the membership grid (mockup 14): role columns, the amber Add autocomplete and changed rows; Save and Cancel are the shared StickySaveBar */
+.mgrid { --skel-row-h: 41px; }
+.mgrid .tbar { flex-wrap: wrap; }
+.mgrid .tbar h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.mgrid .tbar .cnt { color: var(--text-3); font-size: 13px; }
+.mgfilter { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; max-width: 200px; }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.combo { position: relative; }
+.combo input[type=text] { width: 230px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.combo.add input[type=text] { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: var(--warn-soft); }
+.combo.add input[type=text]::placeholder { color: var(--warn); }
+.combo .addall { margin-top: 4px; }
+.dd { position: absolute; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: 420px; margin-top: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.12); z-index: 5; display: none; }
+.combo.open .dd { display: block; }
+.dd div[role=option] { padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.dd div[role=option]:hover, .dd div[role=option].on { background: var(--accent-soft); }
+.dd div[role=option].refused { cursor: not-allowed; color: var(--text-3); }
+.dd small { color: var(--text-3); margin-left: 6px; }
+.dd .why { display: block; margin: 2px 0 0; }
+.dd .ddmsg { margin: 0; padding: 6px 10px; font-size: 12.5px; color: var(--text-3); }
+.mgrid .dt-th.c, .mgrid .dt-td.c { text-align: center; width: 100px; }
+.mgrid .dt-th.act, .mgrid .dt-td.act { width: 48px; }
+.mgrid .dt-th.cons, .mgrid .dt-td.cons { border-left: 1px solid var(--line); }
+.mgrid .dt-td small { color: var(--text-3); display: block; font-size: 12px; }
+.mgrid .dt-td .mghint { margin-top: 2px; }
+.mgrid .dt-row.none .dt-td:not(.c) { color: var(--text-3); }
+.mgrid .dt-row.changed .dt-td { background: var(--accent-soft); }
+.mgrid .dt-row.inh .dt-td.c input:disabled { opacity: .35; }
+.mgrid input[type=radio], .mgrid input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.mgrid input:disabled { cursor: default; }
+.mgrid .dt-td.ban input { accent-color: var(--bad); }
+.mgrid .reason { display: block; width: 100%; max-width: 360px; margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; }
+.mgrid .reason.bad { border-color: var(--bad); }
+.mgrid .icon { border: 0; background: none; color: var(--text-3); cursor: pointer; padding: 4px; border-radius: 6px; display: inline-grid; place-items: center; }
+.mgrid .icon:hover:not(:disabled) { color: var(--bad); background: var(--bad-soft); }
+.mgrid .icon:disabled { opacity: .35; cursor: default; }
+.mgrid .mgnote { margin: 0; padding: 8px 14px; font-size: 12.5px; color: var(--text-2); background: var(--warn-soft); border-bottom: 1px solid var(--line); }
+.mgadd { display: flex; flex-direction: column; gap: 10px; }
+.mgadd p { margin: 0; }
+.mgadd-roles { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.mgadd-roles legend { padding: 0; margin-bottom: 4px; font-size: 12.5px; color: var(--text-3); }
+.mgadd .chk { min-height: 32px; }
+.mgadd .mgnote { font-size: 12.5px; color: var(--text-2); padding: 8px 10px; border-radius: 6px; background: var(--warn-soft); }
+.mgadd-error { font-size: 13px; color: var(--bad); }
+@media (max-width: 760px) { .mgadd .chk { min-height: 44px; } }
+
+/* Admin anatomy (mockup 15, Q2): breadcrumb, the detail header card with its tabs, the preview frame, the Active switch, and the
+   sections, fields and footer of a tab card (mockup 16). Shared by every admin section. */
+.acrumb { font-size: 13px; color: var(--text-3); margin-bottom: 10px; display: flex; gap: 6px; align-items: center; }
+.acrumb a { color: var(--accent); text-decoration: none; }
+.acrumb b { color: var(--text); font-weight: 600; }
+.dcard { margin-bottom: 14px; }
+.dhead { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.dhead h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.dhead .sub { color: var(--text-3); font-size: 12.5px; margin: 2px 0 0; }
+.dhead code, .tcard code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--text-2); }
+.admintabs.intab { gap: 2px; padding: 0 14px; border-bottom: 0; margin: 0; }
+.admintabs.intab button { padding: 9px 14px; }
+.admintabs button.pre { color: var(--text-3); font-style: italic; }
+.apreview { border: 2px dashed var(--line); border-radius: var(--radius); padding: 14px; color: var(--text-2); position: relative; margin-top: 14px; }
+.apreview .tag { position: absolute; top: -10px; left: 12px; background: var(--bg); padding: 0 6px; font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.apreview .ghost { opacity: .55; pointer-events: none; user-select: none; }
+.asw { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-3); margin-top: 2px; }
+.asw.on { color: var(--ok); }
+.asw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.asw input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.asw .track { width: 34px; height: 19px; border-radius: 10px; background: var(--line); position: relative; transition: .15s; }
+.asw .knob { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: .15s; }
+.asw input:checked + .track { background: var(--ok); }
+.asw input:checked + .track .knob { left: 17px; }
+.abtn.planned { opacity: .45; cursor: not-allowed; border-style: dashed; }
+.abtn.sm { padding: 4px 10px; font-size: 12.5px; }
+.tcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.tcard + .tcard { margin-top: 14px; }
+.tsec { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.tsec:last-of-type { border-bottom: 0; }
+.tsec h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); display: flex; align-items: center; gap: 8px; }
+.tsec h3 .grow { flex: 1; }
+.tf { margin-bottom: 12px; max-width: 620px; }
+.tf > label, .tf > .lbl { display: block; font-weight: 600; margin-bottom: 3px; }
+.tf .hint { color: var(--text-3); font-size: 12.5px; margin-top: 3px; }
+.tf input, .tf select { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: var(--surface-2); color: var(--text); font: inherit; }
+.tf input[readonly] { color: var(--text-2); }
+.trow2 { display: flex; gap: 10px; } .trow2 > .tf { flex: 1; }
+.tcard .foot { border-radius: 0 0 var(--radius) var(--radius); }
+.bd.off { color: var(--text-2); background: var(--surface-2); }
+.bd.info { color: var(--badge-info-fg); background: var(--badge-info-bg); }
+/* S1: a number with its unit on one line (community settings, mockup 18) */
+.fld .inl { display: flex; gap: 8px; align-items: center; }
+.fld .inl .inp.narrow { width: 90px; }
+.fld .inl select.inp.narrow { width: auto; }
+
+/* CT1: Content area (mockup 20) */
+.chead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.chead h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.chead .cnt { color: var(--text-3); font-size: 13px; }
+.chead .grow, .foot .grow { flex: 1; }
+.pad { padding: 8px 14px; margin: 0; }
+.ctable { width: 100%; border-collapse: collapse; }
+.ctable th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); padding: 8px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.ctable td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: left; }
+.ctled-form .foot .left, .gcard > form .foot .left { margin-right: auto; color: var(--text-3); font-size: 12.5px; }
+.foot .left.bad { color: var(--bad); }
+.ctled-form .lb { font-weight: 600; margin: 4px 0; font-size: 13px; display: block; }
+.ctled-form .pad input { width: 100%; max-width: 360px; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: var(--surface); color: var(--text); font: inherit; }
+.ctled-form .hint { color: var(--text-3); font-size: 12px; }
+.sbtn.pri.adm { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+@media (max-width: 520px) {
+  .cols3 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* MOBILE-UI3: the admin grids on a phone. The rule: show only what is needed to choose the row or take the next step; the rest is one tap away.
+   Each grid names its primary column (the first one) and hides the others with `hidePhone`; the key facts of the row go into a second line
+   of the primary cell (`.pline`, hidden above 600 px). The list scrolls on instead of paging (AdminGrid, `.gmore`). */
+.pline, .pfirst { display: none; }
+.dt-row.rowlink { cursor: pointer; }
+.gmore { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; color: var(--text-3); font-size: 13px; }
+.gmore .note { flex-basis: 100%; text-align: center; }
+.gretry { padding: 0 14px 14px; margin: 0; }
+@media (max-width: 600px) {
+  .bd.hide-phone { display: none; }
+  .pfirst { display: block; font-weight: 600; }
+  .pline { display: block; color: var(--text-3); font-size: 12px; font-weight: 400; margin-top: 2px; }
+  /* The filter bar: the title, the count and the main button on the first row, the search field and the selects each at the full width below. */
+  .tbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .tbar .grow { display: none; }
+  .tbar .abtn { order: 0; margin-left: auto; min-height: 40px; }
+  .gsearch { order: 1; flex: 1 1 100%; width: 100%; min-height: 40px; box-sizing: border-box; }
+  .gsearch input { min-height: 28px; }
+  .tbar > select { order: 2; flex: 1 1 100%; width: 100%; min-height: 40px; box-sizing: border-box; }
+  .gchips { padding: 8px 12px; gap: 8px; }
+  .gchip { min-height: 40px; display: inline-flex; align-items: center; }
+  /* A12: the name no longer breaks at every letter; a table that is still too wide for the screen scrolls inside the card, not the page. */
+  .dt-th, .dt-td { padding: 10px 12px; }
+  .dt-td { overflow-wrap: break-word; }
+  /* An address has no place to break: it may break anywhere, so it never pushes the status out of the card. */
+  .dt-td .u small, .dt-td .pline { overflow-wrap: anywhere; }
+  .dt-table .dt-td:first-child:not(.selcol), .dt-table .dt-td.primary { min-width: 140px; }
+  .dt-table .phone-chip { width: 1%; white-space: nowrap; text-align: right; }
+  .dt-table .phone-chip .bd { margin: 0 0 0 4px; }
+  .gcard { min-width: 0; }
+}
+
+/* MOBILE-UI3 (A11, A12): a table that is wider than the screen scrolls inside its own box, not the page. */
+.tscroll { overflow-x: auto; max-width: 100%; }
+@media (max-width: 600px) {
+  /* The role columns of the membership grid keep a thumb-sized width instead of 100 px each; the name column keeps room for a name. */
+  .mgrid .dt-th.c, .mgrid .dt-td.c { width: 64px; min-width: 64px; padding-left: 6px; padding-right: 6px; }
+  .mgrid .dt-th.act, .mgrid .dt-td.act { width: 44px; min-width: 44px; padding-left: 4px; padding-right: 4px; }
+  .mgrid .dt-th.c { white-space: normal; overflow-wrap: anywhere; font-size: 10.5px; }
+  .mgrid .dt { -webkit-overflow-scrolling: touch; }
+  /* The "add" field takes the full width on its own row (with its checkbox below), not 230 px with the label squeezed beside it. */
+  .mgrid .tbar .combo, .mgrid .tbar .combo.add { order: 3; flex: 1 1 100%; min-width: 0; display: block; }
+  .mgrid .combo input[type=text] { width: 100%; box-sizing: border-box; min-height: 40px; }
+  .mgrid .combo .addall { margin-top: 8px; }
+}

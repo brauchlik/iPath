@@ -1,0 +1,48 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "synthetic-w1-general",
+  "title": "Synthetic patient and case",
+  "status": "draft",
+  "item": [
+    {
+      "linkId": "patient",
+      "text": "Patient",
+      "type": "group",
+      "item": [
+        { "linkId": "age", "text": "Age", "type": "integer" },
+        {
+          "linkId": "sex",
+          "text": "Sex",
+          "type": "choice",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl",
+              "valueCodeableConcept": { "coding": [{ "system": "http://hl7.org/fhir/questionnaire-item-control", "code": "radio-button" }] }
+            }
+          ],
+          "answerOption": [
+            { "valueCoding": { "code": "m", "display": "Male" } },
+            { "valueCoding": { "code": "f", "display": "Female" } },
+            { "valueCoding": { "code": "o", "display": "Other" } }
+          ]
+        },
+        {
+          "linkId": "case-type",
+          "text": "Case type",
+          "type": "choice",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl",
+              "valueCodeableConcept": { "coding": [{ "system": "http://hl7.org/fhir/questionnaire-item-control", "code": "radio-button" }] }
+            }
+          ],
+          "answerOption": [
+            { "valueCoding": { "code": "biopsy", "display": "Biopsy" } },
+            { "valueCoding": { "code": "resection", "display": "Resection" } }
+          ]
+        }
+      ]
+    },
+    { "linkId": "question", "text": "Question to the group", "type": "string" }
+  ]
+}

@@ -1,0 +1,30 @@
+@inherits MailTemplate<ApiTokenRevokedBySubjectMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>An API token you made was revoked</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>The API token "@Model.TokenName", which you made for the account of @Model.RevokedBy, was revoked by that person on @When. Scripts that use it no longer work.</p>
+            <p>If you still need a token for them, make a new one: <a href="@Model.Link">@Model.Link</a></p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+The API token "@Model.TokenName", which you made for the account of @Model.RevokedBy, was revoked by that person on @When. Scripts that use it no longer work.
+
+If you still need a token for them, make a new one:
+
+@Model.Link</text>
+        break;
+}
+
+@code {
+    private string When => Model.RevokedOn.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+}

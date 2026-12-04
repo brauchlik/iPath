@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit1069 wants every test with a Timeout to reference TestContext.Current.CancellationToken; the async tests do
+         it through their Ct property, which the analyzer cannot follow, and synchronous tests have nothing to cancel. -->
+    <NoWarn>$(NoWarn);xUnit1069</NoWarn>
+    <!-- Every run writes a per-test duration report (bin\...\TestResults\iPath.Api.Tests.trx, git-ignored); test/slowest-tests.ps1 reads it. -->
+    <TestingPlatformCommandLineArguments>--report-xunit-trx --report-xunit-trx-filename iPath.Api.Tests.trx</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\iPath.Api\iPath.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+    <Using Include="iPath.Api.Tests.Infrastructure" />
+  </ItemGroup>
+</Project>

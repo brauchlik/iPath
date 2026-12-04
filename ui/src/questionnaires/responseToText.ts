@@ -1,0 +1,359 @@
+import { allItems, type FhirQuestionnaire, type ResponseAnswer, type ResponseItem, type QuestionnaireResponse } from './fhir';
+
+// The readable text of a filled-in form (mockup 16, the maintainer 6 Nov), plain text with "\n" between lines, always shown as text and
+// never as HTML. Used by the admin preview and later by the case page (W1).
+//   AnswerList: "question: answer", one line per answered question, in form order.
+//   Template:   the template with each {linkId} replaced: a question gives its answers ("Core biopsy, FNA"); a group gives its
+//               answered items in short form ("Pain (3 weeks), Night sweat"), where a "yes" gives the item's text and a "no" is
+//               left out. A line whose placeholders are all empty is dropped. No template text: the answer list.
+//   Summary:    (QPREV1) one line per section, "Section: answer, answer", see summaryText below.
+// A value the UI does not know (a mode added later) is read as AnswerList by readableText.
+export type TextMode = 'AnswerList' | 'Template' | 'Summary';
+
+export interface TextWords {
+  yes: string;
+  no: string;
+  // The word for an attachment without a title (an attachment is still an answer); English when not given.
+  attachment?: string;
+}
+
+export interface TemplateText {
+  language: string;
+  text: string;
+}
+
+const englishWords: TextWords = { yes: 'yes', no: 'no' };
+
+// A linkId is anything without braces or white space (Form Builder ids carry "/" and ".").
+const placeholder = /\{([^{}\s]+)\}/g;
+
+export function responseToText(
+  questionnaire: Pick<FhirQuestionnaire, 'item'> | null,
+  response: QuestionnaireResponse | null,
+  mode: TextMode,
+  template: string | null | undefined,
+  words: TextWords = englishWords,
+): string {
+  const items = response?.item ?? [];
+  if (mode === 'Template' && template && template.trim()) return fromTemplate(template, items, words);
+  const texts = new Map(allItems(questionnaire).map((item) => [item.linkId, item.text]));
+  if (mode === 'Summary') return summaryLines(items, texts, words).join('\n');
+  return answerList(items, texts, words).join('\n');
+}
+
+// The text a reader gets for the mode a questionnaire is set to, and the mode that really made it. The one place that decides the
+// fallbacks, used by the case page, the wizard and the settings tab (the same text for the group and the sender):
+//   Template without a template of the reader's language -> answer list; a mode this UI does not know (an older UI meeting a newer
+//   value) -> answer list. A Summary with nothing left to say stays a Summary with an EMPTY text (the rule leaves out the unanswered
+//   options, so the answer list must not bring them back); the case page then shows no form card, see formText's count.
+export function readableText(
+  questionnaire: Pick<FhirQuestionnaire, 'item'> | null,
+  response: QuestionnaireResponse | null,
+  wanted: string,
+  template: string | null | undefined,
+  words: TextWords = englishWords,
+): { mode: TextMode; text: string } {
+  if (wanted === 'Template' && template && template.trim()) return { mode: 'Template', text: responseToText(questionnaire, response, 'Template', template, words) };
+  if (wanted === 'Summary') return { mode: 'Summary', text: responseToText(questionnaire, response, 'Summary', null, words) };
+
+  return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, words) };
+}
+
+// The template of the reader's language, or null (then the answer list shows).
+export function templateFor(templates: readonly TemplateText[], language: string): string | null {
+  return templates.find((t) => t.language === language && t.text.trim())?.text ?? null;
+}
+
+export function placeholders(template: string): string[] {
+  return [...new Set([...template.matchAll(placeholder)].map((m) => m[1]!))];
+}
+
+// The {linkId}s of the template that the form does not have (they would stay empty).
+export function unknownPlaceholders(template: string, questionnaire: Pick<FhirQuestionnaire, 'item'> | null): string[] {
+  const known = new Set(allItems(questionnaire).map((item) => item.linkId));
+  return placeholders(template).filter((id) => !known.has(id));
+}
+
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+// The text of a coding / reference / title as one clean line: white space (NBSP, double spaces) collapsed, composed form (NFC).
+const clean = (text: string | undefined): string => oneLine(text ?? '').normalize('NFC');
+
+// A long free text is cut in the Summary (the full text stays in the answer list, "Show all answers").
+export const summaryTextLimit = 120;
+// One Summary line (a section) is never longer than this, so a hostile or huge response stays short.
+export const summaryLineLimit = 600;
+
+// Cut at a word boundary with an ellipsis; a text without a usable space is cut hard. By code points, so no lone surrogate is left.
+export function cutText(text: string, limit = summaryTextLimit): string {
+  const chars = Array.from(text);
+  if (chars.length <= limit) return text;
+  const head = chars.slice(0, limit);
+  const space = head.lastIndexOf(' ');
+  const cut = (space >= limit / 2 ? head.slice(0, space) : head).join('');
+  return `${cut.replace(/[\s,;:.\-–]+$/, '')}…`;
+}
+
+// limit: cut every text to that many characters (the Summary); none: whole (the answer list and the template).
+function valueOf(answer: ResponseAnswer, words: TextWords, limit?: number): string {
+  const cut = (text: string) => (limit === undefined ? text : cutText(text, limit));
+  if (answer.valueCoding) return cut(clean(answer.valueCoding.display || answer.valueCoding.code));
+  if (answer.valueQuantity) {
+    const q = answer.valueQuantity;
+    // A quantity without a number (only a unit) is not an answer.
+    return typeof q.value === 'number' && Number.isFinite(q.value) ? cut(clean(`${q.value} ${q.unit || q.code || ''}`)) : '';
+  }
+
+  if (answer.valueBoolean === true) return words.yes;
+  if (answer.valueBoolean === false) return words.no;
+  // An attachment without a title is still an answer.
+  if (answer.valueAttachment) return cut(clean(answer.valueAttachment.title) || words.attachment || 'attachment');
+  if (answer.valueReference) return cut(clean(answer.valueReference.display));
+  const plain = answer.valueString ?? answer.valueInteger ?? answer.valueDecimal ?? answer.valueDate ?? answer.valueDateTime ?? answer.valueTime ?? answer.valueUri;
+  return plain === undefined || plain === null ? '' : cut(oneLine(String(plain)));
+}
+
+// The label of an item: its own text, else the form's, else its linkId (an empty text counts as none).
+const labelOf = (item: ResponseItem, texts: Map<string, string | undefined>, limit?: number): string => {
+  const label = oneLine(item.text || texts.get(item.linkId) || item.linkId);
+  return limit === undefined ? label : cutText(label, limit);
+};
+
+// What "answered" means for the answer list, the grouped list, the template and the count: not THE RULE below (which the Summary
+// adds to), only "there is an answer": a value that is not empty and not the form's explicit "unanswered" option.
+export function isUnanswered(answer: ResponseAnswer | undefined): boolean {
+  if (answer === undefined) return true;
+  if (valueOf(answer, englishWords) === '') return true;
+  return isUnansweredOption(answer);
+}
+
+function answered(item: ResponseItem): ResponseAnswer[] {
+  return (item.answer ?? []).filter((a) => !isUnanswered(a));
+}
+
+// The items below an item: its own and the ones under its answers (follow-up questions).
+function children(item: ResponseItem): ResponseItem[] {
+  return [...(item.item ?? []), ...(item.answer ?? []).flatMap((a) => a.item ?? [])];
+}
+
+// ---- Summary (QPREV1) -------------------------------------------------------------------------------------------------------------
+// Modelled on the "Compact" case description of the earlier implementation, written again for iPath's response tree (no code taken).
+// One line per section (a top-level group): "Section: answer, answer". A "yes" gives the question's text, a "no" gives "Fever (no)", a
+// quantity question names its value ("Weight loss 88 kg"), free text, numbers and dates are labelled ("Age: 54", "Comment: ..."), a coded
+// answer stands alone ("Core biopsy") unless it is an "unknown" answer, which would be unreadable without its question ("Clinical history:
+// Unknown"). Follow-up answers go in brackets: "Pain (Duration: 3 weeks, Night pain)"; a single quantity follow-up is not labelled (its
+// parent names it), several are; every other follow-up value carries its question. A section with nothing left is dropped. Plain text
+// only; every text is cut (summaryTextLimit) and one line is capped (summaryLineLimit).
+
+// Coded answers are bare ("Core biopsy") except the "unknown" ones. Set to true to label every coded answer ("Material: Core biopsy").
+const labelAllCodedAnswers = false;
+
+// The explicit "unanswered" option of a questionnaire. In the FHIR forms of iPath it is the coding `no-information-provided` (shown
+// "No information provided", "Keine Angabe"); the display is matched too, as a form made elsewhere may use its own code. "Unknown" is
+// NOT here: "unknown" is a statement (the sender looked and does not know), not a missing answer.
+const unansweredCodes = new Set(['no-information-provided', 'no-data', 'not-answered']);
+const unansweredDisplays = /^(no information( provided)?|no data|not answered|keine angaben?|keine daten|nicht beantwortet|aucune information|pas d.information|pas de donn[ée]es|non renseign[ée]e?)\.?$/i;
+
+// The "unknown"-type answers (a statement, shown, but labelled with their question): the FHIR codes and the wording in en, de, fr, it.
+const unknownCodes = new Set(['unknown', 'unk', 'asku', 'asked-unknown']);
+const unknownDisplays = /^(unknown|not known|unklar|unbekannt|inconnue?|sconosciuto|non noto)\.?$/i;
+
+const codeOf = (answer: ResponseAnswer): string | undefined => {
+  const code = clean(answer.valueCoding?.code).toLowerCase();
+  return code || undefined;
+};
+
+function isUnansweredOption(answer: ResponseAnswer): boolean {
+  const code = codeOf(answer);
+  const display = clean(answer.valueCoding?.display);
+  return (code !== undefined && unansweredCodes.has(code)) || (display !== '' && unansweredDisplays.test(display));
+}
+
+function isUnknownAnswer(answer: ResponseAnswer): boolean {
+  const code = codeOf(answer);
+  const display = clean(answer.valueCoding?.display);
+  return (code !== undefined && unknownCodes.has(code)) || (display !== '' && unknownDisplays.test(display));
+}
+
+// THE RULE (the maintainer, 3 Dec 2026): the Summary leaves out only what was not answered, and nothing else.
+//   left out: no answer item (undefined), an empty value, the form's explicit "unanswered" option (isUnanswered);
+//   shown:    every active answer, an explicit "no" (valueBoolean false) included. (The earlier implementation hid a "no".)
+// To hide an explicit "no" after all, add ONE line before the final return:
+//     if (answer.valueBoolean === false) return true;
+// (Only the Summary asks isLeftOut; the answer list, the grouped list and the template keep showing a "no".)
+export function isLeftOut(answer: ResponseAnswer | undefined): boolean {
+  if (isUnanswered(answer)) return true;
+  return false;
+}
+
+const shown = (item: ResponseItem): ResponseAnswer[] => (item.answer ?? []).filter((a) => !isLeftOut(a));
+
+const isGroup = (item: ResponseItem): boolean => shown(item).length === 0 && children(item).length > 0;
+
+const isQuantity = (item: ResponseItem): boolean => shown(item).some((a) => a.valueQuantity !== undefined);
+
+type Texts = Map<string, string | undefined>;
+
+// An item and everything under it as Summary pieces. nested: a follow-up under an answer ("Pain (...)"): there a coded answer always
+// carries its question, and a single quantity is bare. bare: this item is the only quantity among its siblings.
+function pieces(item: ResponseItem, texts: Texts, words: TextWords, nested: boolean, bare: boolean): string[] {
+  const answers = shown(item);
+  if (!answers.length) return list(children(item), texts, words, nested);
+
+  const label = labelOf(item, texts, summaryTextLimit);
+  const sub = list(children(item), texts, words, true);
+  let attached = !sub.length;
+  const withSub = (text: string): string => {
+    if (attached) return text;
+    attached = true;
+    return `${text} (${sub.join(', ')})`;
+  };
+  const out: string[] = [];
+  const booleans = new Set(answers.filter((a) => a.valueBoolean !== undefined).map((a) => a.valueBoolean));
+  if (booleans.has(true)) out.push(withSub(label));
+  if (booleans.has(false)) {
+    // An explicit "no" whose follow-ups are answered shows them too: "Pain (no, Night pain)".
+    out.push(attached ? `${label} (${words.no})` : `${label} (${words.no}, ${sub.join(', ')})`);
+    attached = true;
+  }
+
+  const quantities = [...new Set(answers.filter((a) => a.valueQuantity).map((a) => valueOf(a, words, summaryTextLimit)))];
+  if (quantities.length) out.push(withSub(bare ? quantities.join(', ') : `${label} ${quantities.join(', ')}`));
+
+  const others = [...new Set(answers.filter((a) => a.valueBoolean === undefined && !a.valueQuantity).map((a) => (
+    a.valueCoding && !nested && !labelAllCodedAnswers && !isUnknownAnswer(a)
+      ? valueOf(a, words, summaryTextLimit)
+      : `${label}: ${valueOf(a, words, summaryTextLimit)}`
+  )))];
+  out.push(...others);
+  // Follow-ups of an answer that has no bracket to hold them (free text, coded) stand next to it, each with its question.
+  if (!attached) out.push(...sub);
+  return out;
+}
+
+// Several items next to each other: a single quantity among them is bare when they are follow-ups.
+function list(items: ResponseItem[], texts: Texts, words: TextWords, nested: boolean): string[] {
+  const single = nested && items.filter(isQuantity).length === 1;
+  return items.flatMap((item) => pieces(item, texts, words, nested, single && isQuantity(item)));
+}
+
+// Top-level items outside any group collect into one unlabelled line at their place.
+function summaryLines(items: ResponseItem[], texts: Texts, words: TextWords): string[] {
+  const lines: string[] = [];
+  let loose: ResponseItem[] = [];
+  const add = (head: string, own: string[]) => {
+    if (own.length) lines.push(cutText(`${head}${own.join(', ')}`, summaryLineLimit));
+  };
+  const flush = () => {
+    add('', list(loose, texts, words, false));
+    loose = [];
+  };
+  for (const item of items) {
+    if (!isGroup(item)) {
+      loose.push(item);
+      continue;
+    }
+
+    flush();
+    add(`${labelOf(item, texts, summaryTextLimit)}: `, list(children(item), texts, words, false));
+  }
+
+  flush();
+  return lines;
+}
+
+function answerList(items: ResponseItem[], texts: Map<string, string | undefined>, words: TextWords, out: string[] = []): string[] {
+  for (const item of items) {
+    const values = answered(item).map((a) => valueOf(a, words));
+    if (values.length) out.push(`${labelOf(item, texts)}: ${values.join(', ')}`);
+    answerList(children(item), texts, words, out);
+  }
+
+  return out;
+}
+
+function findAll(items: ResponseItem[], linkId: string, out: ResponseItem[] = []): ResponseItem[] {
+  for (const item of items) {
+    if (item.linkId === linkId) out.push(item);
+    else findAll(children(item), linkId, out);
+  }
+
+  return out;
+}
+
+// inner: a follow-up under an answer shows its value only ("Pain (3 weeks)").
+function short(item: ResponseItem, words: TextWords, inner = false): string {
+  const values = answered(item);
+  const sub = children(item).map((k) => short(k, words, values.length > 0)).filter(Boolean).join(', ');
+  if (!values.length) return sub;
+  if (values.length === 1 && values[0]!.valueBoolean === false) return '';
+  const label = oneLine(item.text || item.linkId);
+  const joined = values.map((a) => valueOf(a, words)).join(', ');
+  const head = values.length === 1 && values[0]!.valueBoolean === true ? label : inner ? joined : `${label} ${joined}`;
+  return head + (sub ? ` (${sub})` : '');
+}
+
+function fill(items: ResponseItem[], linkId: string, words: TextWords): string {
+  return findAll(items, linkId)
+    .map((item) => {
+      const values = answered(item);
+      return values.length ? values.map((a) => valueOf(a, words)).join(', ') : children(item).map((k) => short(k, words)).filter(Boolean).join(', ');
+    })
+    .filter(Boolean)
+    .join('; ');
+}
+
+function fromTemplate(template: string, items: ResponseItem[], words: TextWords): string {
+  const lines: string[] = [];
+  for (const line of template.replace(/\r\n?/g, '\n').split('\n')) {
+    let has = false;
+    let any = false;
+    const text = line.replace(placeholder, (_, id: string) => {
+      has = true;
+      const value = fill(items, id, words);
+      if (value) any = true;
+      return value;
+    });
+    if (has && !any) continue;
+    lines.push(text.trimEnd());
+  }
+
+  // Blank lines of the template stay as paragraph breaks, but never two in a row and never at the ends.
+  return lines.filter((l, i) => l !== '' || (i > 0 && lines[i - 1] !== '')).join('\n').trim();
+}
+
+export interface AnswerGroup {
+  group: string | null;
+  rows: { question: string; answer: string }[];
+}
+
+// The grouped list "Show form" folds out on the case page (mockup 09): a group of the form is a header with its answered items below;
+// answered items outside any group collect under no header. Empty answers never show. Plain text only.
+export function answerGroups(
+  questionnaire: Pick<FhirQuestionnaire, 'item'> | null,
+  response: QuestionnaireResponse | null,
+  words: TextWords = englishWords,
+): AnswerGroup[] {
+  const texts = new Map(allItems(questionnaire).map((item) => [item.linkId, item.text]));
+  const rowsOf = (item: ResponseItem): { question: string; answer: string }[] => {
+    const values = answered(item).map((a) => valueOf(a, words));
+    const own = values.length ? [{ question: labelOf(item, texts), answer: values.join(', ') }] : [];
+    return [...own, ...children(item).flatMap(rowsOf)];
+  };
+  const groups: AnswerGroup[] = [];
+  for (const item of response?.item ?? []) {
+    const rows = rowsOf(item);
+    if (!rows.length) continue;
+    const isGroup = answered(item).length === 0 && children(item).length > 0;
+    const group = isGroup ? labelOf(item, texts) : null;
+    const last = groups.at(-1);
+    if (group === null && last?.group === null) last.rows.push(...rows);
+    else groups.push({ group, rows });
+  }
+
+  return groups;
+}
+
+export const answerCount = (groups: readonly AnswerGroup[]): number => groups.reduce((sum, g) => sum + g.rows.length, 0);

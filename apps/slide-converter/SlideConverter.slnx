@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SlideConverter.Core/SlideConverter.Core.csproj" />
+    <Project Path="src/SlideConverter.App/SlideConverter.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SlideConverter.Tests/SlideConverter.Tests.csproj" />
+    <Project Path="tests/SlideConverter.FakeEngine/SlideConverter.FakeEngine.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,26 @@
+/* The toolbar of the window block (mockup 09): one line by default, the buttons keep their order and wrap; the toggle
+   (arrow down, +n) sits at the right end of line 1 and opens the other lines below. */
+.tb.adm { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); color: var(--warn); }
+.tb.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.toolbar { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; row-gap: 4px; padding: 4px 10px; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.toolbar > .more { position: absolute; right: 10px; top: 4px; }
+.toolbar > .more .n { font-size: 10px; color: var(--accent); font-weight: 600; }
+.tb { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; width: 56px; height: 50px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text-2); font: inherit; cursor: pointer; white-space: nowrap; }
+.tb:hover { color: var(--text); border-color: var(--text-3); }
+.tb.primary { color: var(--accent); }
+.tb.primary .lbl { font-weight: 600; }
+.tb.module { border-style: dashed; }
+.tb .ic { width: 20px; height: 20px; }
+.tb .lbl { font-size: 10.5px; max-width: 52px; overflow: hidden; text-overflow: ellipsis; }
+.tb.more { gap: 0; }
+.tbsep { width: 1px; height: 16px; margin: 0 4px; background: var(--line); flex: none; }
+
+@media (max-width: 600px) {
+  .tb { width: 40px; height: 44px; }
+  .tb .lbl { display: none; }
+  .toolbar { padding: 4px 8px; gap: 2px; row-gap: 2px; }
+  .tb .ic { width: 22px; height: 22px; }
+  .tbsep { margin: 0 2px; }
+  .toolbar > .more { right: 8px; }
+}

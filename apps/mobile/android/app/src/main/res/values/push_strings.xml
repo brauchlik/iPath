@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- PUSH1: the words of a push notification shown while the app is closed. Generic on purpose: no case, person or content. -->
+    <string name="push_new_task">New task in iPath</string>
+    <string name="push_new_activity">New activity in iPath</string>
+    <string name="push_channel_name">iPath</string>
+</resources>

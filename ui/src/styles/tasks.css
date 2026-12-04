@@ -1,0 +1,57 @@
+/* TASK1c: the task screens. Reuses the list, chip, sheet and note looks; only what they do not have is here. */
+.ntasks { display: block; padding: 8px 14px; margin-top: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none; }
+.ntasks:hover { text-decoration: underline; }
+.cnum { margin-left: 4px; font-weight: 700; }
+
+.tlist { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 8px; }
+.trows { list-style: none; margin: 0; padding: 0; }
+.trow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 280px) auto; gap: 4px 16px; align-items: start; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.trow:last-child { border-bottom: 0; }
+.trow:hover, .trow:focus-within { background: var(--surface-2); }
+.tmain, .tstate { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ttitle { display: block; font-weight: 500; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.ttitle.gone { color: var(--text-3); font-weight: 400; }
+.tmain .ttitle::after { content: ""; position: absolute; inset: 0; }
+.tmain .ttitle:focus-visible { outline: none; }
+.tmain .ttitle:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+.tsub, .tdue, .tline { font-size: 12.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.tnote { font-size: 12.5px; color: var(--text-2); font-style: italic; overflow-wrap: anywhere; }
+.tstate .auto { font-size: 12.5px; color: var(--warn); font-weight: 600; }
+.tacts { position: relative; z-index: 1; display: flex; gap: 6px; align-items: center; }
+.tacts:empty { display: none; }
+@media (max-width: 560px) {
+  .trow { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .tacts { margin-top: 4px; }
+}
+
+/* The case page. The root takes no box of its own: with nothing to show (no banner) it would add a gap to the page's column. */
+.taskroot { display: contents; }
+.taskbox .topen { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.taskbox .topen li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.taskbox .tk-type { font-weight: 600; }
+.taskbox .tk-meta { color: var(--text-2); font-size: 12.5px; }
+.taskbox .tk-state { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--badge-info-bg); color: var(--badge-info-fg); }
+.taskbox .tk-state.ts-proposed { background: var(--badge-warn-bg); color: var(--badge-warn-fg); }
+.taskbox .tk-state.ts-accepted { background: var(--badge-ok-bg); color: var(--badge-ok-fg); }
+.taskbox .tb-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.taskbox .tb-acts .sbtn { margin: 0; padding: 6px 12px; }
+.taskbox .hint { margin: 0 0 10px; color: var(--text-3); font-size: 12.5px; }
+.taskbox .err { margin: 8px 0 0; }
+.tbanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 12px; margin: 8px 0 0; border: 1px solid var(--admin-line); border-radius: var(--radius); background: var(--warn-soft); }
+.tbanner .tb-text { margin: 0; font-weight: 600; }
+.tbanners .err { margin: 6px 0 0; }
+
+/* The assign dialog */
+.tform { min-width: min(520px, 100%); }
+.tpeople { list-style: none; margin: 0 0 8px; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.tperson { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.tpeople li:last-child .tperson { border-bottom: 0; }
+.tperson:hover { background: var(--surface-2); }
+.tperson .pn { font-weight: 600; }
+.tperson .po { color: var(--text-2); font-size: 12.5px; }
+.tform .inp.narrow { width: auto; max-width: 100%; }
+.tform .hint { margin: 4px 0 8px; color: var(--text-3); font-size: 12.5px; }
+.tform .err { margin: 4px 0 0; }
+.tperson .pw { color: var(--text-2); font-size: 12.5px; margin-left: auto; }
+.tperson.off { cursor: default; opacity: 0.55; }
+.tshow { display: flex; gap: 6px; align-items: center; cursor: pointer; }

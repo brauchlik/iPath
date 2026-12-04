@@ -1,0 +1,30 @@
+@inherits MailTemplate<DevicePairedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>A device was paired with your iPath account</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>The device "@Model.DeviceName" was paired with your iPath account on @When.</p>
+            <p>If this was you, there is nothing to do. If not, remove it now under "My devices": <a href="@Model.Link">@Model.Link</a></p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+The device "@Model.DeviceName" was paired with your iPath account on @When.
+
+If this was you, there is nothing to do. If not, remove it now under "My devices":
+
+@Model.Link</text>
+        break;
+}
+
+@code {
+    private string When => Model.PairedOn.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+}

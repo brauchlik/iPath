@@ -1,0 +1,41 @@
+using System.Text.Json;
+
+namespace SlideConverter;
+
+/// <summary>The few things the app remembers: quality and the output folder. A plain JSON file in the app's data folder.</summary>
+public sealed record Settings
+{
+    public Quality Quality { get; init; } = Quality.Same;
+    /// <summary>JPEG or WebP tiles, or automatic (the same as the scanner file when that is JPEG). The person's own preference, kept between runs.</summary>
+    public PictureFormat PictureFormat { get; init; } = PictureFormat.Automatic;
+    /// <summary>Null: next to the original file.</summary>
+    public string? OutputFolder { get; init; }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    public static Settings Load(string path)
+    {
+        try
+        {
+            // A settings file of an older version has a quality number that means something else now: the quality goes back to the default, the rest stays.
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) is { } s ? (Enum.IsDefined(s.Quality) && Enum.IsDefined(s.PictureFormat) ? s : s with { Quality = Enum.IsDefined(s.Quality) ? s.Quality : new Settings().Quality, PictureFormat = Enum.IsDefined(s.PictureFormat) ? s.PictureFormat : PictureFormat.Automatic }) : new Settings();
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return new Settings();
+        }
+    }
+
+    public void Save(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Settings that cannot be saved are lost at the next start; the conversion itself is not affected.
+        }
+    }
+}

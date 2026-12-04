@@ -1,0 +1,8 @@
+POST /api/cases/{id:guid}/images
+GET /api/upload-link/self
+GET /api/upload-limits
+POST /api/cases/{id:guid}/uploads
+GET /api/uploads/{uploadId:guid}
+PUT /api/uploads/{uploadId:guid}/chunks/{index:int}
+POST /api/uploads/{uploadId:guid}/complete
+DELETE /api/uploads/{uploadId:guid}

@@ -1,0 +1,26 @@
+[Unit]
+Description=iPath
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=ipath
+Group=ipath
+WorkingDirectory=/opt/ipath/current
+EnvironmentFile=/etc/ipath/ipath.env
+ExecStart=/usr/bin/dotnet /opt/ipath/current/iPath.Api.dll
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+SyslogIdentifier=ipath
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ipath/data
+
+[Install]
+WantedBy=multi-user.target

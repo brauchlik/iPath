@@ -1,0 +1,46 @@
+{
+  "resourceType": "ValueSet",
+  "id": "synthetic-topography",
+  "language": "de",
+  "title": "Beispiel-Topographie",
+  "status": "draft",
+  "compose": {
+    "include": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "descendent-of",
+            "value": "T"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "parameter": [
+      {
+        "name": "displayLanguage",
+        "valueString": "de"
+      }
+    ],
+    "contains": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "C91",
+        "display": "Beispielort eins"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "C92",
+        "display": "Beispielort zwei"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "C92.0",
+        "display": "Beispielort zwei, Teil null"
+      }
+    ]
+  }
+}

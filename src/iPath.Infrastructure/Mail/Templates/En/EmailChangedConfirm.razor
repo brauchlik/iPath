@@ -1,0 +1,27 @@
+@inherits MailTemplate<EmailChangedConfirmMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Confirm your new iPath email address</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>An iPath administrator changed the email address of your account to this one. Please confirm it; you can sign in again once it is confirmed:</p>
+            <p><a href="@Model.Link">Confirm my email address</a></p>
+            <p>If you do not know why this happened, ignore this mail and tell an administrator.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+An iPath administrator changed the email address of your account to this one. Please confirm it; you can sign in again once it is confirmed:
+
+@Model.Link
+
+If you do not know why this happened, ignore this mail and tell an administrator.</text>
+        break;
+}

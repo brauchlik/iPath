@@ -1,0 +1,22 @@
+# Text files are stored with LF in the repository and checked out with the platform's line endings.
+* text=auto
+
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.sh  text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+
+# Vendored builds, kept byte for byte
+ui/public/vendor/** -text -diff
+
+# Files copied to Linux servers and into containers: LF always.
+deploy/** text eol=lf
+deploy/web.config.iis text eol=crlf
+
+# Licence notice texts of third parties are kept byte for byte (the Magick.NET notice mixes CRLF and LF).
+licenses/** -text

@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach patient data, real case content, credentials or tokens.
+        For a security problem do not open an issue: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The About page of the web UI shows it (server version and short commit). For the mobile app or the Slide Converter, give its version.
+      placeholder: "for example 0.12.3 (abc1234)"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - Web UI
+        - Server / API
+        - Mobile app
+        - Slide Converter
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use invented data only.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser or device and operating system, how the server is run (container, database), anything else that may matter.

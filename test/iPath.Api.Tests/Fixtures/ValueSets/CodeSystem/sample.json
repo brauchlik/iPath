@@ -1,0 +1,92 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "synthetic",
+  "url": "https://example.test/CodeSystem/sample",
+  "status": "draft",
+  "content": "complete",
+  "concept": [
+    {
+      "code": "T",
+      "property": [
+        {
+          "code": "child",
+          "valueCode": "C91-C93"
+        }
+      ]
+    },
+    {
+      "code": "C91-C93",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "T"
+        },
+        {
+          "code": "child",
+          "valueCode": "C91"
+        },
+        {
+          "code": "child",
+          "valueCode": "C92"
+        },
+        {
+          "code": "child",
+          "valueCode": "C93"
+        }
+      ]
+    },
+    {
+      "code": "C91",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "C91-C93"
+        }
+      ]
+    },
+    {
+      "code": "C92",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "C91-C93"
+        },
+        {
+          "code": "child",
+          "valueCode": "C92.0"
+        },
+        {
+          "code": "child",
+          "valueCode": "C92.1"
+        }
+      ]
+    },
+    {
+      "code": "C92.0",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "C92"
+        }
+      ]
+    },
+    {
+      "code": "C92.1",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "C92"
+        }
+      ]
+    },
+    {
+      "code": "C93",
+      "property": [
+        {
+          "code": "parent",
+          "valueCode": "C91-C93"
+        }
+      ]
+    }
+  ]
+}

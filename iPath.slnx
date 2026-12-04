@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/iPath.Api/iPath.Api.csproj" />
+    <Project Path="src/iPath.Application/iPath.Application.csproj" />
+    <Project Path="src/iPath.Domain/iPath.Domain.csproj" />
+    <Project Path="src/iPath.Infrastructure/iPath.Infrastructure.csproj" />
+    <Project Path="src/iPath.Migrations.Postgres/iPath.Migrations.Postgres.csproj" />
+    <Project Path="src/iPath.Migrations.Sqlite/iPath.Migrations.Sqlite.csproj" />
+    <Project Path="src/iPath.Similarity/iPath.Similarity.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/iPath.Api.Tests/iPath.Api.Tests.csproj" />
+    <Project Path="test/iPath.Domain.Tests/iPath.Domain.Tests.csproj" />
+    <Project Path="test/iPath.Similarity.Tests/iPath.Similarity.Tests.csproj" />
+  </Folder>
+</Solution>

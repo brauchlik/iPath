@@ -1,0 +1,38 @@
+@inherits MailTemplate<NotificationSummaryMail>
+@preservewhitespace true
+@{
+    var total = Model.Groups.Sum(g => g.Count);
+}
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>@total new case @(total == 1 ? "event" : "events") in iPath</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Since the last summary there @(total == 1 ? "is" : "are") @total new case @(total == 1 ? "event" : "events") in your iPath groups:</p>
+            <ul>
+                @foreach (var line in Model.Groups)
+                {
+                    <li>@line.Count new in @line.GroupName (@line.CommunityName): <a href="@line.Link">Open the group</a></li>
+                }
+            </ul>
+            <p>You get this summary because you switched it on for these groups. You can switch it off in your notification settings.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Since the last summary there @(total == 1 ? "is" : "are") @total new case @(total == 1 ? "event" : "events") in your iPath groups:
+
+@foreach (var line in Model.Groups)
+{
+<text>@line.Count new in @line.GroupName (@line.CommunityName): @line.Link
+</text>
+}
+You get this summary because you switched it on for these groups. You can switch it off in your notification settings.</text>
+        break;
+}

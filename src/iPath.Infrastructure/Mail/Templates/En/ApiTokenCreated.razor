@@ -1,0 +1,32 @@
+@inherits MailTemplate<ApiTokenCreatedMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>An API token was created for your iPath account</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>The API token "@Model.TokenName" (scopes: @Model.Scopes) was created for your iPath account on @When.@Acts</p>
+            <p>If this was you, there is nothing to do. If not, revoke it now and change your password: <a href="@Model.Link">@Model.Link</a></p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+The API token "@Model.TokenName" (scopes: @Model.Scopes) was created for your iPath account on @When.@Acts
+
+If this was you, there is nothing to do. If not, revoke it now and change your password:
+
+@Model.Link</text>
+        break;
+}
+
+@code {
+    private string Acts => Model.ActsAs is { } who ? $" It acts as the account {who}." : string.Empty;
+
+    private string When => Model.CreatedOn.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+}

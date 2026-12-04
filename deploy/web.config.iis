@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the web.config that dotnet publish generates. Needs the ASP.NET Core Hosting Bundle. No secrets here. -->
+<configuration>
+  <location path="." inheritInChildApplications="false">
+    <system.webServer>
+      <handlers>
+        <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
+      </handlers>
+      <aspNetCore processPath="dotnet" arguments=".\iPath.Api.dll" stdoutLogEnabled="false" hostingModel="inprocess"
+                  />
+      <security>
+        <requestFiltering>
+          <!-- The largest value IIS takes (just under 4 GB): keep Files__MaxUploadBytes below it on IIS. -->
+          <requestLimits maxAllowedContentLength="4294967295" />
+        </requestFiltering>
+      </security>
+    </system.webServer>
+  </location>
+</configuration>

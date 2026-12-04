@@ -1,0 +1,320 @@
+using iPath.Application.Abstractions;
+using iPath.Application.Authorization;
+using iPath.Application.Groups;
+using iPath.Domain.Accounts;
+using iPath.Domain.Common;
+using iPath.Domain.Groups;
+using iPath.Domain.Notifications;
+using Microsoft.EntityFrameworkCore;
+
+namespace iPath.Application.Notifications;
+
+// NOTIF1 rule table: the NOTIF1 report (project archive) (S, F, P, G). Every call here acts on the caller's own settings only; no route names
+// another person.
+public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase, bool CommentOnMyCase)
+{
+    public static NotificationSourcesDto Of(NotificationSources sources) => new(
+        sources.HasFlag(NotificationSources.NewCase),
+        sources.HasFlag(NotificationSources.CommentOnAnyCase),
+        sources.HasFlag(NotificationSources.CommentOnMyCase));
+
+    public NotificationSources ToFlags() =>
+        (NewCase ? NotificationSources.NewCase : 0)
+        | (CommentOnAnyCase ? NotificationSources.CommentOnAnyCase : 0)
+        | (CommentOnMyCase ? NotificationSources.CommentOnMyCase : 0);
+}
+
+// ProfileVersion: the profile's version token after this call (a save moves it), so the profile form needs no reload.
+// EmailTaskAlerts (TASKMAIL1): "Email me about tasks", off by default.
+public sealed record NotificationSettingsDto(IReadOnlyList<string> BodySiteCodes, string ProfileVersion, bool EmailTaskAlerts = false);
+
+public sealed record GetMyNotificationSettings : IQuery<Result<NotificationSettingsDto, Error>>;
+
+public static class GetMyNotificationSettingsHandler
+{
+    public static async Task<Result<NotificationSettingsDto, Error>> Handle(
+        GetMyNotificationSettings query,
+        IAuthorizer authorizer,
+        IAppDbContext db,
+        CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(Permission.OwnAccount, null, ct);
+        if (actor.IsFailure)
+        {
+            return actor.Error;
+        }
+
+        var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == actor.Value.UserId, ct);
+        return new NotificationSettingsDto(profile?.NotificationBodySites ?? [], profile?.Version ?? "0", profile?.EmailTaskAlerts ?? false);
+    }
+}
+
+// The default body-site filter ("my organs"; an empty list clears it) and "Email me about tasks". A field left out (null) stays as it is. Both are
+// stored in the profile's JSON, so the profile's version moves when one changes.
+public sealed record SetMyNotificationSettings(IReadOnlyList<string?>? BodySiteCodes, bool? EmailTaskAlerts = null);
+
+public static class SetMyNotificationSettingsHandler
+{
+    public static async Task<Result<NotificationSettingsDto, Error>> Handle(
+        SetMyNotificationSettings command,
+        IAuthorizer authorizer,
+        IAppDbContext db,
+        IOperationClock clock,
+        CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(Permission.OwnAccount, null, ct);
+        if (actor.IsFailure)
+        {
+            return actor.Error;
+        }
+
+        string[]? codes = null;
+        if (command.BodySiteCodes is not null)
+        {
+            var cleaned = BodySiteFilter.Clean(command.BodySiteCodes);
+            if (cleaned.IsFailure)
+            {
+                return cleaned.Error;
+            }
+
+            codes = cleaned.Value;
+        }
+
+        var id = actor.Value.UserId;
+        var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.Id == id, ct);
+        var isNew = profile is null;
+        profile ??= UserProfile.Empty(id);
+        var changed = false;
+        if (codes is not null && !profile.NotificationBodySites.SequenceEqual(codes))
+        {
+            profile.SetNotificationBodySites(codes);
+            changed = true;
+        }
+
+        if (command.EmailTaskAlerts is { } emailTaskAlerts && profile.EmailTaskAlerts != emailTaskAlerts)
+        {
+            profile.SetEmailTaskAlerts(emailTaskAlerts);
+            changed = true;
+        }
+
+        if (isNew && changed)
+        {
+            db.UserProfiles.Add(profile);
+        }
+
+        return new NotificationSettingsDto(profile.NotificationBodySites, changed ? VersionToken.Of(clock.UtcNow) : profile.Version, profile.EmailTaskAlerts);
+    }
+}
+
+public sealed record GroupSubscriptionDto(
+    Guid GroupId,
+    string GroupName,
+    string CommunityName,
+    NotificationSourcesDto Sources,
+    bool UseProfileFilter,
+    IReadOnlyList<string> FilterCodes,
+    IReadOnlyList<string> EffectiveFilterCodes,
+    bool DailySummary,
+    bool IsDefault);
+
+internal static class GroupSubscriptions
+{
+    // Groups where the caller is an effective member, with the caller's row when there is one. Rows of groups the caller left are not
+    // read at all (F8: ignored when read).
+    public static async Task<List<GroupSubscriptionDto>> ListAsync(IAppDbContext db, Guid userId, Guid? groupId, CancellationToken ct)
+    {
+        var mine = EffectiveMembers.GroupIdsOf(db, userId);
+        var groups = await db.Groups.AsNoTracking()
+            .Where(g => mine.Contains(g.Id) && (groupId == null || g.Id == groupId))
+            .Join(db.Communities, g => g.CommunityId, c => c.Id, (g, c) => new { g.Id, g.Name, CommunityName = c.Name })
+            .ToListAsync(ct);
+        var ids = groups.Select(g => g.Id).ToList();
+        var rows = await db.GroupSubscriptions.AsNoTracking()
+            .Where(s => s.UserId == userId && ids.Contains(s.GroupId))
+            .ToDictionaryAsync(s => s.GroupId, ct);
+        var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct);
+        var profileFilter = profile?.NotificationBodySites ?? [];
+        return groups
+            .OrderBy(g => g.CommunityName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(g => g.Id)
+            .Select(g => Dto(g.Id, g.Name, g.CommunityName, rows.GetValueOrDefault(g.Id), profileFilter))
+            .ToList();
+    }
+
+    private static GroupSubscriptionDto Dto(Guid groupId, string groupName, string communityName, GroupSubscription? row, IReadOnlyList<string> profileFilter)
+    {
+        var sources = row?.Sources ?? GroupSubscription.DefaultSources;
+        var useProfile = row?.UseProfileFilter ?? true;
+        IReadOnlyList<string> own = row?.FilterCodes ?? [];
+        return new GroupSubscriptionDto(groupId, groupName, communityName, NotificationSourcesDto.Of(sources), useProfile, own, useProfile ? profileFilter : own, row?.DailySummary ?? false, row is null);
+    }
+}
+
+public sealed record ListMyGroupSubscriptions : IQuery<Result<IReadOnlyList<GroupSubscriptionDto>, Error>>;
+
+public static class ListMyGroupSubscriptionsHandler
+{
+    public static async Task<Result<IReadOnlyList<GroupSubscriptionDto>, Error>> Handle(
+        ListMyGroupSubscriptions query,
+        IAuthorizer authorizer,
+        IAppDbContext db,
+        CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(Permission.OwnAccount, null, ct);
+        if (actor.IsFailure)
+        {
+            return actor.Error;
+        }
+
+        return await GroupSubscriptions.ListAsync(db, actor.Value.UserId, null, ct);
+    }
+}
+
+// Sources, UseProfileFilter and DailySummary are required by the client; a missing one is the default, so a bare body is a reset.
+// 404 Group.NotFound unless the caller is an effective member (the same answer as for an unknown id). Values equal to the defaults store no row.
+public sealed record SetGroupSubscription(
+    Guid GroupId,
+    NotificationSourcesDto? Sources,
+    bool? UseProfileFilter,
+    IReadOnlyList<string?>? FilterCodes,
+    bool? DailySummary);
+
+public static class SetGroupSubscriptionHandler
+{
+    public static async Task<Result<GroupSubscriptionDto, Error>> Handle(
+        SetGroupSubscription command,
+        IAuthorizer authorizer,
+        IAppDbContext db,
+        IOperationClock clock,
+        CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(Permission.OwnAccount, null, ct);
+        if (actor.IsFailure)
+        {
+            return actor.Error;
+        }
+
+        var userId = actor.Value.UserId;
+        if (!await EffectiveMembers.Pairs(db).AnyAsync(p => p.GroupId == command.GroupId && p.UserId == userId, ct))
+        {
+            return GroupErrors.NotFound;
+        }
+
+        var codes = BodySiteFilter.Clean(command.FilterCodes);
+        if (codes.IsFailure)
+        {
+            return codes.Error;
+        }
+
+        var sources = command.Sources?.ToFlags() ?? GroupSubscription.DefaultSources;
+        var useProfile = command.UseProfileFilter ?? true;
+        var summary = command.DailySummary ?? false;
+        var row = await db.GroupSubscriptions.SingleOrDefaultAsync(s => s.UserId == userId && s.GroupId == command.GroupId, ct);
+        var isDefault = GroupSubscription.IsDefault(sources, useProfile, codes.Value, summary);
+        if (isDefault)
+        {
+            if (row is not null)
+            {
+                db.GroupSubscriptions.Remove(row);
+            }
+        }
+        else
+        {
+            if (row is null)
+            {
+                row = GroupSubscription.Create(Guid.CreateVersion7(clock.UtcNow), userId, command.GroupId);
+                db.GroupSubscriptions.Add(row);
+            }
+
+            row.Apply(sources, useProfile, codes.Value, summary, clock.UtcNow);
+        }
+
+        // The answer is built from what is being saved, so it reads right before the commit.
+        var current = (await GroupSubscriptions.ListAsync(db, userId, command.GroupId, ct)).Single();
+        return current with
+        {
+            Sources = NotificationSourcesDto.Of(sources),
+            UseProfileFilter = useProfile,
+            FilterCodes = codes.Value,
+            EffectiveFilterCodes = useProfile ? await ProfileFilterAsync(db, userId, ct) : codes.Value,
+            DailySummary = summary,
+            IsDefault = isDefault,
+        };
+    }
+
+    private static async Task<IReadOnlyList<string>> ProfileFilterAsync(IAppDbContext db, Guid userId, CancellationToken ct) =>
+        (await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct))?.NotificationBodySites ?? [];
+}
+
+public sealed record ResetGroupSubscription(Guid GroupId);
+
+public static class ResetGroupSubscriptionHandler
+{
+    public static async Task<Result<Unit, Error>> Handle(
+        ResetGroupSubscription command,
+        IAuthorizer authorizer,
+        IAppDbContext db,
+        CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(Permission.OwnAccount, null, ct);
+        if (actor.IsFailure)
+        {
+            return actor.Error;
+        }
+
+        var userId = actor.Value.UserId;
+        if (!await EffectiveMembers.Pairs(db).AnyAsync(p => p.GroupId == command.GroupId && p.UserId == userId, ct))
+        {
+            return GroupErrors.NotFound;
+        }
+
+        var row = await db.GroupSubscriptions.SingleOrDefaultAsync(s => s.UserId == userId && s.GroupId == command.GroupId, ct);
+        if (row is not null)
+        {
+            db.GroupSubscriptions.Remove(row);
+        }
+
+        return Unit.Value;
+    }
+}
+
+// The one function that decides "does this person get this event" (S1 to S3, F1 to F3). The case events of N1a decide first who may be told at
+// all (acts, sees the case, not banned, not the actor); this decides among them. Two reads per event, whatever the number of
+// recipients: the group's subscription rows and the default filters of the candidates.
+internal sealed class RecipientSettings(IReadOnlyDictionary<Guid, GroupSubscription> rows, IReadOnlyDictionary<Guid, string[]> profileFilters)
+{
+    // others: the people the caller already has in mind (the owner, the members); the people with a row of the group are added.
+    public static async Task<RecipientSettings> LoadAsync(IAppDbContext db, Guid groupId, IEnumerable<Guid> others, CancellationToken ct)
+    {
+        var rows = await db.GroupSubscriptions.AsNoTracking().Where(s => s.GroupId == groupId).ToDictionaryAsync(s => s.UserId, ct);
+        var candidates = rows.Keys.Concat(others).Distinct().ToList();
+        // The whole JSON object is read and the list taken from it: a list projected out of a profile that stores an explicit null does not read.
+        var profiles = await db.UserProfiles.AsNoTracking()
+            .Where(p => candidates.Contains(p.Id))
+            .Select(p => new { p.Id, p.Data })
+            .ToListAsync(ct);
+        return new RecipientSettings(rows, profiles.Where(p => p.Data.NotificationBodySites is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationBodySites!));
+    }
+
+    // Rows of the group whose person asked for comments on any case: candidates beside the owner.
+    public IEnumerable<Guid> WantingAnyComment() => rows.Values.Where(s => s.Sources.HasFlag(NotificationSources.CommentOnAnyCase)).Select(s => s.UserId);
+
+    public NotificationSources SourcesOf(Guid userId) => rows.TryGetValue(userId, out var row) ? row.Sources : GroupSubscription.DefaultSources;
+
+    private string[] FilterOf(Guid userId) =>
+        rows.TryGetValue(userId, out var row) && !row.UseProfileFilter ? row.FilterCodes : profileFilters.GetValueOrDefault(userId) ?? [];
+
+    // F1
+    public bool GetsNewCase(Guid userId, string? caseBodySite) =>
+        SourcesOf(userId).HasFlag(NotificationSources.NewCase) && BodySiteFilter.Passes(FilterOf(userId), caseBodySite);
+
+    // F2, F3. The owner's own source is not filtered (deviation 1 of the report): the filter narrows what a person is told about other
+    // people's cases, not about their own.
+    public bool GetsComment(Guid userId, bool isOwner, string? caseBodySite)
+    {
+        var sources = SourcesOf(userId);
+        return (isOwner && sources.HasFlag(NotificationSources.CommentOnMyCase))
+            || (sources.HasFlag(NotificationSources.CommentOnAnyCase) && BodySiteFilter.Passes(FilterOf(userId), caseBodySite));
+    }
+}

@@ -1,0 +1,92 @@
+import type { RoomYou } from '../api/rooms';
+import type { RoomPhase } from './roomState';
+
+// What the room's one-line toolbar offers (CR2). `take` is the hand icon: always there in a live room, the take button for everyone who does
+// not hold the pointer and the "you hold it" state for the one who does. The server decides every role; this only hides what would be refused. Leave is
+// always there, so it is not a flag.
+export interface ToolbarFlags {
+  members: boolean;
+  switcher: boolean;
+  take: boolean;
+  invite: boolean;
+  close: boolean;
+  comments: boolean;
+}
+
+export interface ToolbarInput {
+  you: RoomYou | null;
+  phase: RoomPhase;
+  candidates: number;
+  comments: number | null;
+}
+
+export function toolbarFlags({ you, phase, candidates, comments }: ToolbarInput): ToolbarFlags {
+  // An ended presentation leaves the room: the owner may still switch to another case, close, or invite.
+  const live = (phase === 'live' || phase === 'ended') && you !== null;
+  const owner = live && you.isOwner;
+  return {
+    members: live,
+    switcher: owner && candidates > 0,
+    take: live,
+    invite: owner,
+    close: owner,
+    comments: live && comments !== null,
+  };
+}
+
+export type RoomPanel = 'members' | 'cases' | 'comments' | 'info';
+
+export const togglePanel = (current: RoomPanel | null, requested: RoomPanel): RoomPanel | null => (current === requested ? null : requested);
+
+// A panel belongs to a toolbar action; when the action goes (the role changes, the room ends) the panel closes with it.
+export function panelStillValid(panel: RoomPanel | null, flags: ToolbarFlags): boolean {
+  switch (panel) {
+    case null: return true;
+    case 'members': return flags.members;
+    case 'cases': return flags.switcher;
+    case 'comments': return flags.comments;
+    case 'info': return flags.members;
+  }
+}
+
+export type RoomBand = 'reconnecting' | 'ended' | 'ownerless';
+
+// The one slim band over the image; the most urgent state wins.
+export function roomBand(phase: RoomPhase, ownerPresent: boolean, reconnecting: boolean): RoomBand | null {
+  if (phase === 'closed' || phase === 'left') return null;
+  if (reconnecting) return 'reconnecting';
+  if (phase === 'ended') return 'ended';
+  return ownerPresent ? null : 'ownerless';
+}
+
+// The share note is a block only the first time; afterwards the info icon carries it.
+const noteKey = 'ipath.room.shareNoteSeen';
+
+export interface NoteStore {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+}
+
+export function shareNoteSeen(store: NoteStore | null): boolean {
+  try {
+    return store?.getItem(noteKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberShareNote(store: NoteStore | null): void {
+  try {
+    store?.setItem(noteKey, '1');
+  } catch {
+    // Private window or blocked storage: the note simply shows again next time.
+  }
+}
+
+export function browserNoteStore(): NoteStore | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}

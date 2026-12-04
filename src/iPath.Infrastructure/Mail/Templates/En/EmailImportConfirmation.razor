@@ -1,0 +1,103 @@
+@inherits MailTemplate<EmailImportConfirmationMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>@Subject</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>@Headline</p>
+            @if (Model.Link is not null)
+            {
+                <p><a href="@Model.Link">@Model.Link</a></p>
+            }
+            @if (Model.GroupNotFound)
+            {
+                <p>The group named in the subject was not found, or you may not start cases there: the mailbox's own group was used.</p>
+            }
+            @if (Model.TextShortened)
+            {
+                <p>The text was too long and was shortened.</p>
+            }
+            @if (Model.SkippedFiles.Count > 0)
+            {
+                <p>These attachments were left out:</p>
+                <ul>
+                    @foreach (var file in Model.SkippedFiles)
+                    {
+                        <li>@file.Name (@Reason(file.Reason).TrimEnd('.'))</li>
+                    }
+                </ul>
+            }
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+@Headline
+@if (Model.Link is not null)
+{
+<text>
+
+@Model.Link</text>
+}
+@if (Model.GroupNotFound)
+{
+<text>
+
+The group named in the subject was not found, or you may not start cases there: the mailbox's own group was used.</text>
+}
+@if (Model.TextShortened)
+{
+<text>
+
+The text was too long and was shortened.</text>
+}
+@if (Model.SkippedFiles.Count > 0)
+{
+<text>
+
+These attachments were left out:
+@foreach (var file in Model.SkippedFiles)
+{
+<text>- @file.Name (@Reason(file.Reason).TrimEnd('.'))
+</text>
+}</text>
+}</text>
+        break;
+}
+
+@code {
+    private string Subject => Model.Outcome switch
+    {
+        "Published" => "Your message became a case in iPath",
+        "Draft" => "Your message became a draft case in iPath",
+        _ => "Your message was not imported into iPath",
+    };
+
+    private string Headline => Model.Outcome switch
+    {
+        "Published" => $"Your message was imported as a published case in the group \"{Model.GroupName}\".",
+        "Draft" => $"Your message was imported as a draft case in the group \"{Model.GroupName}\". It is not published: {Reason(Model.Reason)} Open it, check it and publish it.",
+        _ => $"Your message was not imported: {Reason(Model.Reason)}",
+    };
+
+    private static string Reason(string? code) => code switch
+    {
+        "ContentRequired" => "a case needs a title or a text.",
+        "DraftOnly" => "this mailbox keeps imported cases as drafts.",
+        "Authorization.Forbidden" => "you may not publish in this group.",
+        "NotAllowedInGroup" => "you may not start cases in the group of this mailbox.",
+        "GroupMissing" => "the group of this mailbox no longer exists.",
+        "Empty" => "the message had no subject, no text and no attachment.",
+        "TooLarge" => "too large",
+        "TotalTooLarge" => "the message's total size is over the limit",
+        "TooManyAttachments" => "too many attachments",
+        null => "no reason given.",
+        _ => $"code {code}.",
+    };
+}

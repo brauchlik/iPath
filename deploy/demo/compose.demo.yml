@@ -1,0 +1,24 @@
+# Override for the iPath DEMO on the shared VM (compose project ipath-demo). Used together with deploy/portainer-stack.yml
+# (reset-demo.sh passes both). Adds the demo's own Mailpit, the small upload quotas, the folder of slide zips and the
+# settings the stack file does not pass through. See deploy/demo/README.md.
+services:
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.32.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8027:8025"
+  ipath_server:
+    depends_on:
+      mailpit:
+        condition: service_started
+    environment:
+      Files__MaxUploadBytes: ${Files__MaxUploadBytes:-2097152}
+      Files__MaxBytesPerUserPerDay: ${Files__MaxBytesPerUserPerDay:-5242880}
+      Files__MaxStoredBytesPerUser: ${Files__MaxStoredBytesPerUser:-20971520}
+      # What a .dzi.zip may unpack to. The default is 4 times Files__MaxUploadBytes (8 MiB here): a real slide is larger, so
+      # without this line it would not be seeded and its tiles would not be served. 32 MiB fits the 3 to 11 MB slides and keeps
+      # the declared-size bound small for uploads by the shared demo accounts (it applies to them too).
+      Files__MaxUncompressedBytes: ${Files__MaxUncompressedBytes:-33554432}
+      Demo__SlidesFolder: /slides
+    volumes:
+      - ${IPATH_SLIDES_DIR:-/opt/ipath-demo/slides}:/slides:ro

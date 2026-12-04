@@ -1,0 +1,11 @@
+# NOT RUN on a server yet: only checked with "docker compose config".
+# Optional override for deploy/portainer-stack.yml: serves the old images from a read-only share (RUNBOOK.md, "Old images from a
+# read-only share"). Use it as a second compose file:   docker compose -f portainer-stack.yml -f compose.legacy-images.yml up -d
+# IPATH_LEGACY_IMAGES_DIR is the host mount point of the share (mounted read-only on the host); without it compose refuses to start.
+# The host folder must exist (Podman refuses a missing bind source; Docker would create an empty one and every image shows as a placeholder).
+services:
+  ipath_server:
+    environment:
+      Files__LegacyImages__Folder: /legacy-images
+    volumes:
+      - ${IPATH_LEGACY_IMAGES_DIR:?Set IPATH_LEGACY_IMAGES_DIR to the host mount point of the old images}:/legacy-images:ro

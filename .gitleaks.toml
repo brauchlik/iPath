@@ -1,0 +1,12 @@
+# gitleaks configuration (https://github.com/gitleaks/gitleaks): the default rules plus one documented exception.
+title = "iPath"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A synthetic password constant of a test fixture (legacy accounts); it protects nothing."
+condition = "AND"
+regexTarget = "line"
+paths = ['''test/iPath\.Api\.Tests/Infrastructure/LegacyAccounts\.cs''']
+regexes = ['''StrongPassword\s*=\s*"[^"]+"''']

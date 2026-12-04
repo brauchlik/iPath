@@ -1,0 +1,121 @@
+import { request } from './http';
+
+const id = (value: string) => encodeURIComponent(value);
+
+// The case room (CR1, api-for-ui.md section 7g). Every address is a path; the invitation token only ever goes in the body of join.
+export interface RoomViewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface RoomPointer {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
+export interface RoomParticipant {
+  id: string;
+  name: string | null;
+  guestNo: number | null;
+  isOwner: boolean;
+  isPresenter: boolean;
+}
+
+export interface RoomYou {
+  memberId: string;
+  isOwner: boolean;
+  isPresenter: boolean;
+  isGuest: boolean;
+}
+
+export interface RoomSnapshot {
+  roomId: string;
+  version: number;
+  caseId: string | null;
+  imageId: string | null;
+  viewport: RoomViewport | null;
+  pointer: RoomPointer | null;
+  presentationEnded: boolean;
+  ownerPresent: boolean;
+  timeoutMinutes: number;
+  you: RoomYou;
+  participants: RoomParticipant[];
+}
+
+export interface RoomImage {
+  id: string;
+  mode: 'image' | 'dzi' | 'thumbnail';
+  title: string | null;
+  contentType: string;
+  available: boolean;
+}
+
+export interface RoomComment {
+  id: string;
+  author: string | null;
+  text: string;
+  postedOn: string;
+  imageId: string | null;
+}
+
+// comments: null for a blind case (never a count).
+export interface RoomCaseView {
+  caseId: string;
+  title: string;
+  images: RoomImage[];
+  comments: RoomComment[] | null;
+}
+
+export interface RoomCandidate {
+  id: string;
+  title: string;
+  publishedOn: string | null;
+}
+
+export interface RoomJoined {
+  roomId: string;
+  memberId: string;
+  isOwner: boolean;
+}
+
+export interface MyRoom {
+  roomId: string;
+  caseId: string | null;
+  createdOn: string;
+}
+
+export interface RoomSyncBody {
+  imageId?: string;
+  viewport?: RoomViewport;
+  pointer?: RoomPointer;
+}
+
+export const startRoom = (caseId: string) => request<RoomJoined>('POST', '/api/rooms', { caseId });
+
+export const myRooms = () => request<MyRoom[]>('GET', '/api/rooms/mine');
+
+export const joinRoom = (roomId: string, token: string | null) => request<RoomJoined>('POST', `/api/rooms/${id(roomId)}/join`, { token });
+
+export const leaveRoom = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/leave`);
+
+export const roomStatus = (roomId: string) => request<RoomSnapshot>('GET', `/api/rooms/${id(roomId)}`);
+
+export const roomCaseView = (roomId: string) => request<RoomCaseView>('GET', `/api/rooms/${id(roomId)}/case-view`);
+
+export const syncRoom = (roomId: string, body: RoomSyncBody) => request<void>('POST', `/api/rooms/${id(roomId)}/sync`, body);
+
+export const takePresenter = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/presenter`, { take: true });
+
+export const handOverPresenter = (roomId: string, to: string) => request<void>('POST', `/api/rooms/${id(roomId)}/presenter`, { to });
+
+export const switchRoomCase = (roomId: string, caseId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/case`, { caseId });
+
+export const roomCandidates = (roomId: string) => request<RoomCandidate[]>('GET', `/api/rooms/${id(roomId)}/cases`);
+
+export const inviteToRoom = (roomId: string) => request<{ link: string; timeoutMinutes: number }>('POST', `/api/rooms/${id(roomId)}/invite`);
+
+export const closeRoom = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/close`);
+
+export const roomStreamPath = (roomId: string) => `/api/rooms/${id(roomId)}/stream`;

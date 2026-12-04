@@ -1,0 +1,56 @@
+{
+  "resourceType": "ValueSet",
+  "id": "synthetic-morphology",
+  "language": "en",
+  "title": "Sample morphology set 4",
+  "status": "draft",
+  "compose": {
+    "include": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "descendent-of",
+            "value": "M"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "parameter": [
+      {
+        "name": "displayLanguage",
+        "valueString": "en"
+      }
+    ],
+    "contains": [
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "990-990",
+        "display": "Sample group"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "990",
+        "display": "Sample subgroup"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "99011/3",
+        "display": "Sample five-digit neoplasm F, malignant"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "99012/0",
+        "display": "Sample five-digit neoplasm G, benign"
+      },
+      {
+        "system": "https://example.test/CodeSystem/sample",
+        "code": "9901A/3",
+        "display": "Sample lettered neoplasm H, malignant"
+      }
+    ]
+  }
+}

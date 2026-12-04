@@ -1,0 +1,106 @@
+/* The app's own layout. Colours, buttons, notes, the case list rows, the gallery and the viewer come from the shared ui/ styles. */
+html, body { height: 100%; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.m-app { min-height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.m-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; min-height: 52px; background: var(--title-bg); color: var(--title-fg); position: sticky; top: 0; z-index: 5; }
+.m-brand { flex: 1; color: inherit; font-weight: 700; text-decoration: none; font-size: 17px; min-height: 44px; display: inline-flex; align-items: center; }
+.m-icon { background: none; border: 0; color: inherit; font: inherit; font-size: 22px; line-height: 1; min-width: 44px; min-height: 44px; display: grid; place-items: center; text-decoration: none; cursor: pointer; border-radius: var(--radius); }
+.m-banner { display: flex; align-items: center; background: var(--accent-soft); color: var(--text); border-bottom: 1px solid var(--line); padding: 0 4px 0 12px; }
+.m-banner-open { flex: 1; text-align: left; background: none; border: 0; font: inherit; font-weight: 600; color: var(--accent); min-height: 44px; padding: 10px 0; cursor: pointer; }
+.m-banner .m-icon { color: var(--text-2); }
+.m-page { padding: 14px 14px 32px; max-width: 720px; margin: 0 auto; }
+.m-page .inp, .m-page .btn { min-height: 44px; }
+.m-center { display: grid; place-items: center; min-height: 60vh; }
+.m-title { margin: 0 0 8px; font-size: 20px; line-height: 1.25; }
+.m-subtitle { margin: 0 0 6px; color: var(--text); }
+.m-meta { margin: 0 0 14px; color: var(--text-2); font-size: 13px; }
+.m-h2 { margin: 22px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.m-h3 { margin: 14px 0 6px; font-size: 14px; color: var(--text-2); }
+.m-form { display: flex; flex-direction: column; gap: 8px; }
+.m-form .btn { margin-top: 6px; }
+.m-page .btn + .btn { margin-top: 8px; }
+.m-label { display: block; margin: 12px 0 4px; }
+.m-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.m-check input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
+.m-hint { margin: 18px 0 10px; }
+.m-video { width: 100%; max-height: 60vh; background: #000; border-radius: var(--radius); margin-bottom: 12px; object-fit: cover; }
+.m-server { font-family: ui-monospace, monospace; word-break: break-all; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.m-tiles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.m-tile { display: flex; flex-direction: column; gap: 6px; min-height: 84px; justify-content: space-between; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--text); box-shadow: var(--shadow); }
+.m-count { align-self: flex-start; font-size: 26px; line-height: 1; color: var(--text-2); }
+.m-count.on { color: var(--accent); }
+.m-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.m-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 14px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--line); }
+.m-list li:last-child .m-row { border-bottom: 0; }
+.m-row .m-count { font-size: 15px; align-self: center; background: var(--accent-soft); border-radius: 12px; padding: 2px 9px; }
+.m-total { color: var(--text-2); font-size: 13px; }
+.m-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 12px; }
+.m-facts dt { color: var(--text-2); }
+.m-facts dd { margin: 0; overflow-wrap: anywhere; }
+.m-status { padding-top: 32px; }
+.bad { color: var(--bad); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.m-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 2px 14px; font-size: 12px; color: var(--text-2); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.m-fresh.off { color: var(--text); background: var(--accent-soft); }
+.m-fresh .linkbtn { margin-left: auto; font-size: 12px; min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
+.m-fresh .bad { flex-basis: 100%; padding-bottom: 6px; }
+.m-pending-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.m-pending-list li { border: 1px dashed var(--line); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
+.m-pending-text { margin: 0 0 4px; white-space: pre-wrap; word-break: break-word; }
+.m-note-end { text-align: center; color: var(--text-2); padding: 12px 0; }
+.m-curtain { position: fixed; inset: 0; background: var(--surface, #fff); z-index: 50; }
+.m-wipe { display: flex; gap: 10px; align-items: center; margin: 0; border-radius: 0; }
+
+/* List & case touch targets and spacing in the app */
+.m-page .search input { height: 44px; }
+.m-page .sortsel, .m-page .chip { min-height: 44px; }
+.m-case > .block + .block, .m-case > .m-pending { margin-top: 18px; }
+.m-case .fold { min-height: 44px; padding: 10px 0; }
+.m-case a.crumb { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: -10px -4px; }
+.m-case .zctl button { width: 44px; height: 44px; }
+.m-case .ov { width: 44px; height: 44px; }
+.m-case .fs { width: 48px; height: 48px; }
+.m-case .imgbox .zctl, .m-case .imgbox:has(.fs) .zctl { flex-direction: row; top: 10px; right: 68px; }
+.m-case .imgbox { scroll-margin-top: 64px; }
+/* VIEW1-APP: the comments of the open file are a section of the page under the picture (the shared styles lay them over the picture's right side on a screen wider than 760 px,
+   which on a phone in landscape would cover the picture and its buttons); the full-screen and zoom buttons keep their places. */
+.m-case .viewer .icm { position: static; width: auto; max-height: none; box-shadow: none; order: 3; }
+.m-case .viewer.cm .imgbox .fs { right: 10px; }
+.m-case .viewer.cm .imgbox .zctl, .m-case .viewer.cm .imgbox:has(.fs) .zctl { right: 68px; }
+/* Touch targets of the comment box and the lists: 48 px (the box, its buttons, the "Save view" row, the thumbnail that opens the image). */
+.m-case .discussion .compose textarea.inp { min-height: 48px; }
+.m-case .discussion .sbtn, .m-case .discussion .btn, .m-case .discussion .linkbtn { min-height: 48px; }
+.m-case .discussion .saveview { min-height: 48px; margin-top: 0; font-size: 14px; }
+.m-case .discussion .saveview input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+.m-case .discussion .cth { display: grid; place-items: center; min-width: 48px; min-height: 48px; background: var(--surface-2); }
+.m-pending-crop { float: right; margin: 0 0 6px 10px; max-width: 60px; max-height: 60px; border: 1px solid var(--line); border-radius: 4px; }
+.m-pending-view { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; }
+/* MOB7: "‹ Case" in the top left corner of the open picture (the full-screen button is the top right one): a 48 px high link to the case overview. */
+.m-back { position: absolute; z-index: 3; left: 10px; top: 10px; height: 48px; padding: 0 16px 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid rgba(255, 255, 255, .9); border-radius: 24px; background: rgba(0, 0, 0, .72); color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.m-back:hover { background: rgba(0, 0, 0, .88); }
+.m-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.m-back .chev { flex: none; }
+.m-back .label { flex: none; }
+
+/* The open-source licences screen: the notices file as plain text that wraps at the phone's width (long lines of licence texts and links never scroll sideways). */
+.m-notices { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* MOB8: tasks, notifications, the bell and the Tasks row */
+.m-bell { position: relative; }
+.m-bell-n { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; }
+.m-taskrow { margin-top: 10px; }
+.m-headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.m-headrow .m-title { margin-bottom: 8px; }
+.m-markall { min-height: 44px; padding: 0 4px; white-space: nowrap; }
+.m-notes li { border-bottom: 1px solid var(--line); }
+.m-notes li:last-child { border-bottom: 0; }
+.m-note { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px; padding: 10px 14px 10px 11px; border: 0; border-left: 3px solid transparent; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+.m-note.unread { border-left-color: var(--accent); background: var(--accent-soft); }
+.m-note-text { overflow-wrap: anywhere; }
+.m-note.unread .m-note-text { font-weight: 600; }
+.m-note-body { color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.m-note-when { color: var(--text-2); font-size: 12px; }
+.m-more { margin-top: 10px; width: 100%; }
+.m-page .tacts .sbtn { min-height: 44px; padding: 0 14px; }
+.m-page .tacts { flex-wrap: wrap; }

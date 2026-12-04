@@ -1,0 +1,21 @@
+<script setup lang="ts">
+// Mockup 18: the plain on/off switch at the right of a settings row (read-only mode, a language). Locked: always on, cannot be changed.
+defineProps<{ modelValue: boolean; label: string; locked?: boolean; disabled?: boolean; testid?: string }>();
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
+</script>
+
+<template>
+  <button
+    type="button" role="switch" class="sw" :class="{ on: modelValue, lock: locked }" :aria-checked="modelValue" :aria-label="label"
+    :disabled="locked || disabled" :data-testid="testid" @click="emit('update:modelValue', !modelValue)"
+  />
+</template>
+
+<style scoped>
+.sw { position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--line); cursor: pointer; flex: none; transition: background .15s; border: 0; padding: 0; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: left .15s; }
+.sw.on { background: var(--accent); }
+.sw.on::after { left: 18px; }
+.sw.lock { opacity: .55; cursor: default; }
+.sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>

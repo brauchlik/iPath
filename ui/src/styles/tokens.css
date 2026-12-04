@@ -1,0 +1,45 @@
+/* The one place for the design values. The app (main.ts) and the mockups in the project archive both load this file.
+   Dark: the OS preference by default; data-theme="dark" or "light" on <html> overrides it (mockups, /dev/design). */
+:root {
+  --bg: #f3f3f4; --surface: #ffffff; --surface-2: #f7f7f8; --line: #e4e4e7;
+  --text: #1f1f23; --text-2: #5d5d66; --text-3: #8b8b94;
+  --accent: #2f6fde; --accent-soft: #e8effc; --logo: #4a82ea;
+  --warn: #b4690e; --warn-soft: #fbf1e3; --ok: #1f7a4d; --bad: #c0392b; --ok-soft: #e6f4ec; --bad-soft: #fbe9e7;
+  --viewer: #141416; --viewer-2: #1d1d21; --viewer-text: #c9c9d1;
+  --title-bg: #3d5f9e; --title-fg: #ffffff; --stage: #ebebee;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+  --card-shadow: 0 1px 3px rgba(0,0,0,.05), 0 6px 24px rgba(0,0,0,.05);
+
+  /* Amber admin / moderator tint: sidebar admin section, moderator toolbar buttons, role badges. */
+  --admin: var(--warn); --admin-soft: var(--warn-soft);
+  --admin-line: color-mix(in srgb, var(--warn) 35%, var(--line));
+  /* Badges and pills: text on soft background. */
+  --badge-warn-fg: var(--warn); --badge-warn-bg: var(--warn-soft);
+  --badge-ok-fg: var(--ok); --badge-ok-bg: var(--ok-soft);
+  --badge-bad-fg: var(--bad); --badge-bad-bg: var(--bad-soft);
+  --badge-info-fg: var(--accent); --badge-info-bg: var(--accent-soft);
+
+  --radius: 8px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 12px; --radius-pill: 16px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px;
+
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #1b1b1e; --surface: #242428; --surface-2: #2b2b30; --line: #36363c;
+  --text: #ececf0; --text-2: #a9a9b3; --text-3: #7c7c86;
+  --accent: #6b9cff; --accent-soft: #2a3550; --logo: #6b9cff; --warn: #e0a250; --warn-soft: #3a2f20; --ok: #5cc28f; --bad: #ef7b6e; --ok-soft: #1f3329; --bad-soft: #3a2422;
+  --title-bg: #2c3a57; --title-fg: #ececf0; --stage: #151517;
+  --shadow: none; --card-shadow: none;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1b1e; --surface: #242428; --surface-2: #2b2b30; --line: #36363c;
+    --text: #ececf0; --text-2: #a9a9b3; --text-3: #7c7c86;
+    --accent: #6b9cff; --accent-soft: #2a3550; --logo: #6b9cff; --warn: #e0a250; --warn-soft: #3a2f20; --ok: #5cc28f; --bad: #ef7b6e; --ok-soft: #1f3329; --bad-soft: #3a2422;
+    --title-bg: #2c3a57; --title-fg: #ececf0; --stage: #151517;
+    --shadow: none; --card-shadow: none;
+    color-scheme: dark;
+  }
+}

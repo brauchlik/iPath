@@ -1,0 +1,271 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import { badgeText, badgeTitle } from '../content/badgeCount';
+import { useGroups } from '../content/useGroups';
+import { useNotifications } from '../notifications/useNotifications';
+import { useNewFeedback } from '../feedback/useNewFeedback';
+import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
+import { isDeveloper } from '../session/roles';
+import { useSession } from '../session/useSession';
+import BrandWordmark from './BrandWordmark.vue';
+import FeedbackDialog from './FeedbackDialog.vue';
+import Icon from './Icon.vue';
+import LanguageSwitcher from './LanguageSwitcher.vue';
+import NoticeBox from './NoticeBox.vue';
+import NotificationBell from './NotificationBell.vue';
+import PersonCardDialog from './PersonCardDialog.vue';
+
+// rail: the sidebar starts folded to the icon rail at every width (case pages, where the images need the room).
+defineProps<{ rail?: boolean }>();
+const { t } = useI18n();
+const router = useRouter();
+const route = useRoute();
+const session = useSession();
+const me = session.me;
+const { hiddenCount, counts, ensure, forget } = useGroups();
+const { unread: bellCounts } = useNotifications();
+const { count: newFeedback, refresh: refreshNewFeedback, forget: forgetNewFeedback } = useNewFeedback();
+const feedbackOpen = ref(false);
+const devOpen = ref(false);
+const mailpitUrl = import.meta.env.VITE_MAILPIT_URL ?? 'http://127.0.0.1:8025';
+
+const drawerOpen = ref(false);
+const drawerButton = ref<HTMLButtonElement | null>(null);
+const nav = ref<HTMLElement | null>(null);
+
+watch(
+  () => me.value?.account.id,
+  (accountId) => {
+    if (accountId) {
+      void ensure(accountId);
+    }
+
+    if (accountId && seesFeedback(me.value)) void refreshNewFeedback();
+    else forgetNewFeedback();
+  },
+  { immediate: true },
+);
+watch(() => route.fullPath, () => {
+  drawerOpen.value = false;
+});
+
+async function toggleDrawer() {
+  drawerOpen.value = !drawerOpen.value;
+  if (drawerOpen.value) {
+    await nextTick();
+    nav.value?.querySelector<HTMLElement>('a')?.focus();
+  }
+}
+
+async function closeDrawer() {
+  drawerOpen.value = false;
+  await nextTick();
+  drawerButton.value?.focus();
+}
+
+const menuOpen = ref(false);
+const signOutFailed = ref(false);
+const meBox = ref<HTMLElement | null>(null);
+const avatarButton = ref<HTMLButtonElement | null>(null);
+
+const fullName = computed(() =>
+  [me.value?.profile.firstName, me.value?.profile.familyName].filter((n) => n && n.trim()).join(' '),
+);
+const initials = computed(() => {
+  const own = me.value?.profile.initials?.trim();
+  if (own) return own.slice(0, 3).toUpperCase();
+  const fromNames = [me.value?.profile.firstName, me.value?.profile.familyName]
+    .map((n) => n?.trim().charAt(0) ?? '')
+    .join('');
+  return (fromNames || me.value?.account.userName.charAt(0) || '?').toUpperCase();
+});
+
+async function signOut() {
+  signOutFailed.value = false;
+  if (await session.signOut()) {
+    menuOpen.value = false;
+    forget();
+    forgetNewFeedback();
+    await router.push('/');
+  } else {
+    signOutFailed.value = true;
+  }
+}
+
+function closeOnOutside(event: MouseEvent) {
+  if (menuOpen.value && meBox.value && !meBox.value.contains(event.target as Node)) {
+    menuOpen.value = false;
+  }
+}
+
+async function closeOnEscape(event: KeyboardEvent) {
+  if (drawerOpen.value && event.key === 'Escape') {
+    // Handled: the page's own Escape (Up, UI P2) must not fire as well.
+    event.preventDefault();
+    await closeDrawer();
+    return;
+  }
+
+  if (menuOpen.value && event.key === 'Escape') {
+    event.preventDefault();
+    menuOpen.value = false;
+    await nextTick();
+    avatarButton.value?.focus();
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeOnOutside);
+  document.addEventListener('keydown', closeOnEscape);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeOnOutside);
+  document.removeEventListener('keydown', closeOnEscape);
+});
+</script>
+
+<template>
+  <div v-if="me" class="shell" :class="{ rail }">
+    <header class="appbar">
+      <button
+        ref="drawerButton" type="button" class="ib hamb" :aria-expanded="drawerOpen ? 'true' : 'false'"
+        aria-controls="shell-nav" :aria-label="t('shell.nav.toggle')" @click="toggleDrawer"
+      >
+        <Icon name="menu" />
+      </button>
+      <RouterLink to="/" class="brand"><BrandWordmark /></RouterLink>
+      <nav class="util-nav shell-util" :aria-label="t('common.siteLinks')" data-testid="util-tab">
+        <span class="util"><Icon name="language" size="16" /><LanguageSwitcher /></span>
+        <RouterLink class="util" to="/about" data-testid="util-about">{{ t('shell.util.about') }}</RouterLink>
+        <RouterLink class="util" to="/help" data-testid="util-help">{{ t('shell.util.help') }}</RouterLink>
+        <button type="button" class="util utilbtn" data-testid="util-signout" @click="signOut">{{ t('shell.signOut') }}</button>
+      </nav>
+      <NotificationBell :account-id="me.account.id" />
+      <div ref="meBox" class="me">
+        <button
+          ref="avatarButton" type="button" class="avatar" :aria-expanded="menuOpen" aria-controls="account-menu"
+          :aria-label="t('shell.accountMenu')" @click="menuOpen = !menuOpen"
+        >
+          {{ initials }}
+        </button>
+        <div v-show="menuOpen" id="account-menu" class="menu">
+          <div class="who">
+            <b>{{ fullName || me.account.userName }}</b>
+            <small>{{ me.account.userName }}</small>
+          </div>
+          <RouterLink class="mitem" to="/profile" @click="menuOpen = false">{{ t('shell.nav.myProfile') }}</RouterLink>
+          <RouterLink class="mitem" to="/my/notification-settings" data-testid="menu-notification-settings" @click="menuOpen = false">{{ t('notif.page.title') }}</RouterLink>
+          <RouterLink class="mitem" to="/account/security" data-testid="menu-security" @click="menuOpen = false">{{ t('security.menu') }}</RouterLink>
+          <RouterLink class="mitem" to="/account/devices" data-testid="menu-devices" @click="menuOpen = false">{{ t('devices.menu') }}</RouterLink>
+          <button type="button" class="mitem" data-testid="give-feedback" @click="menuOpen = false; feedbackOpen = true">{{ t('feedback.menu') }}</button>
+          <button type="button" class="mitem" @click="signOut">{{ t('shell.signOut') }}</button>
+        </div>
+      </div>
+    </header>
+    <NoticeBox :visible="signOutFailed">
+      <span>{{ t('common.error.generic') }}</span>
+    </NoticeBox>
+    <div class="shell-body" :class="{ drawer: drawerOpen }">
+      <nav id="shell-nav" ref="nav" class="side" :aria-label="t('shell.nav.label')" data-testid="sidebar">
+        <div class="side-in">
+          <RouterLink class="nav" active-class="" exact-active-class="on" to="/" data-testid="nav-home">
+            <Icon class="ic" name="home" /><span class="lab">{{ t('shell.nav.home') }}</span>
+          </RouterLink>
+
+          <p class="sec" data-testid="nav-heading-me">{{ t('shell.nav.me') }}</p>
+          <RouterLink class="nav" active-class="on" to="/my/groups" data-testid="nav-groups">
+            <Icon class="ic" name="group" /><span class="lab">{{ t('shell.nav.myGroups') }}</span>
+          </RouterLink>
+          <RouterLink class="nav" active-class="on" to="/my/new-cases" data-testid="nav-new-cases">
+            <Icon class="ic" name="new_releases" /><span class="lab">{{ t('shell.nav.newCases') }}</span>
+            <span v-if="counts.newCases > 0" class="n" data-testid="new-cases-count" :title="badgeTitle(counts.newCases)">{{ badgeText(counts.newCases) }}</span>
+          </RouterLink>
+          <RouterLink class="nav" active-class="on" to="/my/new-comments" data-testid="nav-new-comments">
+            <Icon class="ic" name="comment" /><span class="lab">{{ t('shell.nav.newComments') }}</span>
+            <span v-if="counts.newComments > 0" class="n" data-testid="new-comments-count" :title="badgeTitle(counts.newComments)">{{ badgeText(counts.newComments) }}</span>
+          </RouterLink>
+          <RouterLink class="nav" active-class="on" to="/my/cases" data-testid="nav-my-cases">
+            <Icon class="ic" name="folder" /><span class="lab">{{ t('shell.nav.myCases') }}</span>
+          </RouterLink>
+          <RouterLink class="nav" active-class="on" to="/my/tasks" data-testid="nav-my-tasks">
+            <Icon class="ic" name="person_add" /><span class="lab">{{ t('shell.tasks.myTasks') }}</span>
+            <span v-if="(bellCounts.tasksWaiting ?? 0) > 0" class="n" data-testid="tasks-waiting-count" :title="badgeTitle(bellCounts.tasksWaiting ?? 0)">{{ badgeText(bellCounts.tasksWaiting ?? 0) }}</span>
+          </RouterLink>
+          <RouterLink class="nav" active-class="on" to="/drafts" :title="t('shell.nav.draftsTip')" :aria-describedby="hiddenCount > 0 ? 'drafts-desc' : undefined" data-testid="nav-drafts">
+            <Icon class="ic" name="edit_note" /><span class="lab">{{ t('shell.nav.drafts') }}</span>
+            <span v-if="hiddenCount > 0" class="n quiet" aria-hidden="true" data-testid="drafts-count">{{ badgeText(hiddenCount) }}</span>
+          </RouterLink>
+          <span v-if="hiddenCount > 0" id="drafts-desc" class="sr-only">{{ hiddenCount }} {{ t('shell.nav.draftsCount') }}</span>
+          <RouterLink class="nav" active-class="on" to="/profile" data-testid="nav-profile">
+            <Icon class="ic" name="person" /><span class="lab">{{ t('shell.nav.myProfile') }}</span>
+          </RouterLink>
+
+          <template v-if="isAnyAdmin(me) || isDeveloper(me)">
+            <p class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
+            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
+              <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
+            </RouterLink>
+            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
+              <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
+            </RouterLink>
+            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
+              <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
+            </RouterLink>
+            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
+              <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
+            </RouterLink>
+            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
+              <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
+            </RouterLink>
+            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
+              <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
+            </RouterLink>
+            <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
+              <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
+            </RouterLink>
+            <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
+              <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
+              <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
+            </RouterLink>
+          </template>
+
+          <template v-if="isDeveloper(me)">
+            <button type="button" class="sec devhead" :aria-expanded="devOpen" data-testid="nav-heading-dev" @click="devOpen = !devOpen">
+              {{ t('shell.nav.developers') }} <Icon :name="devOpen ? 'expand_more' : 'chevron_right'" size="16" />
+            </button>
+            <template v-if="devOpen">
+              <RouterLink class="nav" active-class="on" to="/dev" data-testid="nav-dev">
+                <Icon class="ic" name="build" /><span class="lab">{{ t('shell.devTools') }}</span>
+              </RouterLink>
+              <a class="nav" :href="mailpitUrl" target="_blank" rel="noopener" data-testid="nav-mailbox">
+                <Icon class="ic" name="mail" /><span class="lab">{{ t('shell.nav.mailbox') }}</span>
+              </a>
+              <a class="nav" href="/openapi/v1.json" target="_blank" rel="noopener" data-testid="nav-api">
+                <Icon class="ic" name="data_object" /><span class="lab">{{ t('shell.nav.api') }}</span>
+              </a>
+            </template>
+          </template>
+
+          <!-- MOBILE-UI3: under 760 px the header's util links are hidden; the drawer carries them (the sign-out is in the account menu). -->
+          <div class="side-util" data-testid="drawer-util">
+            <RouterLink class="nav" active-class="on" to="/about" data-testid="drawer-about">
+              <Icon class="ic" name="info" /><span class="lab">{{ t('shell.util.about') }}</span>
+            </RouterLink>
+            <RouterLink class="nav" active-class="on" to="/help" data-testid="drawer-help">
+              <Icon class="ic" name="newspaper" /><span class="lab">{{ t('shell.util.help') }}</span>
+            </RouterLink>
+            <div class="nav langrow">
+              <Icon class="ic" name="language" /><LanguageSwitcher testid="drawer-language" />
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div v-if="drawerOpen" class="scrim" aria-hidden="true" @click="closeDrawer" />
+      <div class="shell-content"><slot /></div>
+    </div>
+    <PersonCardDialog />
+    <FeedbackDialog v-if="feedbackOpen" :user-id="me.account.id" :name="fullName || me.account.userName" @close="feedbackOpen = false" />
+  </div>
+</template>

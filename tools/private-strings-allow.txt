@@ -1,0 +1,6 @@
+# Lines that are public on purpose and would otherwise match the private patterns (see docs/check-private-strings.md).
+# Format: <path><TAB><the exact text of the whole line>. Nothing else may be added without a decision of the maintainer.
+README.md	- kurt.brauchli@gmail.com
+README.md	- kurt.brauchli@ipathnetwork.org
+README.md	Thanks to Basys Data GmbH for supporting the project.
+SECURITY.md	security@ipathnetwork.org

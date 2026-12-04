@@ -1,0 +1,35 @@
+# Releasing the Slide Converter (by hand, GitHub Releases)
+
+The converter is released on its own, apart from the server and the apps. A release is made **by hand**: build the packages on your machine, check them, then create a release on GitHub and upload the files. There is no CI and no workflow for it.
+
+## Tag and version
+- Tag: `slide-converter-vX.Y.Z` (one tag per part, see `docs/repo-layout.md`).
+- The version is the one in `apps/slide-converter/Directory.Build.props` (`<Version>`). The tag must say exactly that version: this is a **human check** (nothing stops a wrong tag), so compare them before you tag.
+- Versions below 1.0.0 are published as **pre-release**.
+- The tag is made on the commit that has the version you want to release (the tip of `main` if nothing else changed).
+
+## Checklist
+Work in a clean checkout of that commit (`git status` empty).
+
+1. **Version.** Read `<Version>` in `apps/slide-converter/Directory.Build.props`. This is `X.Y.Z` below.
+2. **Nothing private in the tree.** `IPATH_PRIVATE_PATTERNS=<your patterns file> tools/check-private-strings.sh` is clean. (Without the variable it checks the generic patterns only.)
+3. **Tests.** In `apps/slide-converter`: `dotnet test --project tests/SlideConverter.Tests` (needs the .NET SDK of `global.json`, for example `export PATH=$HOME/.dotnet:$PATH`).
+4. **Build, one command at a time.** In `apps/slide-converter`:
+   - `tools/pack.sh win` makes `Releases/win/` with `iPathSlideConverter-win-Setup.exe` and `iPathSlideConverter-win-Portable.zip`.
+   - `tools/pack.sh linux` makes `Releases/linux/` with `iPathSlideConverter.AppImage`.
+   - The script needs only the .NET SDK and network access (it installs the packaging tool `vpk` as a dotnet tool on first use). The other files in `Releases/` (`*.nupkg`, `RELEASES*`, `*.json`) are not uploaded.
+5. **Check each package** has the notices inside: `third-party.txt`, `LICENSE.txt` and the `licenses` folder (`Apache-2.0.txt`, `MIT-dotnet-velopack.txt`):
+   - Portable zip: `unzip -l Releases/win/iPathSlideConverter-win-Portable.zip | grep -iE 'third-party|LICENSE|licenses/'` (entries under `current/`).
+   - Windows installer package: `unzip -l Releases/win/iPathSlideConverter-*-full.nupkg | grep -iE 'third-party|LICENSE|licenses/'` (entries under `lib/app/`).
+   - AppImage: copy it to an empty folder, `chmod +x`, run `./iPathSlideConverter.AppImage --appimage-extract`, then look in `squashfs-root/usr/bin/` for the same files.
+6. **Checksums.** Put the three files in one empty folder and run `sha256sum iPathSlideConverter-win-Setup.exe iPathSlideConverter-win-Portable.zip iPathSlideConverter.AppImage > SHA256SUMS`.
+7. **Look at the packages for private strings** (the build machine's name, your user name, home paths): extract the zip and the AppImage as above and search the folders, for example `grep -rlaiE '<host name>|<user name>|/home/' <folder>`; the result must be empty. Version numbers in `*.deps.json` are not addresses.
+8. **Tag** the commit: `git tag slide-converter-vX.Y.Z` and `git push origin slide-converter-vX.Y.Z`. Check once more that the tag equals `<Version>`.
+9. **Release notes.** Copy `release-notes.template.md`, replace `{{VERSION}}` (X.Y.Z), `{{TAG}}`, `{{COMMIT}}` (the short commit, `git rev-parse --short HEAD`) and `{{REPO_URL}}` (the repository address on GitHub), and write the "What is new" section. For example: `sed -e 's|{{VERSION}}|X.Y.Z|g' -e 's|{{TAG}}|slide-converter-vX.Y.Z|g' -e 's|{{COMMIT}}|abc1234|g' -e 's|{{REPO_URL}}|https://github.com/<owner>/<repo>|g' apps/slide-converter/release-notes.template.md > notes.md`.
+10. **Create the release on GitHub** (Releases, "Draft a new release"): choose the tag, title `iPath Slide Converter X.Y.Z`, paste the notes, tick **"Set as a pre-release"** for 0.x, and upload exactly these four files: `iPathSlideConverter-win-Setup.exe`, `iPathSlideConverter-win-Portable.zip`, `iPathSlideConverter.AppImage`, `SHA256SUMS`. Save as draft first and read the page (the notes' links and tables), then publish.
+11. **After publishing:** download the Setup.exe from the release page and compare its checksum with `SHA256SUMS`; start it once on a Windows PC (SmartScreen: More info, Run anyway) and check the version shown by the program.
+
+Nothing is signed: the notes tell the SmartScreen steps. Whether and how to sign (a code-signing certificate or a signing service) is a separate decision; it adds a step between 4 and 5.
+
+## Update check (optional, design only, not built)
+Today the program has no update check (README). Velopack can check a release feed on its own (`UpdateManager` with `GithubSource` on the public repository, pre-releases allowed while every 0.x is a pre-release). It would need the feed files (`releases.win.json`, `releases.linux.json`, the `RELEASES*` files) and the full `*.nupkg` of each release uploaded as well, which this manual release does not do today. Things to settle first: that the updater ignores releases of other parts of the repository (or publish the feed at a fixed static address), that a check is a visible setting (it is an outgoing request to GitHub), and signing.

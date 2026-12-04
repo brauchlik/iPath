@@ -1,0 +1,27 @@
+@inherits MailTemplate<RegistrationAttemptMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>Someone tried to register with your address</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello @Model.UserName</p>
+            <p>Someone just tried to create a new iPath account with this email address. You already have an account with it, so no new account was created.</p>
+            <p>If this was you, sign in instead; if you forgot your password, use "forgot password" on the login page.</p>
+            <p>If this was not you, you can ignore this mail; nothing changes.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.UserName
+
+Someone just tried to create a new iPath account with this email address. You already have an account with it, so no new account was created.
+
+If this was you, sign in instead; if you forgot your password, use "forgot password" on the login page.
+
+If this was not you, you can ignore this mail; nothing changes.</text>
+        break;
+}

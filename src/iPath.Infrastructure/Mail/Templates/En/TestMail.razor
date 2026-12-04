@@ -1,0 +1,24 @@
+@inherits MailTemplate<TestMailModel>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>iPath test mail</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <h1>Hello @Model.RecipientName</h1>
+            <p>@Model.Message</p>
+            <p>This is a test mail from iPath.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello @Model.RecipientName
+
+@Model.Message
+
+This is a test mail from iPath.</text>
+        break;
+}
