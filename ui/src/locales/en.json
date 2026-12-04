@@ -425,6 +425,8 @@
   "shell.caseEdit.bodySiteRefused": "Changing the body site would change the questionnaire. This is not supported yet.",
   "shell.caseEdit.bodySiteCheckFailed": "The questionnaire for this body site could not be checked. Try again.",
   "shell.caseEdit.continueWizard": "Continue in the wizard",
+  "shell.caseEdit.formPick": "Questionnaire",
+  "shell.caseEdit.answersFailed": "The answers of the questionnaire could not be loaded. The rest of the case can still be saved.",
   "shell.wizard.who": "Publishing shows the case to the members of {group}. Images still uploading are added when they finish. Nothing else is required.",
   "shell.wizard.back": "Back",
   "shell.wizard.finishLater": "Finish later",

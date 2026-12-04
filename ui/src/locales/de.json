@@ -275,6 +275,8 @@
   "shell.caseEdit.bodySiteRefused": "Eine andere Lokalisation würde den Fragebogen wechseln. Das wird noch nicht unterstützt.",
   "shell.caseEdit.bodySiteCheckFailed": "Der Fragebogen für diese Lokalisation konnte nicht geprüft werden. Versuchen Sie es noch einmal.",
   "shell.caseEdit.continueWizard": "Im Assistenten weitermachen",
+  "shell.caseEdit.formPick": "Fragebogen",
+  "shell.caseEdit.answersFailed": "Die Antworten des Fragebogens konnten nicht geladen werden. Der Rest des Falls kann trotzdem gespeichert werden.",
   "shell.wizard.who": "Nach dem Veröffentlichen sehen die Mitglieder von {group} den Fall. Bilder, die noch hochgeladen werden, kommen dazu, sobald sie fertig sind.",
   "shell.wizard.back": "Zurück",
   "shell.wizard.finishLater": "Später fertigstellen",
