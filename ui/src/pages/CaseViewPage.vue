@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { caseDisplayTitle } from '../content/caseSummary';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import BodySiteSelect from '../components/BodySiteSelect.vue';
+import CaseEditForm from '../components/CaseEditForm.vue';
 import CaseEditHead from '../components/CaseEditHead.vue';
 import { editHeadFields, editHeadOf } from '../content/caseEdit';
-import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
+import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
 import type { CaseComment, CaseDetails, CaseImage, CaseNeighbours, CaseResponseRow } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
 import { resolveActions } from '../content/actions';
@@ -15,6 +16,8 @@ import { caseActions, type CaseActionHandlers } from '../content/caseActions';
 import { rememberedListQuery } from '../content/caseList';
 import { backDestination, levelNav, moveTarget } from '../content/caseLevel';
 import { legacyHtmlToText } from '../content/legacyText';
+import { sameStored, writeAnswers } from '../questionnaires/editAnswers';
+import { caseTypeForSave } from '../questionnaires/formChoice';
 import { checkSiteChange } from '../questionnaires/siteChange';
 import { stateKeys } from '../content/caseState';
 import { breadcrumb, folderFromQuery, folderLevel, galleryTiles, storedFiles, type StoredFile } from '../content/documentTree';
@@ -150,10 +153,13 @@ const editBlind = ref(false);
 const editSite = ref<string | null>(null);
 const editSiteError = ref('');
 const editFailureKey = ref('');
+// EDITQ1: said before the reason when the case fields were saved and the answers were not.
+const editNoteKey = ref('');
 const editTitleError = ref('');
 const saving = ref(false);
 const editHead = ref<InstanceType<typeof CaseEditHead> | null>(null);
 const siteField = ref<InstanceType<typeof BodySiteSelect> | null>(null);
+const answerForm = ref<InstanceType<typeof CaseEditForm> | null>(null);
 const uploaderSection = ref<HTMLElement | null>(null);
 const isLegacyText = computed(() => details.value?.descriptionFormat === 'LegacyHtml' && details.value.description !== null);
 // C4b: the uploader edits the level on screen: the root, or the open folder (uploads and order go there).
@@ -320,7 +326,7 @@ const editDirty = computed(() => {
   const loaded = editLoaded.value;
   if (!loaded) return false;
   return editTitle.value !== loaded.title || editSubtitle.value !== loaded.subtitle || editAccessionNo.value !== loaded.accessionNo
-    || editText.value !== loaded.text || editBlind.value !== loaded.blind || editSite.value !== loaded.site;
+    || editText.value !== loaded.text || editBlind.value !== loaded.blind || editSite.value !== loaded.site || (answerForm.value?.dirty ?? false);
 });
 const headDirty = computed(() => {
   const loaded = editLoaded.value;
@@ -339,6 +345,7 @@ async function startEdit() {
   editBlind.value = loaded.blind;
   editSite.value = loaded.site;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editTitleError.value = '';
   editSubtitleError.value = '';
   editSiteError.value = '';
@@ -366,7 +373,9 @@ async function reloadEdit() {
   if (editSite.value === loaded.site) editSite.value = now.site;
   editLoaded.value = now;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editSiteError.value = '';
+  await answerForm.value?.reload();
 }
 
 async function cancelEdit() {
@@ -378,6 +387,7 @@ async function cancelEdit() {
 async function saveEdit() {
   if (!details.value) return;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editTitleError.value = '';
   editSubtitleError.value = '';
   editSiteError.value = '';
@@ -388,6 +398,16 @@ async function saveEdit() {
   }
 
   const siteChanged = editLoaded.value !== null && editSite.value !== editLoaded.value.site;
+  // EDITQ1: the questionnaire's answers that changed (forms of a new site are known first); they are written after the case fields and the body site.
+  if (siteChanged) await answerForm.value?.settled();
+  const plan = answerForm.value?.plan() ?? { writes: [], typeAnswers: null, dropped: [] };
+  if (plan.dropped.length > 0) {
+    // Answers typed in a questionnaire that the new body site does not offer: nothing is written until the person has seen that.
+    editFailureKey.value = 'shell.caseEdit.answersDropped';
+    return;
+  }
+
+  const typeChanged = caseTypeForSave(plan.typeAnswers, details.value.caseType) !== details.value.caseType;
   let leaving: string[] | null = null;
   if (siteChanged) {
     saving.value = true;
@@ -399,20 +419,22 @@ async function saveEdit() {
       return;
     }
 
-    leaving = check.leaving;
+    // A form that gets answers now stays, although its stored response is empty and the new site does not offer it.
+    const answered = new Set(plan.writes.filter((w) => w.kind === 'save').map((w) => w.questionnaireId));
+    leaving = check.leaving?.filter((id) => !answered.has(id)) ?? null;
   }
 
   saving.value = true;
   const id = details.value.id;
   const send = (d: CaseDetails) => editCase(id, d.version, {
     ...editHeadFields({ title: editTitle.value, subtitle: editSubtitle.value, accessionNo: editAccessionNo.value }),
-    caseType: d.caseType,
+    caseType: caseTypeForSave(plan.typeAnswers, d.caseType),
     description: editText.value.trim() ? editText.value : null,
     blindOpinions: d.can.changeBlindOpinions ? editBlind.value : null,
   });
   // A save that only changes the body site writes nothing of the other fields.
   let version = details.value.version;
-  if (headDirty.value || !siteChanged) {
+  if (headDirty.value || typeChanged || (!siteChanged && plan.writes.length === 0)) {
     let result = await send(details.value);
     // WIZFIX1: an upload (here or in another tab) counts the version up without changing the fields. On a conflict the case is asked for once; when its
     // fields are still what the editor opened with, the save is repeated on the new version. Otherwise somebody else changed it: the conflict is shown
@@ -480,10 +502,58 @@ async function saveEdit() {
     }
   }
 
+  // Something was written above when the version moved on (the case fields, the body site): then a failure below says so.
+  const fieldsWritten = version !== details.value.version;
+  if (plan.writes.length > 0 && !(await saveAnswers(id, version, plan.writes, fieldsWritten))) {
+    saving.value = false;
+    return;
+  }
+
   saving.value = false;
   editing.value = false;
   await load(true);
   block.value?.focusHeading();
+}
+
+// EDITQ1: the answers go last, in order, each on the version the one before answered, starting from the version this save holds: the case is NOT read to get
+// a newer one, so a change somebody else made since the editor opened still meets the conflict (never a silent overwrite of their answers). A conflict is repeated
+// once only when nothing but files changed since (the case fields and the stored answers are still the editor's, `sameStored`); otherwise the conflict message
+// shows, with its Reload button, and what was typed stays. After the case fields or the body site were written, the editor takes over what this save wrote, but
+// only when the case is at exactly the version that write returned. Returns whether everything was written.
+async function saveAnswers(id: string, held: number, writes: Parameters<typeof writeAnswers>[0], fieldsWritten: boolean): Promise<boolean> {
+  if (fieldsWritten) {
+    const fresh = await getCase(id);
+    if (fresh.ok && fresh.data.version === held) {
+      details.value = fresh.data;
+      editLoaded.value = { ...loadedEdit(fresh.data) };
+    }
+  }
+
+  const outcome = await writeAnswers(writes, held, {
+    save: (questionnaireId, at, versionId, response) => saveCaseResponse(id, questionnaireId, at, versionId, response),
+    remove: (questionnaireId, at) => removeCaseResponse(id, questionnaireId, at),
+    retryVersion: async (written) => {
+      const now = await getCase(id);
+      if (!now.ok || JSON.stringify(loadedEdit(now.data)) !== JSON.stringify(editLoaded.value)) return null;
+      const rows = await getCaseResponses(id);
+      return rows.ok && sameStored(rows.data, answerForm.value?.storedKnown() ?? {}, written) ? now.data.version : null;
+    },
+  });
+  if (outcome.done.length > 0) {
+    await answerForm.value?.written(outcome.done);
+    const rows = await getCaseResponses(id);
+    if (rows.ok) formRows.value = rows.data;
+  }
+
+  if (!outcome.ok) {
+    // What this save wrote counted the version up: the next Save goes on from there, so a conflict is still a conflict (never a silent overwrite).
+    if (details.value) details.value = { ...details.value, version: outcome.version };
+    editFailureKey.value = outcome.failure.code === 'Case.VersionConflict' ? 'shell.wizard.conflict' : errorMessageKey(outcome.failure);
+    if (fieldsWritten || outcome.done.length > 0) editNoteKey.value = 'shell.caseEdit.answersNotSaved';
+    return false;
+  }
+
+  return true;
 }
 
 // D1: whoever may edit publishes and unpublishes at any time (CaseDetails.can); the version guards against a change in between.
@@ -729,8 +799,9 @@ onBeforeUnmount(() => {
                 </label>
                 <small id="edit-blind-hint" class="hintline">{{ t('shell.wizard.blindOpinionsHint') }}</small>
               </div>
+              <CaseEditForm ref="answerForm" :case-id="details.id" :group-id="details.groupId" :site="editSite" :read-only="!details.can.edit" :busy="saving" />
               <StickySaveBar
-                always :dirty="editDirty" :saving="saving" :message="editFailureKey ? t(editFailureKey) : ''" :failed="editFailureKey !== ''"
+                always :dirty="editDirty" :saving="saving" :message="editFailureKey ? [editNoteKey && t(editNoteKey), t(editFailureKey)].filter(Boolean).join(' ') : ''" :failed="editFailureKey !== ''"
                 save-testid="case-edit-save" cancel-testid="case-edit-cancel" message-testid="case-edit-message" @save="saveEdit" @cancel="cancelEdit"
               >
                 <template v-if="editFailureKey === 'shell.wizard.conflict'" #action>
