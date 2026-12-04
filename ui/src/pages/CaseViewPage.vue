@@ -153,6 +153,8 @@ const editBlind = ref(false);
 const editSite = ref<string | null>(null);
 const editSiteError = ref('');
 const editFailureKey = ref('');
+// EDITQ1: said before the reason when the case fields were saved and the answers were not.
+const editNoteKey = ref('');
 const editTitleError = ref('');
 const saving = ref(false);
 const editHead = ref<InstanceType<typeof CaseEditHead> | null>(null);
@@ -343,6 +345,7 @@ async function startEdit() {
   editBlind.value = loaded.blind;
   editSite.value = loaded.site;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editTitleError.value = '';
   editSubtitleError.value = '';
   editSiteError.value = '';
@@ -370,6 +373,7 @@ async function reloadEdit() {
   if (editSite.value === loaded.site) editSite.value = now.site;
   editLoaded.value = now;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editSiteError.value = '';
   await answerForm.value?.reload();
 }
@@ -383,6 +387,7 @@ async function cancelEdit() {
 async function saveEdit() {
   if (!details.value) return;
   editFailureKey.value = '';
+  editNoteKey.value = '';
   editTitleError.value = '';
   editSubtitleError.value = '';
   editSiteError.value = '';
@@ -395,7 +400,13 @@ async function saveEdit() {
   const siteChanged = editLoaded.value !== null && editSite.value !== editLoaded.value.site;
   // EDITQ1: the questionnaire's answers that changed (forms of a new site are known first); they are written after the case fields and the body site.
   if (siteChanged) await answerForm.value?.settled();
-  const plan = answerForm.value?.plan() ?? { writes: [], typeAnswers: null };
+  const plan = answerForm.value?.plan() ?? { writes: [], typeAnswers: null, dropped: [] };
+  if (plan.dropped.length > 0) {
+    // Answers typed in a questionnaire that the new body site does not offer: nothing is written until the person has seen that.
+    editFailureKey.value = 'shell.caseEdit.answersDropped';
+    return;
+  }
+
   const typeChanged = caseTypeForSave(plan.typeAnswers, details.value.caseType) !== details.value.caseType;
   let leaving: string[] | null = null;
   if (siteChanged) {
@@ -491,7 +502,9 @@ async function saveEdit() {
     }
   }
 
-  if (plan.writes.length > 0 && !(await saveAnswers(id, version, plan.writes))) {
+  // Something was written above when the version moved on (the case fields, the body site): then a failure below says so.
+  const fieldsWritten = version !== details.value.version;
+  if (plan.writes.length > 0 && !(await saveAnswers(id, version, plan.writes, fieldsWritten))) {
     saving.value = false;
     return;
   }
@@ -502,19 +515,21 @@ async function saveEdit() {
   block.value?.focusHeading();
 }
 
-// EDITQ1: the answers go last, in order, each on the version the one before answered. The case is read once first, so a repeat after a conflict compares with
-// what was just saved: it is made only when nothing but files changed since (the case fields and the stored answers are still the editor's). Otherwise the
-// conflict message shows, with its Reload button, and what was typed stays. Returns whether everything was written.
-async function saveAnswers(id: string, held: number, writes: Parameters<typeof writeAnswers>[0]): Promise<boolean> {
-  let version = held;
-  const fresh = await getCase(id);
-  if (fresh.ok) {
-    details.value = fresh.data;
-    editLoaded.value = { ...loadedEdit(fresh.data) };
-    version = fresh.data.version;
+// EDITQ1: the answers go last, in order, each on the version the one before answered, starting from the version this save holds: the case is NOT read to get
+// a newer one, so a change somebody else made since the editor opened still meets the conflict (never a silent overwrite of their answers). A conflict is repeated
+// once only when nothing but files changed since (the case fields and the stored answers are still the editor's, `sameStored`); otherwise the conflict message
+// shows, with its Reload button, and what was typed stays. After the case fields or the body site were written, the editor takes over what this save wrote, but
+// only when the case is at exactly the version that write returned. Returns whether everything was written.
+async function saveAnswers(id: string, held: number, writes: Parameters<typeof writeAnswers>[0], fieldsWritten: boolean): Promise<boolean> {
+  if (fieldsWritten) {
+    const fresh = await getCase(id);
+    if (fresh.ok && fresh.data.version === held) {
+      details.value = fresh.data;
+      editLoaded.value = { ...loadedEdit(fresh.data) };
+    }
   }
 
-  const outcome = await writeAnswers(writes, version, {
+  const outcome = await writeAnswers(writes, held, {
     save: (questionnaireId, at, versionId, response) => saveCaseResponse(id, questionnaireId, at, versionId, response),
     remove: (questionnaireId, at) => removeCaseResponse(id, questionnaireId, at),
     retryVersion: async (written) => {
@@ -534,6 +549,7 @@ async function saveAnswers(id: string, held: number, writes: Parameters<typeof w
     // What this save wrote counted the version up: the next Save goes on from there, so a conflict is still a conflict (never a silent overwrite).
     if (details.value) details.value = { ...details.value, version: outcome.version };
     editFailureKey.value = outcome.failure.code === 'Case.VersionConflict' ? 'shell.wizard.conflict' : errorMessageKey(outcome.failure);
+    if (fieldsWritten || outcome.done.length > 0) editNoteKey.value = 'shell.caseEdit.answersNotSaved';
     return false;
   }
 
@@ -783,9 +799,9 @@ onBeforeUnmount(() => {
                 </label>
                 <small id="edit-blind-hint" class="hintline">{{ t('shell.wizard.blindOpinionsHint') }}</small>
               </div>
-              <CaseEditForm ref="answerForm" :case-id="details.id" :group-id="details.groupId" :site="editSite" :read-only="!details.can.edit" />
+              <CaseEditForm ref="answerForm" :case-id="details.id" :group-id="details.groupId" :site="editSite" :read-only="!details.can.edit" :busy="saving" />
               <StickySaveBar
-                always :dirty="editDirty" :saving="saving" :message="editFailureKey ? t(editFailureKey) : ''" :failed="editFailureKey !== ''"
+                always :dirty="editDirty" :saving="saving" :message="editFailureKey ? [editNoteKey && t(editNoteKey), t(editFailureKey)].filter(Boolean).join(' ') : ''" :failed="editFailureKey !== ''"
                 save-testid="case-edit-save" cancel-testid="case-edit-cancel" message-testid="case-edit-message" @save="saveEdit" @cancel="cancelEdit"
               >
                 <template v-if="editFailureKey === 'shell.wizard.conflict'" #action>

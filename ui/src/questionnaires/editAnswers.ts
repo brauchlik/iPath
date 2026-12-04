@@ -71,6 +71,10 @@ export function planWrites(states: readonly FormState[], stillOffered: readonly 
   return writes;
 }
 
+// A form with answers typed in it (changed since it was drawn) that is no longer offered: Save would drop these answers.
+export const droppedForms = (states: readonly FormState[], stillOffered: readonly string[]): string[] =>
+  states.filter((s) => !stillOffered.includes(s.questionnaireId) && responseText(s.current) !== s.baseline && hasAnswers(s.current)).map((s) => s.questionnaireId);
+
 // After a conflict: are the answers the server holds still the ones the editor loaded (apart from the forms this very save already wrote)?
 // Only then are the files the only thing that changed, and the write may be repeated on the new version.
 export function sameStored(rows: readonly CaseResponseRow[], known: Readonly<Record<string, string>>, written: ReadonlySet<string>): boolean {
