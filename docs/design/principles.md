@@ -128,8 +128,9 @@ General rule: a layout preference is only offered when it costs CSS, never a sec
 
 Mockup: `mockups/03-groups-admin.html` (groups list → group detail with Settings | Members | Communities, member picker).
 
-- **Decided: admin is desktop-first.** Phone admin is low priority: it must not break (the shared list pattern reflows anyway),
-  but it gets no design effort. Phone effort goes to the case list and the case view.
+- **Decided: the admin area is desktop only** (2026-12-05, replaces "desktop-first"). System and community administration pages may use
+  the full width (tables, side-by-side panels); they get no phone layout and no phone-width checks. Phone effort goes to the case list
+  and the case view. Group and moderator settings that ordinary users reach on a phone are not "admin" in this sense and stay responsive.
 - **List → detail page** with tabs.
 - **Inherited field** (new pattern, follows from "community = blueprint, group = delta"):
   - every inheritable setting shows its **source** under the value: "↳ Inherited from {community}" in grey;
