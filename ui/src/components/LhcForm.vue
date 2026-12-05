@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FhirQuestionnaire, QuestionnaireResponse } from '../questionnaires/fhir';
-import { guardCodingComparison, loadLForms, type LFormsApi } from '../questionnaires/lforms';
+import { guardCodingComparison, guardLFormsData, loadLForms, type LFormsApi } from '../questionnaires/lforms';
 import { sanitizeQuestionnaire } from '../questionnaires/sanitizeQuestionnaire';
 import { pruneToForm, sanitizeResponse } from '../questionnaires/sanitizeResponse';
 
@@ -11,7 +11,7 @@ import { pruneToForm, sanitizeResponse } from '../questionnaires/sanitizeRespons
 // the host element; LHC-Forms owns it.
 // answers (W1): a stored QuestionnaireResponse to show filled in; untrusted, so it is cleaned (sanitizeResponse) before LHC-Forms sees it.
 const props = defineProps<{ questionnaire: FhirQuestionnaire | null; answers?: QuestionnaireResponse | null; testid?: string }>();
-const emit = defineEmits<{ ready: [] }>();
+const emit = defineEmits<{ ready: []; failed: [] }>();
 const { t } = useI18n();
 const host = ref<HTMLElement | null>(null);
 const status = ref<'loading' | 'ready' | 'error'>('loading');
@@ -37,19 +37,24 @@ async function render() {
   try {
     api = await loadLForms();
     if (run !== generation || !host.value) return;
-    host.value.replaceChildren();
     const cleaned = sanitizeQuestionnaire(props.questionnaire);
     const form = withAnswers(api, cleaned, props.answers);
     const options = { fhirVersion: 'R4', allowHTML: true };
+    const draw = (what: unknown) => {
+      host.value?.replaceChildren();
+      return api!.Util.addFormToPage(what, host.value!, options);
+    };
     try {
-      await api.Util.addFormToPage(form, host.value, options);
+      await draw(form);
     } catch (e) {
-      // The coding comparison patched below can also throw inside addFormToPage's first skip-logic pass: patch and retry once.
-      if (!/reading 'system'/.test(String((e as Error)?.message)) || !(await guardCodingComparison(host.value))) throw e;
-      await api.Util.addFormToPage(form, host.value, options);
+      // The form would not draw with the stored answers merged in: draw it without them (the caller sees an empty form where answers were stored and
+      // keeps them safe, see CaseEditForm); only when the bare form fails too is it an error.
+      if (form === cleaned) throw e;
+      await draw(cleaned);
     }
 
-    await guardCodingComparison(host.value);
+    // An LHC-Forms without the class to patch up front: patch the form that is on the page now (covers what is typed later).
+    if (!guardLFormsData(api)) await guardCodingComparison(host.value);
     if (run !== generation) return;
     status.value = 'ready';
     emit('ready');
@@ -57,6 +62,7 @@ async function render() {
     if (run !== generation) return;
     status.value = 'error';
     error.value = String((e as Error)?.message ?? e);
+    emit('failed');
   }
 }
 

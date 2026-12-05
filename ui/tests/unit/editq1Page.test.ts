@@ -20,7 +20,7 @@ interface Fake {
 }
 
 const fake: Fake = { version: 5, title: 'A case', site: 'C73', calls: [], responses: [], forms: {}, formsFail: [], afterEdit: null };
-const lhc = { current: null as unknown, forceEmpty: false };
+const lhc = { current: null as unknown, forceEmpty: false, fail: false };
 const conflict = { ok: false, status: 409, code: 'Case.VersionConflict', errors: {} };
 const ok = <T,>(data: T) => ({ ok: true, status: 200, data });
 const stub = (name: string) => ({ name, render: () => null });
@@ -102,11 +102,12 @@ vi.doMock('../../src/components/WindowBlock.vue', () => ({ default: { ...passSlo
 vi.doMock('../../src/components/LhcForm.vue', () => ({
   default: defineComponent({
     props: { questionnaire: { type: Object, default: null }, answers: { type: Object, default: null }, testid: { type: String, default: '' } },
-    emits: ['ready'],
+    emits: ['ready', 'failed'],
     setup(props, { emit, expose }) {
       onMounted(() => {
         lhc.current = null;
-        emit('ready');
+        // fail: LHC-Forms could not draw the form at all (LhcForm is in its error state: no ready, only failed).
+        emit(lhc.fail ? 'failed' : 'ready');
       });
       expose({ response: () => (lhc.forceEmpty ? JSON.parse(response()) : (lhc.current ?? props.answers ?? JSON.parse(response()))) });
       return () => h('div', { 'data-testid': props.testid });
@@ -163,7 +164,7 @@ async function save(root: HTMLElement) {
 
 beforeEach(() => {
   Object.assign(fake, { version: 5, title: 'A case', site: 'C73', calls: [], responses: [{ questionnaireId: 'qa', response: response('firm') }], forms: { C73: ['qa'] }, formsFail: [], afterEdit: null });
-  Object.assign(lhc, { current: null, forceEmpty: false });
+  Object.assign(lhc, { current: null, forceEmpty: false, fail: false });
   window.matchMedia = (() => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
 });
 afterEach(() => {
@@ -346,6 +347,27 @@ describe('the questionnaire form of the edit mode', () => {
     await type(root, 'one answer');
     expect(handle.value!.plan().writes).toEqual([]);
     expect(handle.value!.dirty).toBe(false);
+  });
+
+  it('formCouldNotBeDrawnAtAll_ReadOnlyWithANote_SaveWritesNothing', async () => {
+    lhc.fail = true; // LhcForm is in its error state: it never says ready, so no baseline is taken
+    const { root, handle } = await mountForm();
+
+    expect(q(root, 'edit-form-locked')).not.toBeNull();
+    expect(root.querySelector('fieldset')!.disabled).toBe(true);
+    await type(root, 'one answer');
+    expect(handle.value!.plan().writes).toEqual([]);
+    expect(handle.value!.dirty).toBe(false);
+    expect(fake.responses).toEqual([{ questionnaireId: 'qa', response: response('firm') }]);
+  });
+
+  it('formCouldNotBeDrawn_NoStoredAnswers_NothingToProtect_NoNote', async () => {
+    lhc.fail = true;
+    fake.responses = [];
+    const { root, handle } = await mountForm();
+
+    expect(q(root, 'edit-form-locked')).toBeNull();
+    expect(handle.value!.plan().writes).toEqual([]);
   });
 
   it('whileSaving_TheFormHoldsStill', async () => {
