@@ -97,7 +97,7 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
             <tbody>
               <tr v-for="(row, index) in draft[usage].links" :key="row.questionnaireId" data-testid="link-row">
                 <td class="qltitle">
-                  <span class="qln" data-testid="link-name">{{ row.name }}</span>
+                  <span class="qln qlname" data-testid="link-name" :title="row.name">{{ row.name }}</span>
                   <span v-if="!row.active" class="bd off" data-testid="link-inactive">{{ t('questionnaire.links.inactiveNote') }}</span>
                 </td>
                 <td v-if="owner === 'community'" class="qlsites" data-testid="link-sites">
@@ -149,8 +149,10 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
 .qln { font-weight: 600; overflow-wrap: anywhere; }
 .qlscroll { overflow-x: auto; margin: 8px 0; }
 .qltable td { vertical-align: middle; }
-.qltitle { width: 30%; }
-.qlsites { width: 100%; }
+.qltitle { width: 1%; white-space: nowrap; }
+/* the name stays on one line; only a really long name is cut (the full name is in the title attribute) */
+.qlname { display: inline-block; max-width: 44ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; overflow-wrap: normal; }
+.qlsites { width: 99%; }
 .qlchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .qlbtns { white-space: nowrap; text-align: right; }
 /* phone: a row stacks (title and buttons on the first line, the sites below) instead of scrolling the buttons out of sight */
@@ -159,7 +161,8 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
   .qltable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .qltable tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--line); }
   .qltable td { border-bottom: 0; }
-  .qltitle { width: auto; }
+  .qltitle { width: auto; white-space: normal; }
+  .qlname { white-space: normal; max-width: none; overflow-wrap: anywhere; }
   .qlsites { grid-column: 1 / -1; grid-row: 2; width: auto; padding-top: 0; }
 }
 .qladd { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
