@@ -206,7 +206,7 @@ onMounted(load);
       <h1 tabindex="-1" data-testid="admin-community-title">{{ community.name }}</h1>
       <p class="sub"><RouterLink class="link" to="/admin/communities">{{ t('admin.communities') }}</RouterLink> · {{ community.slug }}</p>
       <p v-if="message" class="adminmsg" :class="{ bad }" role="status" data-testid="admin-message">{{ message }}</p>
-      <AdminDetailTabs :tabs="tabs" :wide="['settings', 'groups', 'members']" testid="admin-community">
+      <AdminDetailTabs :tabs="tabs" :wide="['settings', 'groups', 'members', 'questionnaires']" testid="admin-community">
         <template #tab-settings>
           <form class="panel" @submit.prevent>
             <FoldPanel :title="t('shell.settings.section.basics')" open :attention="changed('name', 'description', 'slug', 'portalText', 'acceptsRegistrations')">

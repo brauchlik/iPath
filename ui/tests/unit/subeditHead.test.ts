@@ -44,10 +44,10 @@ afterEach(() => {
 });
 
 describe('the subtitle in the case edit form', () => {
-  it('CaseEditHead_Case_PrefilledAndOnTheLineOfTheAccessionNo', () => {
+  it('CaseEditHead_Case_PrefilledAndInTheHeadGrid', () => {
     const { root } = mountHead({ title: 'T', subtitle: 'Colon, biopsy', accessionNo: 'B26.1' });
     const subtitle = root.querySelector<HTMLInputElement>('[data-testid="edit-subtitle"]')!;
-    const row = subtitle.closest('.adminrow')!;
+    const row = subtitle.closest('.edithead')!;
 
     expect(subtitle.value).toBe('Colon, biopsy');
     expect(subtitle.maxLength).toBe(300);

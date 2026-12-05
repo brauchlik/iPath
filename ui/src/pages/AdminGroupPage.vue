@@ -72,7 +72,7 @@ function saved(values: GroupSettingsValues) {
     <template v-if="group">
       <h1 tabindex="-1" data-testid="admin-group-title">{{ group.name }}</h1>
       <p class="sub">{{ group.communityName }} · <RouterLink class="link" to="/admin/groups">{{ t('admin.groups') }}</RouterLink> · <RouterLink class="link" :to="`/groups/${group.id}`">{{ t('shell.group.backToGroup') }}</RouterLink></p>
-      <AdminDetailTabs :tabs="tabs" :wide="['settings', 'members']" testid="admin-group">
+      <AdminDetailTabs :tabs="tabs" :wide="['settings', 'members', 'questionnaires']" testid="admin-group">
         <template #tab-settings>
           <GroupSettingsPanel :group="group" sticky @saved="saved" />
           <h2>{{ t('admin.communityLabel') }}</h2>

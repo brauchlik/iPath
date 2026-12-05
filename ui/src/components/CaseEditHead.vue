@@ -14,19 +14,21 @@ defineExpose({ focusTitle: () => titleInput.value?.focus(), focusSubtitle: () =>
 </script>
 
 <template>
-  <div class="field">
-    <label class="lbl" for="edit-title">{{ t('shell.wizard.title') }}</label>
-    <input id="edit-title" ref="titleInput" v-model="title" class="inp" maxlength="200"
-           :aria-invalid="titleErrorKey ? 'true' : undefined" :aria-describedby="titleErrorKey ? 'edit-title-err' : undefined"
-    >
-    <small v-if="titleErrorKey" id="edit-title-err" class="err">{{ t(titleErrorKey) }}</small>
-  </div>
-  <div class="adminrow editrow">
-    <div class="field acc">
+  <!-- R30: the grid places accession no. and title (1:3), then body site (the slot) and subtitle (1:3); on a phone they stack, see main.css (.edithead) -->
+  <div class="edithead">
+    <div class="field eh-acc">
       <label class="lbl" for="edit-accno">{{ t('shell.wizard.accessionNo') }}</label>
       <input id="edit-accno" v-model="accessionNo" class="inp" maxlength="50">
     </div>
-    <div class="field ttl">
+    <div class="field eh-title">
+      <label class="lbl" for="edit-title">{{ t('shell.wizard.title') }}</label>
+      <input id="edit-title" ref="titleInput" v-model="title" class="inp" maxlength="200"
+             :aria-invalid="titleErrorKey ? 'true' : undefined" :aria-describedby="titleErrorKey ? 'edit-title-err' : undefined"
+      >
+      <small v-if="titleErrorKey" id="edit-title-err" class="err">{{ t(titleErrorKey) }}</small>
+    </div>
+    <div class="eh-site"><slot /></div>
+    <div class="field eh-sub">
       <label class="lbl" for="edit-subtitle">{{ t('shell.wizard.subtitle') }}</label>
       <input id="edit-subtitle" ref="subtitleInput" v-model="subtitle" class="inp" maxlength="300" data-testid="edit-subtitle"
              :aria-invalid="subtitleErrorKey ? 'true' : undefined" :aria-describedby="subtitleErrorKey ? 'edit-subtitle-err' : undefined"
