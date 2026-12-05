@@ -2,12 +2,13 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { searchValueSet, type ValueSetCode } from '../api/valueSets';
+import Icon from './Icon.vue';
 import { ensureTitles, rememberTitle, titleOf, wellFormed } from '../content/valueSets';
 
 // WIZ4b: the body site as one field with autocomplete (the case edit page): type two letters of a name or a code, pick from the list. The same topography value set,
 // titles and code pattern as the wizard's TopographyPicker (api/valueSets, content/valueSets); only the shape differs, a field instead of the tree. Only the code is
 // stored. When the server holds no such value set the field takes a code as typed, checked against the pattern.
-const props = defineProps<{ valueSet: string | null | undefined; errorKey?: string }>();
+const props = defineProps<{ valueSet: string | null | undefined; errorKey?: string; readOnly?: boolean }>();
 const site = defineModel<string | null>({ required: true });
 const { t, locale } = useI18n();
 
@@ -139,8 +140,11 @@ defineExpose({ focus: () => input.value?.focus() });
           </li>
         </ul>
         <small v-else-if="noMatch" class="muted" role="status" data-testid="body-site-nomatch">{{ t('shell.caseEdit.bodySiteNoMatch') }}</small>
+        <button
+          v-if="site && !readOnly" type="button" class="bsel-clear" data-testid="body-site-clear" :aria-label="t('shell.caseEdit.bodySiteClear')" :title="t('shell.caseEdit.bodySiteClear')"
+          @click="clear"
+        ><Icon name="close" size="18" /></button>
       </span>
-      <button v-if="site" type="button" class="link bsel-clear" data-testid="body-site-clear" @click="clear">{{ t('shell.caseEdit.bodySiteClear') }}</button>
     </div>
     <small v-if="errorKey" id="edit-site-err" class="err" role="alert" data-testid="body-site-error">{{ t(errorKey) }}</small>
     <small v-else-if="badCode" class="err" role="alert">{{ t('shell.wizard.forms.codeInvalid') }}</small>

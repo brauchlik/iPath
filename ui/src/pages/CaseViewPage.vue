@@ -5,6 +5,7 @@ import { caseDisplayTitle } from '../content/caseSummary';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import BodySiteSelect from '../components/BodySiteSelect.vue';
 import CaseEditForm from '../components/CaseEditForm.vue';
+import AutoGrowTextarea from '../components/AutoGrowTextarea.vue';
 import CaseEditHead from '../components/CaseEditHead.vue';
 import { editHeadFields, editHeadOf } from '../content/caseEdit';
 import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
@@ -782,12 +783,13 @@ onBeforeUnmount(() => {
             <h2 id="edit-heading" class="sec-h">{{ t('shell.caseActions.edit') }}</h2>
             <p v-if="details.state === 'Draft'" class="sub"><RouterLink class="link" :to="`/cases/${details.id}/wizard`" data-testid="edit-continue-wizard">{{ t('shell.caseEdit.continueWizard') }}</RouterLink></p>
             <form @submit.prevent="saveEdit">
-              <CaseEditHead ref="editHead" v-model:title="editTitle" v-model:subtitle="editSubtitle" v-model:accession-no="editAccessionNo" :title-error-key="editTitleError" :subtitle-error-key="editSubtitleError" />
-              <BodySiteSelect ref="siteField" v-model="editSite" :value-set="details.valueSets?.effectiveTopography" :error-key="editSiteError" />
+              <CaseEditHead ref="editHead" v-model:title="editTitle" v-model:subtitle="editSubtitle" v-model:accession-no="editAccessionNo" :title-error-key="editTitleError" :subtitle-error-key="editSubtitleError">
+                <BodySiteSelect ref="siteField" v-model="editSite" :value-set="details.valueSets?.effectiveTopography" :error-key="editSiteError" :read-only="!details.can.edit" />
+              </CaseEditHead>
               <div class="field">
                 <label class="lbl" for="edit-text">{{ t('shell.wizard.text') }}</label>
                 <p v-if="isLegacyText" id="edit-text-note" class="note warn">{{ t('shell.caseActions.legacyText') }}</p>
-                <textarea id="edit-text" v-model="editText" class="inp" rows="8" :aria-describedby="isLegacyText ? 'edit-text-note' : undefined" />
+                <AutoGrowTextarea id="edit-text" v-model="editText" class="inp" :aria-describedby="isLegacyText ? 'edit-text-note' : undefined" />
               </div>
               <div v-if="details.can.changeBlindOpinions" class="field blindopt">
                 <label class="row start">

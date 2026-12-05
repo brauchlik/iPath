@@ -1216,9 +1216,19 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
   @keyframes roomin { from { opacity: 0; } to { opacity: 1; } }
 }
 
-/* SUBEDIT: accession number and subtitle share one line in the case page's edit form; the .adminrow rules above stack them on phones. */
-.sheet .editrow { flex-wrap: nowrap; align-items: flex-start; }
-.sheet .editrow .inp { max-width: none; }
+/* R30: the case page's edit form on a wide screen: accession no. and title (1:3), then body site and subtitle (1:3); below the page's phone breakpoint one column in the order
+   title, accession no., subtitle, body site. */
+.edithead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); column-gap: 12px; align-items: start; }
+.edithead > * { min-width: 0; }
+@media (max-width: 760px) {
+  .edithead { grid-template-columns: minmax(0, 1fr); }
+  .edithead .eh-title { order: 1; }
+  .edithead .eh-acc { order: 2; }
+  .edithead .eh-sub { order: 3; }
+  .edithead .eh-site { order: 4; }
+}
+/* the clinical information box: one line high, grows with its text (AutoGrowTextarea); the height is set by the script */
+textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 
 /* The case list rows in the phone layout (CaseListRow with phoneLayout): the title, and under it "from sender", the date and the counts. */
 .rowlist .crow.pl { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 2px 8px; padding: 10px 12px; }
@@ -1271,4 +1281,7 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .bsel .bsel-list li.off { opacity: .55; cursor: default; }
 .bsel .bsel-list code { margin-left: 4px; font-size: 12px; color: var(--text-2); }
 .bsel .bsel-list .path { color: var(--text-3); font-size: 12px; }
-.bsel .bsel-clear { border: 0; background: none; padding: 9px 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; flex: none; }
+.bsel .bsel-box .inp { padding-right: 34px; }
+.bsel .bsel-clear { position: absolute; top: 0; right: 0; width: 34px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; color: var(--text-3); cursor: pointer; border-radius: 0 6px 6px 0; }
+.bsel .bsel-clear:hover { color: var(--text); }
+.bsel .bsel-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
