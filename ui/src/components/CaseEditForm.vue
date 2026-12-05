@@ -114,6 +114,14 @@ function drawn() {
   drawnId = id;
 }
 
+// The form could not be drawn at all (not even without the answers): no baseline exists, so nothing is ever written for it; with stored answers it is
+// also locked, so the note says why the form area stays dead and the fields stay shut.
+function failed() {
+  const id = chosen.value?.questionnaireId;
+  const row = id ? rows.value.find((r) => r.questionnaireId === id) : undefined;
+  if (id && row && hasAnswers(parseResponse(row.response))) locked[id] = true;
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 function edited() {
   clearTimeout(timer);
@@ -201,7 +209,7 @@ defineExpose({
     <fieldset class="editform-fields" :disabled="frozen">
       <LhcForm
         :key="`${chosen.questionnaireId}:${redraw}`" ref="lhc" :questionnaire="definition" :answers="shownAnswers" testid="edit-lhc"
-        @ready="drawn" @input="edited" @change="edited" @focusout="edited"
+        @ready="drawn" @failed="failed" @input="edited" @change="edited" @focusout="edited"
       />
     </fieldset>
   </section>
