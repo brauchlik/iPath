@@ -237,12 +237,12 @@ async function submit() {
         <p v-if="errors.terms" id="rg-terms-error" class="err terms-err">{{ t(errors.terms) }}</p>
       </template>
       <button
-        type="button" class="linkbtn disclose" :aria-expanded="messageOpen ? 'true' : 'false'" aria-controls="rg-message-field"
+        v-if="joining" type="button" class="linkbtn disclose" :aria-expanded="messageOpen ? 'true' : 'false'" aria-controls="rg-message-field"
         @click="openMessage"
       >
         {{ t('account.register.addMessage') }}
       </button>
-      <div v-show="messageOpen" id="rg-message-field" class="field">
+      <div v-if="joining" v-show="messageOpen" id="rg-message-field" class="field">
         <div class="lbl"><label :for="fieldIds.message">{{ t('account.register.message') }}</label></div>
         <textarea
           :id="fieldIds.message" ref="messageBox" v-model="form.message" class="inp" maxlength="2000" rows="3"

@@ -32,6 +32,11 @@ public static class CommunityErrors
         "storageProfile",
         "The storage profile is not one of the configured profiles.");
 
+    public static readonly Error ApplicationAlertAddress = Error.Validation(
+        "Community.ApplicationAlertAddress",
+        nameof(Community.ApplicationAlertAddress),
+        $"The contact address for new applications must be one plain e-mail address of at most {Community.ApplicationAlertAddressMaxLength} characters.");
+
     public static readonly Error InvalidSlug = Error.Validation(
         "Community.InvalidSlug",
         nameof(Community.Slug),

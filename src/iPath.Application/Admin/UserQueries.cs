@@ -24,7 +24,9 @@ public sealed record UserListItem(
     bool Imported,
     IReadOnlyList<string> Roles,
     string? Organisation = null,
-    int Groups = 0);
+    int Groups = 0,
+    bool PendingRegistration = false,
+    DateTimeOffset? CreatedOn = null);
 
 // Text: part of the user name, email, first or family name, in any case. Community: members of that community only.
 // A POST body, not a query string: the search names people, and query strings end up in the proxy's access log.
@@ -42,7 +44,8 @@ public static class SearchUsersHandler
         .By("userName", u => u.NormalizedUserName)
         .By("email", u => u.NormalizedEmail)
         .By("name", u => db.UserProfiles.Where(p => p.Id == u.Id).Select(p => p.Data.FamilyName).FirstOrDefault())
-        .By("status", u => u.Status);
+        .By("status", u => u.Status)
+        .By("created", u => u.CreatedOn);
 
     // The chips of the users list. Active: may sign in and is not locked.
     public static Result<IQueryable<User>, Error> ApplyFilter(IQueryable<User> accounts, IAppDbContext db, string? filter) => filter?.ToLowerInvariant() switch
@@ -53,6 +56,7 @@ public static class SearchUsersHandler
         "banned" => Result<IQueryable<User>, Error>.Success(accounts.Where(u => u.Status == AccountStatus.Banned)),
         "notconfirmed" => Result<IQueryable<User>, Error>.Success(accounts.Where(u => !u.EmailConfirmed)),
         "imported" => Result<IQueryable<User>, Error>.Success(accounts.Where(u => u.ImportedOn != null)),
+        "pending" => Result<IQueryable<User>, Error>.Success(PendingRegistrations.Where(accounts, db)),
         "admin" => Result<IQueryable<User>, Error>.Success(accounts.Where(u => db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)))),
         _ => ListErrors.UnknownFilter(filter),
     };
@@ -132,14 +136,16 @@ public static class SearchUsersHandler
         }
 
         var page = paged.Value.Items;
-        var roles = await RolesOfAsync(db, page.Select(p => p.User.Id).ToList(), ct);
+        var pageIds = page.Select(p => p.User.Id).ToList();
+        var roles = await RolesOfAsync(db, pageIds, ct);
+        var pending = await PendingRegistrations.AmongAsync(users, db, pageIds, ct);
         var items = page
-            .Select(p => ToItem(p.User, p.FirstName, p.FamilyName, roles, p.Organisation, p.Groups))
+            .Select(p => ToItem(p.User, p.FirstName, p.FamilyName, roles, p.Organisation, p.Groups, pending.Contains(p.User.Id)))
             .ToList();
         return new PagedResult<UserListItem>(items, query.Page, query.PageSize, paged.Value.TotalCount);
     }
 
-    internal static UserListItem ToItem(User user, string? firstName, string? familyName, ILookup<Guid, string> roles, string? organisation = null, int groups = 0) => new(
+    internal static UserListItem ToItem(User user, string? firstName, string? familyName, ILookup<Guid, string> roles, string? organisation = null, int groups = 0, bool pending = false) => new(
         user.Id,
         user.UserName!,
         user.Email!,
@@ -151,7 +157,9 @@ public static class SearchUsersHandler
         user.ImportedOn is not null,
         roles[user.Id].Order(StringComparer.Ordinal).ToList(),
         organisation,
-        groups);
+        groups,
+        pending,
+        user.CreatedOn);
 
     internal static async Task<ILookup<Guid, string>> RolesOfAsync(IAppDbContext db, List<Guid> userIds, CancellationToken ct) =>
         (await db.UserRoles
@@ -197,8 +205,9 @@ public static class GetUserHandler
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == user.Id, ct);
         var roles = await SearchUsersHandler.RolesOfAsync(db, [user.Id], ct);
         var memberships = await MembershipDto.OfAsync(db, user.Id, ct);
+        var pending = await PendingRegistrations.AmongAsync(users, db, [user.Id], ct);
         return new UserDetail(
-            SearchUsersHandler.ToItem(user, profile?.FirstName, profile?.FamilyName, roles, profile?.Organisation),
+            SearchUsersHandler.ToItem(user, profile?.FirstName, profile?.FamilyName, roles, profile?.Organisation, pending: pending.Contains(user.Id)),
             user.BanReason,
             user.LockoutEnd,
             user.AccessFailedCount,
@@ -209,7 +218,7 @@ public static class GetUserHandler
     }
 }
 
-public sealed record UserChipCounts(int All, int Active, int Locked, int Banned, int NotConfirmed, int Imported, int Admin);
+public sealed record UserChipCounts(int All, int Active, int Locked, int Banned, int NotConfirmed, int Imported, int Admin, int Pending = 0);
 
 public sealed record GetUserChipCounts(string? Text = null, Guid? CommunityId = null) : IQuery<Result<UserChipCounts, Error>>;
 
@@ -232,6 +241,6 @@ public static class GetUserChipCountsHandler
         async Task<int> Count(string filter) => await SearchUsersHandler.ApplyFilter(accounts, db, filter).Value.CountAsync(ct);
         return new UserChipCounts(
             await Count("all"), await Count("active"), await Count("locked"), await Count("banned"),
-            await Count("notconfirmed"), await Count("imported"), await Count("admin"));
+            await Count("notconfirmed"), await Count("imported"), await Count("admin"), await Count("pending"));
     }
 }

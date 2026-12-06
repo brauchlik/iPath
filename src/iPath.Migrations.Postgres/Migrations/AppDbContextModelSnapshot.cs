@@ -1479,6 +1479,8 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<bool>("AcceptsRegistrations");
 
+                            b1.Property<string>("ApplicationAlertAddress");
+
                             b1.Property<bool?>("CommentActive");
 
                             b1.Property<bool?>("CommentMorphologyOn");
@@ -1765,6 +1767,8 @@ namespace iPath.Migrations.Postgres.Migrations
                             b1.Property<bool>("OidcEnabled");
 
                             b1.Property<DateTimeOffset?>("OidcSecretSetOn");
+
+                            b1.Property<bool>("OpenSignUp");
 
                             b1.Property<bool>("PushEnabled");
 

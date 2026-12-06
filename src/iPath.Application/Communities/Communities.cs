@@ -28,10 +28,11 @@ public sealed record CommunityDto(
     IReadOnlyList<CommunityCommentTypeDto>? CommentTypes = null,
     ValueSetChoiceDto? ValueSets = null,
     TaskSettingsDto? Tasks = null,
-    bool? SlideScanUpload = null)
+    bool? SlideScanUpload = null,
+    string? ApplicationAlertAddress = null)
 {
     // Who created or changed a community is for those who may edit it; everyone else sees when, not who.
-    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null };
+    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null };
 
     public static CommunityDto From(Community community, IReadOnlyList<string>? storageProfiles = null) => new(
         community.Id,
@@ -51,7 +52,8 @@ public sealed record CommunityDto(
         CommunityCommentTypeDto.Of(community),
         ValueSetChoiceDto.Of(community),
         TaskSettingsDto.Of(community),
-        community.SlideScanUpload);
+        community.SlideScanUpload,
+        community.ApplicationAlertAddress);
 
     // For an entity whose changes are not saved yet: the audit values it will get on save come from the same operation
     // clock and current user, so the response equals what a later read returns.
@@ -73,7 +75,8 @@ public sealed record CommunityDto(
         CommunityCommentTypeDto.Of(community),
         ValueSetChoiceDto.Of(community),
         TaskSettingsDto.Of(community),
-        community.SlideScanUpload);
+        community.SlideScanUpload,
+        community.ApplicationAlertAddress);
 }
 
 // System admin only (21 §5): name, description, slug, portal text, accepts registrations.
@@ -147,7 +150,8 @@ public sealed record EditCommunity(
     IReadOnlyDictionary<string, string?>? MorphologyField = null,
     string? MorphologyValueSet = null,
     string? TopographyValueSet = null,
-    bool? SlideScanUpload = null);
+    bool? SlideScanUpload = null,
+    string? ApplicationAlertAddress = null);
 
 public static class EditCommunityHandler
 {
@@ -188,7 +192,9 @@ public static class EditCommunityHandler
             command.Description,
             command.Slug ?? community.Slug,
             command.PortalText,
-            command.AcceptsRegistrations));
+            command.AcceptsRegistrations,
+            // REG1: left out keeps the stored address; an empty text clears it.
+            command.ApplicationAlertAddress ?? community.ApplicationAlertAddress));
         if (values.IsFailure)
         {
             return values.Error;

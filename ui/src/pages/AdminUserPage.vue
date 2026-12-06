@@ -135,6 +135,7 @@ onMounted(load);
                     </span>
                     <span v-if="user.emailConfirmed" class="bd imp">{{ t('admin.user.confirmed') }}</span>
                     <span v-else class="bd lock">{{ t('admin.user.unconfirmed') }}</span>
+                    <span v-if="user.pendingRegistration" class="bd lock" data-testid="user-pending-registration">{{ t('admin.user.pendingRegistration') }}</span>
                     <span class="sub">{{ t('admin.user.lastSignIn') }}: {{ t('admin.user.notRecorded') }}</span>
                   </div>
                   <p v-if="detail.banReason" class="sub">{{ t('admin.user.banReason') }}: {{ detail.banReason }}</p>
@@ -163,10 +164,10 @@ onMounted(load);
           </section>
         </template>
         <template #tab-communities="{ active }">
-          <MembershipGrid v-if="active" view="userCommunities" :owner-id="userId" testid="user-communities" />
+          <MembershipGrid v-if="active" view="userCommunities" :owner-id="userId" testid="user-communities" @saved="load" />
         </template>
         <template #tab-groups="{ active }">
-          <MembershipGrid v-if="active" view="userGroups" :owner-id="userId" testid="user-groups" />
+          <MembershipGrid v-if="active" view="userGroups" :owner-id="userId" testid="user-groups" @saved="load" />
         </template>
         <template #tab-notifications><NotBuilt /></template>
       </AdminDetailTabs>

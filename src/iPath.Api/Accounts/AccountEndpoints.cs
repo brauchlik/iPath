@@ -40,12 +40,13 @@ public static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         // The first confirmation hands the registration's application on (mail and admin alert); it takes the turn of
-        // that community after the account's, as applying does, so the alert's hourly cap is exact. An unconfirmed
+        // that community after the account's, as applying does, so the alert's hourly cap is exact (and the system-wide turn of the
+        // "new registration" alert, last). An unconfirmed
         // account cannot apply, so its pending applications do not change between this lookup and the turn.
         group.MapPost("/confirm-email", async (ConfirmEmail command, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
             {
                 var communities = await bus.InvokeAsync<Result<IReadOnlyList<Guid>, Error>>(new GetPendingApplicationCommunities(command.UserId), ct);
-                string[] keys = [AccountKey(command.UserId), .. communities.Value.Select(CommunityEndpoints.CommunityKey)];
+                string[] keys = [AccountKey(command.UserId), .. communities.Value.Select(CommunityEndpoints.CommunityKey), RegistrationAlertKey];
                 return (await gate.RunAsync(keys, () => bus.InvokeAsync<Result<Unit, Error>>(command, ct), ct))
                     .ToHttpResult(_ => TypedResults.NoContent());
             })
@@ -338,6 +339,9 @@ public static class AccountEndpoints
     }
 
     internal static string AccountKey(Guid userId) => $"account:{userId}";
+
+    // REG1: the hourly cap of the "new registration" alert is system-wide, so the callers that may send it take this one turn (after the account's, before no other).
+    internal const string RegistrationAlertKey = "registration-alert";
 
     internal static async Task<User> FindAsync(UserManager<User> users, Guid userId) =>
         await users.FindByIdAsync(userId.ToString())

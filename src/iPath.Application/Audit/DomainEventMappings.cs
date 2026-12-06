@@ -39,7 +39,8 @@ public static class DomainEventMappings
     public const string HiddenOpinionsRevealedAction = "HiddenOpinionsRevealed";
 
     // Long texts of a community edit: the entry says that they changed, not what they say (the community has them).
-    private static readonly HashSet<string> TextFields = [nameof(Community.Description), nameof(Community.PortalText)];
+    // Text and addresses: the audit says that they changed, never what they are.
+    private static readonly HashSet<string> TextFields = [nameof(Community.Description), nameof(Community.PortalText), nameof(Community.ApplicationAlertAddress)];
 
     public static IEnumerable<AuditLogEntry> ToAuditEntries(IDomainEvent domainEvent, string userId) => domainEvent switch
     {

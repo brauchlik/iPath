@@ -34,6 +34,7 @@ function draftOf(settings: SystemSettings) {
     caseAssistEnabled: settings.caseAssistEnabled ?? false,
     caseAssistModel: settings.caseAssistModel ?? '',
     allowExternalAi: settings.allowExternalAi ?? false,
+    openSignUp: settings.openSignUp ?? false,
   };
 }
 
@@ -63,6 +64,7 @@ async function save() {
     caseAssistEnabled: f.caseAssistEnabled,
     caseAssistModel: f.caseAssistModel,
     allowExternalAi: f.allowExternalAi,
+    openSignUp: f.openSignUp,
   });
   saving.value = false;
   bad.value = !result.ok;
@@ -146,6 +148,10 @@ onMounted(async () => {
       <div class="srow" data-setting="adminSetsImportedPasswords">
         <div class="slab"><b>{{ t('admin.system.adminSetsImported') }}</b><small>{{ t('admin.system.adminSetsImportedHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.adminSetsImportedPasswords" :label="t('admin.system.adminSetsImported')" testid="system-admin-sets-imported" @update:model-value="guardedSwitch" /></div>
+      </div>
+      <div class="srow" data-setting="openSignUp">
+        <div class="slab"><b>{{ t('admin.system.openSignUp') }}</b><small>{{ t('admin.system.openSignUpHint') }}</small></div>
+        <div class="ctl"><SwitchControl v-model="form.openSignUp" :label="t('admin.system.openSignUp')" testid="system-open-sign-up" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">

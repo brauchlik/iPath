@@ -14,7 +14,8 @@ public sealed record ConfirmEmail(Guid UserId, string? Token);
 public static class ConfirmEmailHandler
 {
     // A banned account gets the same answer as an unknown one. The first confirmation hands a pending application (from
-    // the registration) on: the "received" mail to the applicant and the admin alert. Confirming again sends nothing.
+    // the registration) on: the "received" mail to the applicant and the admin alert; an account that thereby waits for an administrator (no
+    // community, no application) raises the "new registration" alert instead. Confirming again sends nothing.
     public static async Task<Result<Unit, Error>> Handle(
         ConfirmEmail command,
         UserManager<User> users,
@@ -53,6 +54,9 @@ public static class ConfirmEmailHandler
         if (firstConfirmation)
         {
             await ApplicationAlerts.HandOnPendingAsync(db, users, mail, settings, user, clock.UtcNow, ct);
+
+            // REG1: a sign-up without a community (or one an admin has not placed yet) is now waiting for an administrator.
+            await PendingRegistrationAlerts.HandOnAsync(db, users, mail, settings, user, clock.UtcNow, ct);
         }
 
         return Unit.Value;

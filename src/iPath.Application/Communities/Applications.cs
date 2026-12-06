@@ -312,13 +312,15 @@ internal static class ApplicationTerms
     // The request must name exactly the current versions: null where there are no terms. Anything else is stale.
     public static async Task<Result<CurrentTerms, Error>> CheckAsync(
         IAppDbContext db,
-        Guid communityId,
+        Guid? communityId,
         int? generalVersion,
         int? communityVersion,
         CancellationToken ct)
     {
         var general = await CurrentAsync(db, null, ct);
-        var community = await CurrentAsync(db, communityId, ct);
+
+        // REG1: no community (open sign-up): there are no community terms, so none may be named.
+        var community = communityId is { } id ? await CurrentAsync(db, id, ct) : null;
         return general?.Version == generalVersion && community?.Version == communityVersion
             ? new CurrentTerms(general, community)
             : TermsErrors.Outdated;
@@ -411,6 +413,17 @@ internal static class ApplicationAlerts
             return;
         }
 
+        var link = settings.ApplicationQueueLink(community.Slug);
+
+        // REG1: a community's contact address takes the notice instead of its admins. It was only checked for its format, so a refusal of the
+        // queue is no bug here and must not undo the registration or the application: that mail is then not sent.
+        if (community.ApplicationAlertAddress is { } contact)
+        {
+            _ = mail.Enqueue(contact, new NewApplicationAlertMail(link));
+            application.AdminsAlerted(now);
+            return;
+        }
+
         var adminIds = await db.CommunityMemberships
             .Where(m => m.CommunityId == community.Id && m.Role == CommunityRole.Admin)
             .Select(m => m.UserId)
@@ -426,7 +439,6 @@ internal static class ApplicationAlerts
             return;
         }
 
-        var link = settings.ApplicationQueueLink(community.Slug);
         foreach (var recipient in recipients.OrderBy(u => u.Id))
         {
             mail.EnqueueValidated(recipient.Email, new NewApplicationAlertMail(link));

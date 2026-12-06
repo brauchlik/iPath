@@ -26,7 +26,8 @@ public sealed record SystemSettingsDto(
     IReadOnlyList<AssistProviderInfo>? CaseAssistModels = null,
     string? CaseAssistDefaultModel = null,
     AssistUsageDto? CaseAssistToday = null,
-    IReadOnlyList<AssistProviderStatus>? CaseAssistProviders = null)
+    IReadOnlyList<AssistProviderStatus>? CaseAssistProviders = null,
+    bool OpenSignUp = false)
 {
     public static SystemSettingsDto Of(SystemSettings? settings)
     {
@@ -43,7 +44,8 @@ public sealed record SystemSettingsDto(
             settings.Version,
             settings.CaseAssistEnabled,
             settings.CaseAssistModel,
-            settings.AllowExternalAi);
+            settings.AllowExternalAi,
+            OpenSignUp: settings.OpenSignUp);
     }
 
     // AI1a: what the model drop-down and the "today" line of the settings page need (the usable providers, the cap usage).
@@ -128,12 +130,13 @@ public static class SaveSystemSettingsHandler
             return ConcurrencyErrors.Stale;
         }
 
-        // AI1a: a case assist field that is left out keeps its stored value (the full replacement is for the older fields).
+        // AI1a: a case assist field (and, REG1, the open sign-up switch) that is left out keeps its stored value (the full replacement is for the older fields).
         var values = command.Values with
         {
             CaseAssistEnabled = command.Values.CaseAssistEnabled ?? settings?.CaseAssistEnabled ?? false,
             CaseAssistModel = command.Values.CaseAssistModel ?? settings?.CaseAssistModel,
             AllowExternalAi = command.Values.AllowExternalAi ?? settings?.AllowExternalAi ?? false,
+            OpenSignUp = command.Values.OpenSignUp ?? settings?.OpenSignUp ?? false,
         };
         var data = SystemSettings.Validate(values);
         if (data.IsFailure)

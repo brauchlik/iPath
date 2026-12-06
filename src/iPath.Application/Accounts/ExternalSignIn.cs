@@ -29,9 +29,12 @@ public static class ExternalSignInHandler
     public static async Task<Result<ExternalSignInOutcome, Error>> Handle(
         ExternalSignIn command,
         UserManager<User> users,
+        IAppDbContext db,
         IMailQueue mail,
+        AccountSettings settings,
         IProvenAccount provenAccount,
-        IOperationClock clock)
+        IOperationClock clock,
+        CancellationToken ct)
     {
         var identity = command.Identity;
         if (identity.Provider == LoginProviders.Legacy)
@@ -77,10 +80,18 @@ public static class ExternalSignInHandler
             (await users.RemovePasswordAsync(user)).ThrowIfFailed("Removing the unconfirmed password");
         }
 
+        var firstConfirmation = !user.EmailConfirmed;
         user.ConfirmEmail(clock.UtcNow);
         user.LoginWasLinked(identity.Provider, clock.UtcNow);
         user.TakeOver(identity.Provider, clock.UtcNow);
         mail.EnqueueValidated(user.Email, new LoginLinkedMail(user.UserName!, identity.ProviderDisplayName ?? identity.Provider));
+
+        // REG1: the provider has just confirmed the address of an account that may belong to no community (a sign-up without one).
+        if (firstConfirmation)
+        {
+            await PendingRegistrationAlerts.HandOnAsync(db, users, mail, settings, user, clock.UtcNow, ct);
+        }
+
         return new ExternalSignInOutcome(user.Id);
     }
 
@@ -98,8 +109,11 @@ public static class CompleteExternalRegistrationHandler
         CompleteExternalRegistration command,
         UserManager<User> users,
         IAppDbContext db,
+        IMailQueue mail,
+        AccountSettings settings,
         IProvenAccount provenAccount,
-        IOperationClock clock)
+        IOperationClock clock,
+        CancellationToken ct)
     {
         var identity = command.Identity;
         if (!identity.EmailVerified || !EmailAddress.IsValid(identity.Email))
@@ -150,6 +164,9 @@ public static class CompleteExternalRegistrationHandler
             .ThrowIfFailed("Adding the external login");
         (await users.AddToRoleAsync(user, Roles.User)).ThrowIfFailed("Adding the User role");
         db.UserProfiles.Add(profile.Value);
+
+        // REG1: this account has no community and no application, and its address is proven: it waits for an administrator.
+        await PendingRegistrationAlerts.HandOnAsync(db, users, mail, settings, user, clock.UtcNow, ct);
         return id;
     }
 }
