@@ -8,7 +8,7 @@ const input = (over: Partial<Parameters<typeof toolbarFlags>[0]> = {}) => ({ you
 describe('toolbarFlags', () => {
   it('toolbarFlags_owner_offersSwitchInviteAndClose', () => {
     expect(toolbarFlags(input({ you: you({ isOwner: true, isPresenter: true }) }))).toEqual({
-      members: true, switcher: true, take: true, invite: true, close: true, comments: true,
+      members: true, switcher: true, take: true, invite: true, close: true, comments: true, audio: false,
     });
   });
 
@@ -40,6 +40,17 @@ describe('toolbarFlags', () => {
 
   it.each(['joining', 'closed', 'left'] as const)('toolbarFlags_phase%s_offersNothing', (phase) => {
     expect(Object.values(toolbarFlags(input({ phase, you: you({ isOwner: true }) }))).every((v) => v === false)).toBe(true);
+  });
+});
+
+describe('toolbarFlags audio', () => {
+  it('toolbarFlags_audioConfigured_offersTheAudioButtonToEveryMemberOfALiveRoom', () => {
+    expect(toolbarFlags(input({ audioAvailable: true })).audio).toBe(true);
+    expect(toolbarFlags(input({ audioAvailable: true, you: you({ isGuest: true }) })).audio).toBe(true);
+  });
+
+  it('toolbarFlags_noAudioConfigured_hasNoAudioButton', () => {
+    expect(toolbarFlags(input({ audioAvailable: false })).audio).toBe(false);
   });
 });
 

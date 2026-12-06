@@ -1,13 +1,19 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import {
   closeRoom, handOverPresenter, inviteToRoom, leaveRoom, roomCandidates, roomCaseView, roomStreamPath, switchRoomCase, syncRoom, takePresenter,
-  type RoomCandidate, type RoomCaseView, type RoomPointer, type RoomViewport,
+  type RoomCandidate, type RoomCaseView, type RoomPointer, type RoomSnapshot, type RoomViewport,
 } from '../api/rooms';
 import { applyEnd, applySnapshot, createSyncSender, initialRoomState, parseSnapshot } from './roomState';
 
 // One room on one page (CR1): the stream, the case the room shows, and the actions the role allows. The server decides every role; the
 // page only hides what would be refused.
-export function useRoom(roomId: string) {
+// AUDIO1: the room's audio gets what the stream carries for it: signalling messages ("signal" events, each its own, in order) and the snapshots it accepted.
+export interface RoomHooks {
+  onSignal?: (data: string) => void;
+  onSnapshot?: (snapshot: RoomSnapshot) => void;
+}
+
+export function useRoom(roomId: string, hooks: RoomHooks = {}) {
   const state = ref(initialRoomState());
   const caseView = ref<RoomCaseView | null>(null);
   const candidates = ref<RoomCandidate[]>([]);
@@ -42,6 +48,7 @@ export function useRoom(roomId: string) {
     if (!parsed) return;
     reconnecting.value = false;
     state.value = applySnapshot(state.value, parsed);
+    if (state.value.snapshot === parsed) hooks.onSnapshot?.(parsed);
     if (parsed.caseId !== shownCase) {
       shownCase = parsed.caseId;
       if (parsed.caseId) void refreshCase();
@@ -62,6 +69,7 @@ export function useRoom(roomId: string) {
   function open() {
     source = new EventSource(roomStreamPath(roomId));
     source.addEventListener('snapshot', (e) => onSnapshot((e as MessageEvent<string>).data));
+    source.addEventListener('signal', (e) => hooks.onSignal?.((e as MessageEvent<string>).data));
     for (const name of ['closed', 'left'] as const) {
       source.addEventListener(name, (e) => {
         const before = state.value;

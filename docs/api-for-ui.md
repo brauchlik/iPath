@@ -1114,7 +1114,7 @@ The room is a share: members (signed in, or guests by a link) read the presented
 | `GET /api/rooms/mine` | signed in | the caller's own live rooms |
 | `POST /api/rooms/{id}/invite` | owner | 201 `{link, timeoutMinutes}`; the token is in the link's fragment: `/rooms/join#room=<id>&token=<token>` (the UI removes it from the address before anything else, then posts it once) |
 | `POST /api/rooms/{id}/join {token}` | signed in or anonymous | 200; a guest gets the cookie `iPath.Room.<id>` (HttpOnly, Secure, SameSite=Strict, path of this room); the owner re-enters without a token; 404 `Room.NotFound` for everything else (unknown, closed, wrong token) |
-| `GET /api/rooms/{id}` | member | snapshot `{version, caseId, imageId, viewport, pointer, presentationEnded, ownerPresent, you, participants[]}` (no user ids) |
+| `GET /api/rooms/{id}` | member | snapshot `{version, caseId, imageId, viewport, pointer, presentationEnded, ownerPresent, you, participants[] (each with `inAudio`), audioAvailable, audioFull}` (no user ids) |
 | `GET /api/rooms/{id}/stream` | member | SSE: `snapshot` per change (coalesced), `: ping`, `closed {reason}` (room ended), `left {reason}` (this member's part ended; `replaced` = a newer stream). On 404 do not reconnect |
 | `POST /api/rooms/{id}/sync {imageId?, viewport?, pointer?}` | presenter | 204; 403 `Room.NotPresenter`; 400 `Room.InvalidSync`; 429 `Room.RateLimited` (10 a second per member) |
 | `POST /api/rooms/{id}/presenter {take:true}` or `{to}` | any participant present in the room, a guest included / presenter | 204. Take: a guest too (D1); a hand-over to a guest is allowed too (POINTER1, the maintainer 13 Nov: everyone in the room may point). A guest who holds the pointer syncs the view like any presenter and still has no switch, invite or close |
@@ -1122,6 +1122,10 @@ The room is a share: members (signed in, or guests by a link) read the presented
 | `GET /api/rooms/{id}/cases` | owner | the group's 50 latest Published cases the owner sees |
 | `POST /api/rooms/{id}/leave` | member | 204 |
 | `POST /api/rooms/{id}/close` | owner | 204; ends the room, invitations, secrets and streams at once; 403 `Room.NotOwner`, 404 uniform (fix round 1) |
+| `POST /api/rooms/{id}/audio/join` | member, a guest included | 200 `{peers: [memberId]}` (the members already in the audio: the newcomer offers to those and to nobody else); idempotent; 409 `Room.AudioUnavailable` (no ICE server configured), 409 `Room.NoStream` (the member has no open room stream: audio needs one), 409 `Room.AudioFull` (6 are in); 404 uniform |
+| `POST /api/rooms/{id}/audio/leave` | member | 204 (also when not in the audio); allowed while read-only |
+| `POST /api/rooms/{id}/audio/credentials` | member | 200 `{iceServers: [{urls[], username, credential}], expiresAt}`: STUN entries as configured (`username`, `credential` null), TURN entries with coturn REST credentials; `expiresAt` null when no TURN is configured (otherwise now plus `CredentialMinutes`); `Cache-Control: no-store`; 409 `Room.AudioUnavailable` |
+| `POST /api/rooms/{id}/audio/signal {to, kind, data}` | member in the audio, to another member in the audio of the same room | 204; `kind` is `offer`, `answer` or `candidate`, `data` text of at most 16 K characters (an SDP, or a candidate as JSON); 400 `Room.InvalidSignal`; 409 `Room.NotInAudio`; 404 `Room.AudioPeerGone` (the receiver is not in the audio); 429 (own rate limit `RateLimiting:RoomSignal`, 1200 a minute). Delivered as `event: signal` `{from, kind, data}` on the receiver's stream |
 | `GET /api/rooms/{id}/case-view` | member | `{caseId, title, images[], comments}`; `comments` is null for a blind case (no count) |
 | `GET /api/rooms/{id}/media/images/{imageId}` (+ `/thumbnails/{size}`), `/media/files/{fileId}/dzi`, `/dzi_files/{level}/{tile}` | member | files of the presented case only; `Cache-Control: private, no-cache` |
 
@@ -1133,6 +1137,12 @@ case switch; the UI sends `visible:false` together with an image change. No cont
 Settings (`Rooms:*`): `InactivityMinutes` (30), `Heartbeat` (20 s), `MemberGrace` (60 s), `MaxRooms` (50), `MaxRoomsPerUser` (2), `MaxMembers` (12), `MaxGuests` (8),
 `MaxInvites` (5), `MaxStreamsPerMember` (3), `MaxStreams` (300), `SyncPerSecond` (10), `SyncBurst` (20). Behind nginx the stream needs the same
 `proxy_buffering off` as the notification stream (section 7e).
+
+**Audio (AUDIO1, ADR 0005).** One shared audio conversation for the members of a live room, WebRTC between the browsers (audio only, a full mesh of at most 6; no recording, no mute, no video); the
+server keeps who is in, hands out ICE servers and passes the signalling messages, and never sees the audio. The stream has one more event, `event: signal` `{from, kind, data}`, written in order and
+never merged with snapshots; it goes to the member's newest open stream. A member's audio also ends when their last stream ends, and `audio/join` needs an open stream. Settings: `Rooms:Audio:IceServers` (a list; each entry `Urls`
+(a list, or one comma-separated value in an environment variable) and, for a coturn of your own, `Secret`; STUN-only entries need none), `CredentialMinutes` (60), `MaxMembers` (6). **No entry (the default) = no audio**
+(`audioAvailable` false, no button). A STUN-only list is enough to show the button; TURN adds a relay for networks that block direct connections. Public STUN shows the participants' IP addresses to its provider.
 
 ## 7h. Comment types and comment delete (built: K1a)
 

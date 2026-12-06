@@ -13,6 +13,9 @@ namespace iPath.Api.Rooms;
 // the client does not reconnect. Nothing here writes a token, a name or a comment.
 public static class RoomStream
 {
+    // What the browser gets as "event: signal": who sent it, what kind, and the opaque text (the stream never looks into it).
+    private sealed record SignalEvent(Guid From, string Kind, string Data);
+
     private const int RetryMilliseconds = 5000;
 
     public static async Task<IResult> RunAsync(Guid id, HttpContext http, RoomCallers callers, RoomStore store, TimeProvider time, CancellationToken ct)
@@ -40,25 +43,43 @@ public static class RoomStream
         {
             await WriteAsync(response, $"retry: {RetryMilliseconds.ToString(CultureInfo.InvariantCulture)}\n\n", ct);
             Task<bool>? signal = null;
+            Task<bool>? incoming = null;
             Task? beat = null;
             while (!ct.IsCancellationRequested)
             {
                 signal ??= subscription.Signals.WaitToReadAsync(ct).AsTask();
+                incoming ??= subscription.Incoming.WaitToReadAsync(ct).AsTask();
                 beat ??= Task.Delay(heartbeat, time, ct);
-                await Task.WhenAny(signal, beat);
+                await Task.WhenAny(signal, incoming, beat);
                 if (ct.IsCancellationRequested)
                 {
                     break;
                 }
 
-                if (signal.IsCompleted && !await signal)
+                if ((signal.IsCompleted && !await signal) || (incoming.IsCompleted && !await incoming))
                 {
                     await WriteAsync(response, Ended(subscription.Reason), ct);
                     break;
                 }
 
                 var text = new StringBuilder();
-                if (signal.IsCompleted)
+
+                // AUDIO1: signalling messages first, each as its own event, in the order they were queued (never merged, never part of a snapshot).
+                if (incoming.IsCompleted)
+                {
+                    incoming = null;
+                    while (subscription.Incoming.TryRead(out _))
+                    {
+                    }
+
+                    foreach (var message in subscription.TakeSignals())
+                    {
+                        text.Append("event: signal\ndata: ").Append(JsonSerializer.Serialize(new SignalEvent(message.From, message.Kind, message.Data), JsonSerializerOptions.Web)).Append("\n\n");
+                    }
+                }
+
+                var changed = signal.IsCompleted;
+                if (changed)
                 {
                     signal = null;
                     while (subscription.Signals.TryRead(out _))
@@ -72,19 +93,25 @@ public static class RoomStream
                     text.Append(": ping\n\n");
                 }
 
-                var snapshot = store.Snapshot(id, caller.Value);
-                if (snapshot is null)
+                if (changed || beat is null)
                 {
-                    await WriteAsync(response, Ended(subscription.Reason ?? "removed"), ct);
-                    break;
+                    var snapshot = store.Snapshot(id, caller.Value);
+                    if (snapshot is null)
+                    {
+                        await WriteAsync(response, Ended(subscription.Reason ?? "removed"), ct);
+                        break;
+                    }
+
+                    if (changed)
+                    {
+                        text.Append("event: snapshot\ndata: ").Append(JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web)).Append("\n\n");
+                    }
                 }
 
-                if (signal is null)
+                if (text.Length > 0)
                 {
-                    text.Append("event: snapshot\ndata: ").Append(JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web)).Append("\n\n");
+                    await WriteAsync(response, text.ToString(), ct);
                 }
-
-                await WriteAsync(response, text.ToString(), ct);
             }
         }
         catch (Exception e) when (e is OperationCanceledException or IOException && ct.IsCancellationRequested)

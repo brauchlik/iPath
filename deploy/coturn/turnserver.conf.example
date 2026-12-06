@@ -1,0 +1,71 @@
+# coturn settings for iPath's live room audio (AUDIO1, ADR 0005): PLACEHOLDER-FREE of secrets. Copy to turnserver.conf next to compose.coturn.yml
+# (turnserver.conf is not committed). What differs per host (the shared secret, the realm, the external address, the relay range, the listening address) is NOT
+# here: compose.coturn.yml adds it from coturn.env when the container starts, so no secret ever sits in a file you copy around.
+#
+# coturn may run on a DIFFERENT host than iPath. iPath only needs the TURN address and the shared secret in its configuration.
+
+# Short-lived credentials by the REST scheme: username "<unix expiry>:<member id>", password = base64(HMAC-SHA1(secret, username)). iPath makes them.
+# The secret itself (static-auth-secret) is added from TURN_SECRET.
+use-auth-secret
+
+# Plain UDP and TCP on this port; no TLS here (no certificates needed). A turns: address needs certificates: add cert/pkey and drop no-tls / no-dtls.
+listening-port=3478
+no-tls
+no-dtls
+
+# The relay's address range for the audio (UDP). Fixed and small, so a firewall can forward exactly this range: min-port and max-port are added from
+# TURN_MIN_PORT / TURN_MAX_PORT (defaults 49160 and 49200: about 20 calls' worth of relays, each relay uses two ports).
+
+# No remote command line, no multicast peers, a fingerprint in every message.
+no-cli
+# The audio needs UDP relays only. Without this a credential holder could ask for TCP relays (RFC 6062) and use the server as a TCP proxy to any public
+# address. (It does not touch ?transport=tcp in a turn: address: that is how a browser talks to the server.)
+no-tcp-relay
+fingerprint
+no-multicast-peers
+no-software-attribute
+
+# Limits (a relay for a handful of people): allocations per credential, and in all.
+user-quota=12
+total-quota=120
+stale-nonce=600
+
+# Logs to the container's output; no addresses of people are kept elsewhere.
+log-file=stdout
+simple-log
+
+# A relay must not become a way into the network it sits in: refuse every peer address that is not on the public internet
+# (this host's own network, loopback, link-local, carrier-grade NAT, documentation and reserved ranges).
+# AUDIO ONLY BETWEEN PEOPLE ON A PRIVATE NETWORK (a LAN-only test on one site)? Their peer addresses are private, so the relay would refuse them. The ONE switch:
+# add the line  allowed-peer-ip=192.168.0.0-192.168.255.255  (or the range of your LAN), which wins over the denied range. Remove it again afterwards.
+# coturn takes ranges (a-b) here, not CIDR masks (a mask is refused at start and then denies nothing).
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.0.2.0-192.0.2.255
+denied-peer-ip=192.88.99.0-192.88.99.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=198.51.100.0-198.51.100.255
+denied-peer-ip=203.0.113.0-203.0.113.255
+denied-peer-ip=224.0.0.0-255.255.255.255
+# (Do not add  denied-peer-ip=::  for the unspecified address: coturn then refuses every IPv4 peer too, checked with turnutils_uclient.)
+denied-peer-ip=::1
+denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+denied-peer-ip=64:ff9b:1::-64:ff9b:1:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=100::-100::ffff:ffff:ffff:ffff
+denied-peer-ip=2001::-2001:1ff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=2002::-2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fec0::-feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+# The relay's OWN public address is refused too, so a relay can never be pointed back at this host or, through the firewall, at what sits behind it
+# (a hairpin would arrive from a private address). It is not written here: compose.coturn.yml adds a denied-peer-ip line for the public part of
+# TURN_EXTERNAL_IP and for every address in TURN_DENY_IP (coturn.env) when the container starts. IPv6 is covered by the ranges above
+# (IPv4-mapped, NAT64, 6to4, Teredo, unique-local, link-local, site-local).

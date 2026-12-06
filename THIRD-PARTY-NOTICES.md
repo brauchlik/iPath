@@ -881,7 +881,7 @@ The icons of the web UI and the mobile app (toolbar, menus, lists, dialogs) are 
 
 - Copyright Google LLC. Licence: Apache License 2.0 (the text is printed in this file, see "jsQR" below).
 - Source: https://github.com/google/material-design-icons, taken from the npm package `@material-design-icons/svg` 0.14.15 (`outlined/<name>.svg`). The package is used once, by hand, to copy the paths; it is not a dependency of iPath.
-- What is used: the path data of 56 icons, unmodified, in `ui/src/components/Icon.vue`. Only the surrounding markup (the `<svg>` element, its size and colour) is ours.
+- What is used: the path data of 57 icons, unmodified, in `ui/src/components/Icon.vue`. Only the surrounding markup (the `<svg>` element, its size and colour) is ours.
 - The icons are not Google logos or product icons; no endorsement.
 
 ## Vue 3.5.44 (MIT): vue, @vue/runtime-dom, @vue/runtime-core, @vue/reactivity, @vue/shared

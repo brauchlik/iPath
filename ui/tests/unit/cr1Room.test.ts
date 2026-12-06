@@ -4,7 +4,7 @@ import { applyEnd, applySnapshot, createSyncSender, initialRoomState, roomSlideS
 
 const snap = (version: number, over: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
   roomId: 'r1', version, caseId: 'c1', imageId: null, viewport: null, pointer: null, presentationEnded: false, ownerPresent: true, timeoutMinutes: 30,
-  you: { memberId: 'm', isOwner: false, isPresenter: false, isGuest: false }, participants: [], ...over,
+  you: { memberId: 'm', isOwner: false, isPresenter: false, isGuest: false }, participants: [], audioAvailable: false, audioFull: false, ...over,
 });
 
 describe('the room state', () => {

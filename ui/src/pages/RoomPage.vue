@@ -9,7 +9,8 @@ import SlideViewer from '../components/SlideViewer.vue';
 import RoomIcon from '../rooms/RoomIcon.vue';
 import { roomSlideSource, roomThumbnailUrl, sameView } from '../rooms/roomState';
 import { browserNoteStore, panelStillValid, rememberShareNote, roomBand, shareNoteSeen, toolbarFlags, togglePanel, type RoomPanel } from '../rooms/roomToolbar';
-import { useRoom } from '../rooms/useRoom';
+import { useAudio } from '../rooms/useAudio';
+import { useRoom, type RoomHooks } from '../rooms/useRoom';
 import { useSession } from '../session/useSession';
 
 // The case room (CR1, laid out in CR2 like a slide show): no page frame, the image fills the screen, one toolbar line. Members, the case
@@ -20,8 +21,13 @@ const route = useRoute();
 const router = useRouter();
 const { me } = useSession();
 const roomId = String(route.params.roomId);
-const room = useRoom(roomId);
+// AUDIO1: the room's audio takes the stream's signalling messages and snapshots through these hooks (set once the audio exists, which needs the room's snapshot).
+const hooks: RoomHooks = {};
+const room = useRoom(roomId, hooks);
 const { state, snapshot, you, caseView, candidates, reconnecting } = room;
+const audio = useAudio(roomId, snapshot);
+hooks.onSignal = audio.onSignal;
+hooks.onSnapshot = audio.onSnapshot;
 
 const viewerRef = ref<InstanceType<typeof SlideViewer> | null>(null);
 const copied = ref(false);
@@ -39,7 +45,7 @@ const isPresenter = computed(() => you.value?.isPresenter === true);
 const pointerOn = computed(() => snapshot.value?.pointer?.visible === true);
 const others = computed(() => (snapshot.value?.participants ?? []).filter((p) => p.id !== you.value?.memberId));
 const comments = computed(() => caseView.value?.comments ?? null);
-const flags = computed(() => toolbarFlags({ you: you.value, phase: state.value.phase, candidates: candidates.value.length, comments: comments.value === null ? null : comments.value.length }));
+const flags = computed(() => toolbarFlags({ you: you.value, phase: state.value.phase, candidates: candidates.value.length, comments: comments.value === null ? null : comments.value.length, audioAvailable: snapshot.value?.audioAvailable === true }));
 const band = computed(() => roomBand(state.value.phase, snapshot.value?.ownerPresent ?? true, reconnecting.value));
 // The case view arrives after the snapshot that names the case: until it is the presented case's, the old one must not be matched.
 const loaded = computed(() => caseView.value !== null && caseView.value.caseId === snapshot.value?.caseId);
@@ -57,6 +63,25 @@ const panelLabel = computed(() => {
   }
 });
 
+const audioNotice = computed(() => {
+  const n = audio.notice.value;
+  if (!n) return null;
+  switch (n.key) {
+    case 'micDenied': return t('shell.room.audio.micDenied');
+    case 'noDevice': return t('shell.room.audio.noDevice');
+    case 'failed': return t('shell.room.audio.failed');
+    case 'full': return t('shell.room.audio.full');
+    case 'unavailable': return t('shell.room.audio.unavailable');
+    case 'lost': return t('shell.room.audio.lost');
+    default: {
+      const peer = n.peerId;
+      const who = snapshot.value?.participants.find((p) => p.id === peer);
+      return t('shell.room.audio.peerFailed', { name: who ? nameOf(who) : t('shell.room.anonymous') });
+    }
+  }
+});
+const audioLabel = computed(() => (audio.active.value ? t('shell.room.audio.leave') : audio.full.value ? t('shell.room.audio.full') : t('shell.room.audio.join')));
+
 const nameOf = (p: RoomParticipant) => p.name ?? (p.guestNo !== null ? t('shell.room.guestN', { n: p.guestNo }) : t('shell.room.anonymous'));
 
 onMounted(() => {
@@ -64,6 +89,16 @@ onMounted(() => {
   document.addEventListener('keydown', onEscape);
 });
 onBeforeUnmount(() => document.removeEventListener('keydown', onEscape));
+
+// The room ended for everybody or for this member (left, removed, the stream ended for good): the microphone is let go.
+watch(() => state.value.phase, (phase) => {
+  if (phase === 'closed' || phase === 'left') audio.stop();
+});
+
+function toggleAudio() {
+  if (audio.active.value) void audio.leave();
+  else void audio.join();
+}
 
 watch(flags, (now) => {
   if (!panelStillValid(panel.value, now)) panel.value = null;
@@ -157,6 +192,7 @@ async function leave(confirmed: boolean) {
     return;
   }
 
+  audio.stop();
   await room.leave();
   await router.replace(me.value ? '/' : '/login');
 }
@@ -219,6 +255,9 @@ function dismissInvite() {
         <button v-if="flags.members" type="button" class="rtb rtcounted" :class="{ on: panel === 'members' }" :title="t('shell.room.participants')" :aria-label="t('shell.room.membersCount', { n: snapshot?.participants.length ?? 0 })" :aria-expanded="panel === 'members'" data-testid="room-members" @click="show('members', $event)">
           <RoomIcon name="members" /><span class="rtcount" data-testid="room-count">{{ snapshot?.participants.length ?? 0 }}</span>
         </button>
+        <button v-if="flags.audio" type="button" class="rtb" :class="{ on: audio.active.value }" :title="audioLabel" :aria-label="audioLabel" :aria-pressed="audio.active.value" :disabled="audio.busy.value || audio.full.value" data-testid="room-audio" @click="toggleAudio">
+          <RoomIcon name="mic" />
+        </button>
         <button v-if="flags.take && isPresenter" type="button" class="rtb" :class="{ on: pointerOn }" :title="pointerOn ? t('shell.room.pointerHide') : t('shell.room.pointerShow')" :aria-label="pointerOn ? t('shell.room.pointerHide') : t('shell.room.pointerShow')" :aria-pressed="pointerOn" data-testid="room-pointer-toggle" @click="togglePointer">
           <RoomIcon name="pointer" />
         </button>
@@ -265,6 +304,11 @@ function dismissInvite() {
           <p v-if="band === 'reconnecting'" class="roomband bad" role="alert" data-testid="room-reconnecting">{{ t('shell.room.reconnecting') }}</p>
           <p v-else-if="band === 'ended'" class="roomband bad" role="alert" data-testid="room-ended">{{ t('shell.room.ended') }}</p>
           <p v-else-if="band === 'ownerless'" class="roomband" role="status" data-testid="room-ownerless">{{ t('shell.room.ownerless', { minutes: snapshot.timeoutMinutes }) }}</p>
+          <p v-if="audioNotice" class="roomband bad" role="alert" data-testid="room-audio-notice">
+            <span>{{ audioNotice }}</span>
+            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="audio.dismiss"><RoomIcon name="dismiss" /></button>
+          </p>
+          <p v-else-if="audio.active.value" class="roomband" role="status" data-testid="room-audio-hint">{{ t('shell.room.audio.hint') }}</p>
           <p v-if="noteOpen && state.phase === 'live'" class="roomband" role="status" data-testid="room-share-note">
             <span>{{ t('shell.room.shareNote') }}</span>
             <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" data-testid="room-note-dismiss" @click="dismissNote"><RoomIcon name="dismiss" /></button>
@@ -298,11 +342,13 @@ function dismissInvite() {
               <ul class="roomppl" data-testid="room-participants">
                 <li v-for="p in snapshot.participants" :key="p.id">
                   <span class="rpname">{{ nameOf(p) }}<span v-if="p.id === you?.memberId" class="rpyou"> {{ t('shell.room.you') }}</span></span>
+                  <span v-if="p.inAudio" class="rpaudio" role="img" :title="t('shell.room.audio.inAudio')" :aria-label="t('shell.room.audio.inAudio')" data-testid="room-in-audio"><RoomIcon name="mic" /></span>
                   <span v-if="p.isOwner" class="chip">{{ t('shell.room.owner') }}</span>
                   <span v-if="p.isPresenter" class="chip" data-testid="room-presenter">{{ t('shell.room.presenter') }}</span>
                   <button v-if="isPresenter && p.id !== you?.memberId" type="button" class="btn small" :data-testid="`room-hand-${p.id}`" :aria-label="t('shell.room.handOverTo', { name: nameOf(p) })" @click="hand(p.id)">{{ t('shell.room.handOver') }}</button>
                 </li>
               </ul>
+              <p v-if="flags.audio && audio.full.value" class="rpnote">{{ t('shell.room.audio.full') }}</p>
               <button v-if="flags.take && !isPresenter" type="button" class="btn" @click="take">{{ t('shell.room.take') }}</button>
               <p class="rpnote rt-narrow-only">{{ t('shell.room.shareNote') }}</p>
             </template>

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Channels;
 using iPath.Domain.Common;
 
@@ -12,6 +14,8 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
 {
     private readonly Dictionary<Guid, Room> _rooms = [];
     private readonly Lock _lock = new();
+    private long _signalsQueued;
+    private long _signalsDropped;
 
     public RoomOptions Options => options;
 
@@ -408,6 +412,11 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             member.Streams.Add(subscription);
             member.NoStreamSince = null;
             subscription.Signal();
+            if (member.Signals.Count > 0)
+            {
+                subscription.SignalIncoming();
+            }
+
             return subscription;
         }
     }
@@ -420,7 +429,199 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
                 && member.Streams.Remove(subscription) && member.Streams.Count == 0)
             {
                 member.NoStreamSince = time.GetUtcNow();
+
+                // Without a stream a member cannot be signalled: their audio ends (a reload or a lost connection joins again on request).
+                EndAudio(room, member);
             }
+        }
+    }
+
+    // ---- AUDIO1: who is in the room's audio, the signalling queues, the credentials ----
+
+    // Signalling messages handed to a member's queue and dropped from a full queue (counts only; the content is never kept or logged).
+    public long SignalsQueued => Interlocked.Read(ref _signalsQueued);
+
+    public long SignalsDropped => Interlocked.Read(ref _signalsDropped);
+
+    // Any member, a guest included. Joining again while in is allowed (a client that lost its connections asks again). The answer lists
+    // the members that were in before: the newcomer offers to those and to nobody else.
+    public Result<RoomAudioJoined, Error> AudioJoin(Guid roomId, RoomCaller caller)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out var room, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            if (!options.Audio.Available)
+            {
+                return RoomErrors.AudioUnavailable;
+            }
+
+            // "In the audio" must always mean "reachable": a member without an open stream cannot be sent a message (a page that is gone, or not yet open).
+            if (member.Streams.Count == 0)
+            {
+                return RoomErrors.NoStream;
+            }
+
+            if (!member.InAudio)
+            {
+                if (room.AudioCount >= options.Audio.MaxMembers)
+                {
+                    return RoomErrors.AudioFull;
+                }
+
+                member.InAudio = true;
+                room.Touch(time.GetUtcNow());
+                room.Changed();
+            }
+
+            return new RoomAudioJoined(room.Members.Where(m => m.InAudio && m.Id != member.Id).Select(m => m.Id).ToList());
+        }
+    }
+
+    public Result<Unit, Error> AudioLeave(Guid roomId, RoomCaller caller)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out var room, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            EndAudio(room, member);
+            return Unit.Value;
+        }
+    }
+
+    // The ICE servers for a member of a live room: the configured STUN addresses as they are, the TURN addresses with short-lived credentials (coturn's REST scheme, valid CredentialMinutes).
+    public Result<RoomAudioCredentials, Error> AudioCredentials(Guid roomId, RoomCaller caller)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out _, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            var audio = options.Audio;
+            if (!audio.Available)
+            {
+                return RoomErrors.AudioUnavailable;
+            }
+
+            // TURN credentials are valid for the configured minutes. Not capped by the room's remaining time: the room's timeout is inactivity, an active
+            // room outlives a shorter credential and its relayed calls would drop; when the room ends the streams end and the page stops its audio.
+            var now = time.GetUtcNow();
+            var ttl = TimeSpan.FromMinutes(audio.CredentialMinutes);
+            var expires = now + ttl;
+            var username = $"{expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}:{member.Id}";
+            var servers = new List<RoomIceServerDto>();
+            foreach (var entry in audio.IceServers)
+            {
+                var stun = entry.Urls.Where(u => !RoomIceServer.IsTurn(u)).ToList();
+                var turn = entry.Urls.Where(RoomIceServer.IsTurn).ToList();
+                if (stun.Count > 0)
+                {
+                    servers.Add(new RoomIceServerDto(stun, null, null));
+                }
+
+                if (turn.Count > 0 && entry.Secret is { } secret)
+                {
+#pragma warning disable CA5350 // coturn's REST authentication is defined as HMAC-SHA1 (use-auth-secret); it is a keyed MAC, not a hash for integrity or signatures of ours.
+                    var credential = Convert.ToBase64String(HMACSHA1.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(username)));
+#pragma warning restore CA5350
+                    servers.Add(new RoomIceServerDto(turn, username, credential));
+                }
+            }
+
+            return new RoomAudioCredentials(servers, audio.HasTurn ? expires : null);
+        }
+    }
+
+    // From an audio member to another audio member of the same room. The sender is the caller's member (never taken from the request).
+    // The message waits in the receiver's own queue and goes out as its own stream event, in order, never merged with a snapshot.
+    public Result<Unit, Error> SendSignal(Guid roomId, RoomCaller caller, Guid to, string? kind, string? data)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out var room, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            if (!member.InAudio)
+            {
+                return RoomErrors.NotInAudio;
+            }
+
+            if (!RoomSignalKinds.IsValid(kind))
+            {
+                return RoomErrors.InvalidSignal("kind", "The kind must be offer, answer or candidate.");
+            }
+
+            if (string.IsNullOrEmpty(data) || data.Length > options.Audio.MaxSignalChars)
+            {
+                return RoomErrors.InvalidSignal("data", "The message is empty or too large.");
+            }
+
+            if (to == member.Id)
+            {
+                return RoomErrors.InvalidSignal("to", "A message goes to another member.");
+            }
+
+            if (room.Members.FirstOrDefault(m => m.Id == to) is not { InAudio: true } target)
+            {
+                return RoomErrors.AudioPeerGone;
+            }
+
+            if (target.Signals.Count >= options.Audio.MaxQueuedSignals)
+            {
+                // Full: the sender's own oldest message goes (else the oldest of all), counted; a sender cannot push out the others' messages first.
+                var index = target.Signals.FindIndex(s => s.From == member.Id);
+                target.Signals.RemoveAt(index < 0 ? 0 : index);
+                Interlocked.Increment(ref _signalsDropped);
+            }
+
+            target.Signals.Add(new RoomSignal(member.Id, kind!, data));
+            Interlocked.Increment(ref _signalsQueued);
+            target.Streams.LastOrDefault()?.SignalIncoming();
+            return Unit.Value;
+        }
+    }
+
+    // The pending signalling messages of the subscription's member, once: only the member's newest open stream takes them (a second
+    // tab of the same member does not split a conversation between two pages).
+    internal IReadOnlyList<RoomSignal> TakeSignals(RoomSubscription subscription)
+    {
+        lock (_lock)
+        {
+            if (_rooms.TryGetValue(subscription.RoomId, out var room) && room.Members.FirstOrDefault(m => m.Id == subscription.MemberId) is { } member
+                && member.Signals.Count > 0 && member.Streams.LastOrDefault() == subscription)
+            {
+                var taken = member.Signals.ToList();
+                member.Signals.Clear();
+                return taken;
+            }
+
+            return [];
+        }
+    }
+
+    // The member leaves the audio (or goes): their flag, their queue and every message of theirs still waiting for others.
+    private static void EndAudio(Room room, Member member)
+    {
+        member.Signals.Clear();
+        foreach (var other in room.Members)
+        {
+            other.Signals.RemoveAll(s => s.From == member.Id);
+        }
+
+        if (member.InAudio)
+        {
+            member.InAudio = false;
+            room.Changed();
         }
     }
 
@@ -500,6 +701,7 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
     private void RemoveMember(Room room, Member member, string reason)
     {
         room.Members.Remove(member);
+        EndAudio(room, member);
         foreach (var stream in member.Streams.ToList())
         {
             stream.End(reason);
@@ -545,7 +747,7 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
     private RoomSnapshot SnapshotOf(Room room, Member me)
     {
         var participants = room.Members
-            .Select(m => new RoomParticipant(m.Id, m.Name, m.GuestNo, m.IsOwner(room), room.PresenterId == m.Id))
+            .Select(m => new RoomParticipant(m.Id, m.Name, m.GuestNo, m.IsOwner(room), room.PresenterId == m.Id, m.InAudio))
             .ToList();
         return new RoomSnapshot(
             room.Id,
@@ -558,7 +760,9 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             room.Members.Any(m => m.IsOwner(room)),
             (int)options.Timeout.TotalMinutes,
             new RoomYou(me.Id, me.IsOwner(room), room.PresenterId == me.Id, me.UserId is null),
-            participants);
+            participants,
+            options.Audio.Available,
+            room.AudioCount >= options.Audio.MaxMembers);
     }
 
     private static string NewSecret() => Base64Url(RandomNumberGenerator.GetBytes(32));
@@ -600,6 +804,8 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         public Guid? PresenterId { get; set; }
 
         public List<Member> Members { get; } = [];
+
+        public int AudioCount => Members.Count(m => m.InAudio);
 
         public List<byte[]> Invites { get; } = [];
 
@@ -682,6 +888,10 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
 
         public DateTimeOffset? NoStreamSince { get; set; }
 
+        public bool InAudio { get; set; }
+
+        public List<RoomSignal> Signals { get; } = [];
+
         public bool IsOwner(Room room) => UserId is not null && UserId == room.OwnerUserId;
 
         public bool TakeToken(long now, long frequency, RoomOptions options)
@@ -713,6 +923,7 @@ public sealed class RoomSubscription : IDisposable
 {
     private readonly RoomStore _store;
     private readonly Channel<bool> _channel = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+    private readonly Channel<bool> _incoming = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
 
     internal RoomSubscription(RoomStore store, Guid roomId, Guid memberId)
     {
@@ -729,17 +940,27 @@ public sealed class RoomSubscription : IDisposable
 
     public ChannelReader<bool> Signals => _channel.Reader;
 
+    // AUDIO1: "signalling messages are waiting" (a wake-up of its own, so a snapshot is not written for every ICE candidate).
+    public ChannelReader<bool> Incoming => _incoming.Reader;
+
+    // The messages themselves, taken once (empty unless this is the member's newest stream).
+    public IReadOnlyList<RoomSignal> TakeSignals() => _store.TakeSignals(this);
+
     public void Dispose()
     {
         _store.Unsubscribe(this);
         _channel.Writer.TryComplete();
+        _incoming.Writer.TryComplete();
     }
 
     internal void Signal() => _channel.Writer.TryWrite(true);
+
+    internal void SignalIncoming() => _incoming.Writer.TryWrite(true);
 
     internal void End(string reason)
     {
         Reason = reason;
         _channel.Writer.TryComplete();
+        _incoming.Writer.TryComplete();
     }
 }

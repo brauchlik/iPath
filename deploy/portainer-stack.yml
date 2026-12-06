@@ -66,6 +66,12 @@ services:
       Mail__Security: ${Mail__Security:-StartTls}
       Mail__Username: ${Mail__Username:-}
       Mail__Password: ${Mail__Password:-}
+      # Live audio in the case room (AUDIO1, ADR 0005): off while both entries are empty. Entry 0: a STUN address (for example stun:stun.example.org:3478; the STUN
+      # provider sees the participants' IP addresses, no audio passes through it). Entry 1: your own coturn (compose.coturn.yml, it may run on another host): its
+      # turn: address(es), comma separated, and the shared secret (at least 16 characters).
+      Rooms__Audio__IceServers__0__Urls: ${Rooms__Audio__IceServers__0__Urls:-}
+      Rooms__Audio__IceServers__1__Urls: ${Rooms__Audio__IceServers__1__Urls:-}
+      Rooms__Audio__IceServers__1__Secret: ${Rooms__Audio__IceServers__1__Secret:-}
       # Google sign-in is off while both are empty.
       Authentication__Google__ClientId: ${Authentication__Google__ClientId:-}
       Authentication__Google__ClientSecret: ${Authentication__Google__ClientSecret:-}

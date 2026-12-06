@@ -28,6 +28,7 @@ public static class RoomSettings
             MaxStreams = section.GetValue("MaxStreams", defaults.MaxStreams),
             SyncPerSecond = section.GetValue("SyncPerSecond", defaults.SyncPerSecond),
             SyncBurst = section.GetValue("SyncBurst", defaults.SyncBurst),
+            Audio = AudioFromConfiguration(section.GetSection("Audio"), defaults.Audio),
         };
         if (options.Timeout < TimeSpan.FromMinutes(1) || options.Heartbeat < TimeSpan.FromSeconds(1) || options.Heartbeat > TimeSpan.FromSeconds(60)
             || options.MemberGrace < options.Heartbeat || options.MaxRooms < 1 || options.MaxRoomsPerUser < 1 || options.MaxMembers < 2
@@ -38,6 +39,45 @@ public static class RoomSettings
 
         return options;
     }
+
+    // AUDIO1: Rooms:Audio:IceServers, a list; each entry has Urls (a list, or one comma-separated value for an environment variable) and, for an own
+    // coturn, the shared Secret; plus CredentialMinutes and MaxMembers. No entries = no audio. A malformed entry stops the host rather than giving no audio silently.
+    private static RoomAudioOptions AudioFromConfiguration(IConfigurationSection section, RoomAudioOptions defaults)
+    {
+        var servers = new List<RoomIceServer>();
+        foreach (var child in section.GetSection("IceServers").GetChildren())
+        {
+            var urls = (child["Urls"] ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            urls.AddRange(child.GetSection("Urls").GetChildren().Select(c => c.Value?.Trim()).Where(v => !string.IsNullOrEmpty(v))!);
+            var secret = child["Secret"];
+
+            // A compose file that passes the variables through gives an entry with empty values when nothing is set: that entry is no entry.
+            if (urls.Count == 0 && string.IsNullOrWhiteSpace(secret))
+            {
+                continue;
+            }
+
+            servers.Add(new RoomIceServer(urls, string.IsNullOrWhiteSpace(secret) ? null : secret));
+        }
+
+        var audio = new RoomAudioOptions
+        {
+            IceServers = servers,
+            CredentialMinutes = section.GetValue("CredentialMinutes", defaults.CredentialMinutes),
+            MaxMembers = section.GetValue("MaxMembers", defaults.MaxMembers),
+        };
+        if (audio.CredentialMinutes is < 1 or > 24 * 60 || audio.MaxMembers is < 2 or > 12 || servers.Any(e => !ValidEntry(e)))
+        {
+            throw new InvalidOperationException("The 'Rooms:Audio' settings are out of range (every IceServers entry needs Urls that are stun:, stuns:, turn: or turns: addresses; turn addresses need a Secret of at least 16 characters, stun-only entries none; CredentialMinutes 1 to 1440, MaxMembers 2 to 12).");
+        }
+
+        return audio;
+    }
+
+    private static bool ValidEntry(RoomIceServer entry) =>
+        entry.Urls.Count > 0
+        && entry.Urls.All(u => RoomIceServer.IsStun(u) || RoomIceServer.IsTurn(u))
+        && (entry.Urls.Any(RoomIceServer.IsTurn) ? entry.Secret is { Length: >= 16 } : entry.Secret is null);
 }
 
 // The rooms' heartbeat (CR1 rules E and T): timeouts and absent members through the store, then the database checks (accounts that can
