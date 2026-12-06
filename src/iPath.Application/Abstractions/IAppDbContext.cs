@@ -5,6 +5,7 @@ using iPath.Domain.ApiTokens;
 using iPath.Domain.UploadLinks;
 using iPath.Domain.Audit;
 using iPath.Domain.Cases;
+using iPath.Domain.Common;
 using iPath.Domain.Communities;
 using iPath.Domain.Content;
 using iPath.Domain.Devices;
@@ -129,6 +130,10 @@ public interface IAppDbContext
 
     // Read-only: audit entries are written on save, mapped from the domain events (DomainEventMappings).
     IQueryable<AuditLogEntry> AuditLog { get; }
+
+    // SIGNIN1: a sign-in or a failed sign-in of a known account has no entity that raises an event, so its one event is queued here and mapped to an audit
+    // entry on the save (DomainEventMappings), like an event the legacy import records.
+    void Record(IDomainEvent domainEvent);
 
     // ERRLOG1: read-only; the web host's error log writer is the only writer, and the daily cleanup the only deleter.
     IQueryable<ErrorLogEntry> ErrorLogEntries { get; }

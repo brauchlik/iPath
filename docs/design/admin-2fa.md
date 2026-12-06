@@ -57,7 +57,7 @@ tests of the sensitive functions (`EnforceAdminTwoFactor`, off by default in the
 | Revoke the `Admin` role | `DELETE /api/admin/users/{id}/roles/Admin` | always |
 | Create an API token | `POST /api/admin/api-tokens` | always (revoking one stays free) |
 | Outgoing mail settings (with the password and clear-password path) | `PUT /api/admin/mail/settings` | always (where mail goes decides who receives the reset links); reading stays free |
-| System settings | `PUT /api/admin/settings` | only a change that weakens a guard: `adminSetsImportedPasswords` going from off to on (PWSET1), a shorter `eventLogRetentionDays` (the event log is the only trail of an admin's own changes), or `allowExternalAi` going from off to on (AI1a: case text may then go to a provider outside the organisation) |
+| System settings | `PUT /api/admin/settings` | only a change that weakens a guard: `adminSetsImportedPasswords` going from off to on (PWSET1), a shorter `eventLogRetentionDays` (the event log is the only trail of an admin's own changes), `allowExternalAi` going from off to on (AI1a: case text may then go to a provider outside the organisation), or `recordSignInAddress` going from off to on (SIGNIN1: the network address of every sign-in is then stored, personal data) |
 | Switch off, set up again, new recovery codes | `/api/account/two-factor/...` | always a **fresh code** (and the password for the first two), not the session mark |
 
 The break-glass CLI (`admin reset-password`, `grant-role`, `create-admin`) is unchanged. `admin reset-2fa <user>` clears the authenticator app and the recovery codes (audited with the operator, the owner is mailed).

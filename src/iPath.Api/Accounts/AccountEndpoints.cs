@@ -98,7 +98,7 @@ public static class AccountEndpoints
 
                 var result = await gate.RunAsync(
                     AccountKey(accountId),
-                    () => bus.InvokeAsync<Result<LoginOutcome, Error>>(new LogIn(accountId, request.Password, check.SecurityStamp, check.Matched), ct),
+                    () => bus.InvokeAsync<Result<LoginOutcome, Error>>(new LogIn(accountId, request.Password, check.SecurityStamp, check.Matched, address), ct),
                     ct);
                 if (result.IsFailure)
                 {
@@ -126,6 +126,8 @@ public static class AccountEndpoints
                     return ResultHttpMapping.ToProblem(result.Value.Refusal!);
                 }
 
+                // SIGNIN1: the entry comes first, so a sign-in the log could not record does not happen.
+                await bus.InvokeAsync(new RecordSignedIn(userId, result.Value.Method ?? SignInMethods.Password, address), ct);
                 await signIn.SignInAsync(await FindAsync(users, userId), request.RememberMe);
                 return TypedResults.NoContent();
             })
@@ -141,6 +143,7 @@ public static class AccountEndpoints
         // signs in, like a login.
         group.MapPost("/password/legacy", async (
                 LegacyPasswordChangeRequest request,
+                HttpContext http,
                 IMessageBus bus,
                 AccountGate gate,
                 UserManager<User> users,
@@ -154,6 +157,7 @@ public static class AccountEndpoints
                     return ResultHttpMapping.ToProblem(result.Error);
                 }
 
+                await bus.InvokeAsync(new RecordSignedIn(result.Value, SignInMethods.PasswordChangeProof, SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
                 await signIn.SignInAsync(await FindAsync(users, result.Value), request.RememberMe);
                 return TypedResults.NoContent();
             })

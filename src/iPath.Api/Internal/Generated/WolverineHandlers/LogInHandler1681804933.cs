@@ -23,30 +23,31 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var appDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<iPath.Infrastructure.Persistence.AppDbContext>(serviceScope.ServiceProvider);
-            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var operationClock = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<iPath.Application.Abstractions.IOperationClock>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var provenAccount = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<iPath.Application.Abstractions.IProvenAccount>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var userManagerOfUser = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<iPath.Application.Accounts.User>>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var appDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<iPath.Application.Abstractions.IAppDbContext>(serviceScope.ServiceProvider);
             // The actual message body
             var logIn = (iPath.Application.Accounts.LogIn)context.Envelope.Message;
 
+            if (appDbContext is not iPath.Infrastructure.Persistence.AppDbContext concreteAppDbContext) throw new System.Exception($"DbContext abstraction - appDbContext must be implemented by iPath.Infrastructure.Persistence.AppDbContext.");
             System.Diagnostics.Activity.Current?.SetTag("message.handler", "iPath.Application.Accounts.LogInHandler");
             System.Diagnostics.Activity.Current?.SetTag("handler.type", "iPath.Application.Accounts.LogInHandler");
             
             // The actual message execution
-            var outgoing1 = await iPath.Application.Accounts.LogInHandler.Handle(logIn, userManagerOfUser, provenAccount, _legacyTakeoverWindow, operationClock).ConfigureAwait(false);
+            var outgoing1 = await iPath.Application.Accounts.LogInHandler.Handle(logIn, userManagerOfUser, provenAccount, _legacyTakeoverWindow, appDbContext, operationClock, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
             await context.EnqueueCascadingAsync(outgoing1).ConfigureAwait(false);
 
-            iPath.Infrastructure.Messaging.ResultTransactionGuard.DiscardChangesOnFailure(outgoing1, appDbContext);
+            iPath.Infrastructure.Messaging.ResultTransactionGuard.DiscardChangesOnFailure(outgoing1, concreteAppDbContext);
             
             // Added by EF Core Transaction Middleware
-            var result_of_SaveChangesAsync = await appDbContext.SaveChangesAsync(cancellation).ConfigureAwait(false);
+            var result_of_SaveChangesAsync = await concreteAppDbContext.SaveChangesAsync(cancellation).ConfigureAwait(false);
         }
     }
 

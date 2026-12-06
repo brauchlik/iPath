@@ -176,7 +176,7 @@ public sealed class AppDbContext(
 
     // For maintenance code that changes rows in bulk past the change tracker (the legacy import): its one event is
     // mapped to audit entries on the next save like any entity's.
-    internal void Record(IDomainEvent domainEvent) => _recordedEvents.Add(domainEvent);
+    public void Record(IDomainEvent domainEvent) => _recordedEvents.Add(domainEvent);
 
     // Off for the legacy import's own removals (a row deleted in legacy): those are not removals made in iPath.
     internal bool RecordsLegacyRemovals { get; set; } = true;

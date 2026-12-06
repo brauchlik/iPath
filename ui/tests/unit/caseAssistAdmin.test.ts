@@ -91,6 +91,34 @@ describe('the case assist block of the system settings', () => {
   });
 });
 
+// SIGNIN1: recording the network address of sign-ins is a sensitive function as well: on needs the code check, off is free.
+describe('the sign-in address switch of the system settings', () => {
+  it('RecordAddress_OnWithoutTheCodeCheck_GoesBack', async () => {
+    const root = mount(SystemSettingsTab, { settings: settings(), onSaved: () => undefined });
+    await flush();
+
+    root.querySelector<HTMLButtonElement>('[data-testid="system-record-sign-in-address"]')!.click();
+    await flush();
+
+    expect(root.querySelector('[data-testid="system-record-sign-in-address"]')!.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('RecordAddress_OnWithTheCodeCheck_Stays_OffIsFree', async () => {
+    gate.allow = true;
+    const root = mount(SystemSettingsTab, { settings: { ...settings(), recordSignInAddress: false }, onSaved: () => undefined });
+    await flush();
+
+    root.querySelector<HTMLButtonElement>('[data-testid="system-record-sign-in-address"]')!.click();
+    await flush();
+    expect(root.querySelector('[data-testid="system-record-sign-in-address"]')!.getAttribute('aria-checked')).toBe('true');
+
+    gate.allow = false;
+    root.querySelector<HTMLButtonElement>('[data-testid="system-record-sign-in-address"]')!.click();
+    await flush();
+    expect(root.querySelector('[data-testid="system-record-sign-in-address"]')!.getAttribute('aria-checked')).toBe('false');
+  });
+});
+
 describe('the AI line', () => {
   it('Running_ShowsTheSpinnerLine_NoProvenanceYet', async () => {
     const root = mount(WizardAiLine, { line: { kind: 'running' }, source: null });

@@ -36,6 +36,9 @@ public static class DomainEventMappings
     public const string LegacyStructureImportObjectType = "LegacyStructureImport";
     public const string NewsObjectType = "News";
     public const string PageObjectType = "Page";
+    public const string SignInObjectType = "SignIn";
+    public const string SignedInAction = "SignedIn";
+    public const string SignInFailedAction = "SignInFailed";
     public const string HiddenOpinionsRevealedAction = "HiddenOpinionsRevealed";
 
     // Long texts of a community edit: the entry says that they changed, not what they say (the community has them).
@@ -183,6 +186,10 @@ public static class DomainEventMappings
         AccountReactivated e => [Audit(userId, e.OccurredOn, "Reactivated", UserObjectType, e.UserId, new { })],
         PasswordChanged { Via: null } e => [Audit(userId, e.OccurredOn, "PasswordChanged", UserObjectType, e.UserId, new { Kind = e.Kind.ToString() })],
         PasswordChanged e => [Audit(userId, e.OccurredOn, "PasswordChanged", UserObjectType, e.UserId, new { Kind = e.Kind.ToString(), e.Via, e.Operator })],
+        // SIGNIN1: the account signing in is the entry's user and its object; the stored fields are exactly the keys below (the address only while the system
+        // setting is on), nothing typed by the caller. The caller's own entry, not the (anonymous) acting user.
+        SignedIn e => [Audit(e.UserId.ToString(), e.OccurredOn, SignedInAction, SignInObjectType, e.UserId, Present(("Method", e.Method), ("Address", e.Address)))],
+        SignInFailed e => [Audit(e.UserId.ToString(), e.OccurredOn, SignInFailedAction, SignInObjectType, e.UserId, Present(("Reason", e.Reason), ("Address", e.Address), ("Capped", e.Capped ? true : null)))],
         ExternalLoginLinked e => [Audit(userId, e.OccurredOn, "ExternalLoginLinked", UserObjectType, e.UserId, new { e.Provider })],
         LegacyAccountTakenOver e => [Audit(userId, e.OccurredOn, "TakenOver", UserObjectType, e.UserId, new { e.Method })],
         LegacyTakeoverExpired e => [Audit(userId, e.OccurredOn, "TakeoverExpired", UserObjectType, e.UserId, new { e.Disabled })],
@@ -257,6 +264,10 @@ public static class DomainEventMappings
         LegacyRunsAbandoned e => [Audit(userId, e.OccurredOn, "Abandon", LegacyStructureImportObjectType, e.Id, new { e.StartedBy, e.RunIds, Count = e.RunIds.Count })],
         _ => [],
     };
+
+    // The fields that have a value: an unrecorded address is absent, not null.
+    private static Dictionary<string, object> Present(params (string Key, object? Value)[] fields) =>
+        fields.Where(f => f.Value is not null).ToDictionary(f => f.Key, f => f.Value!);
 
     // Which parts of a comment an edit changed; never their content.
     private static string[] EditedFields(CommentEdited e) =>

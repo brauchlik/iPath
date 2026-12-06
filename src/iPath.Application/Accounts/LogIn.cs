@@ -36,7 +36,8 @@ public static class CheckLoginHandler
 }
 
 // Only the login endpoint sends it, with what CheckLogin found for this account.
-public sealed record LogIn(Guid UserId, string? Password, string? CheckedStamp, LoginCredential Matched);
+// Address (SIGNIN1): the network address the endpoint saw; the entry of a failed sign-in of this account is written here, in the transaction of the failed-count update.
+public sealed record LogIn(Guid UserId, string? Password, string? CheckedStamp, LoginCredential Matched, string? Address = null);
 
 public static class LoginIdentifier
 {
@@ -72,11 +73,13 @@ public enum PasswordChangeReason
 
 // A refused login is an outcome, not a failure Result: a wrong password counts towards the lockout, and that count must
 // be committed with the refusal. Likewise a legacy password that must be replaced: its proof is not a sign-in.
-public sealed record LoginOutcome(Guid? UserId, Error? Refusal, PasswordChangeRequired? ChangeRequired = null)
+// SIGNIN1: Method (SignInMethods) says how a granted login got in; FailureReason (SignInFailureReasons) says why a refusal of a known account happened, for the
+// event log only (null: no account behind it). The endpoint writes the entry.
+public sealed record LoginOutcome(Guid? UserId, Error? Refusal, PasswordChangeRequired? ChangeRequired = null, string? Method = null, string? FailureReason = null)
 {
-    public static LoginOutcome Granted(Guid userId) => new(userId, null);
+    public static LoginOutcome Granted(Guid userId, string method = SignInMethods.Password) => new(userId, null, null, method);
 
-    public static LoginOutcome Refused(Error refusal) => new(null, refusal);
+    public static LoginOutcome Refused(Error refusal, string? reason = null) => new(null, refusal, null, null, reason);
 
     public static LoginOutcome MustChangePassword(PasswordChangeRequired change) => new(
         null,
@@ -92,6 +95,27 @@ public static class LogInHandler
     // endpoint refuses without coming here). The account's status is revealed only after the right password. After the
     // takeover window a legacy password is no credential any more, even before the daily cleanup has removed it.
     public static async Task<Result<LoginOutcome, Error>> Handle(
+        LogIn command,
+        UserManager<User> users,
+        IProvenAccount provenAccount,
+        ILegacyTakeoverWindow takeoverWindow,
+        IAppDbContext db,
+        IOperationClock clock,
+        CancellationToken ct)
+    {
+        var result = await DecideAsync(command, users, provenAccount, takeoverWindow, clock);
+
+        // SIGNIN1: a refusal of a known account is one entry of the event log, committed with the failed count (same turn, same save), so the answer takes no
+        // further round trip and a write that fails fails like the count would.
+        if (result is { IsSuccess: true, Value.FailureReason: { } reason })
+        {
+            await SignInAudit.RecordFailureAsync(db, command.UserId, reason, command.Address, clock.UtcNow, ct);
+        }
+
+        return result;
+    }
+
+    private static async Task<Result<LoginOutcome, Error>> DecideAsync(
         LogIn command,
         UserManager<User> users,
         IProvenAccount provenAccount,
@@ -114,15 +138,20 @@ public static class LogInHandler
             matched = LoginCredential.None;
         }
 
-        if (password.Length == 0 || await users.IsLockedOutAsync(user))
+        if (await users.IsLockedOutAsync(user))
         {
-            return LoginOutcome.Refused(AccountErrors.InvalidCredentials);
+            return LoginOutcome.Refused(AccountErrors.InvalidCredentials, user.IsLockedByAdmin ? SignInFailureReasons.LockedByAdmin : SignInFailureReasons.LockedOut);
+        }
+
+        if (password.Length == 0)
+        {
+            return LoginOutcome.Refused(AccountErrors.InvalidCredentials, SignInFailureReasons.WrongPassword);
         }
 
         if (matched == LoginCredential.None)
         {
             (await users.AccessFailedAsync(user)).ThrowIfFailed("Counting the failed login");
-            return LoginOutcome.Refused(AccountErrors.InvalidCredentials);
+            return LoginOutcome.Refused(AccountErrors.InvalidCredentials, SignInFailureReasons.WrongPassword);
         }
 
         await ResetFailedCountAsync(users, user);
@@ -133,7 +162,7 @@ public static class LogInHandler
 
         if (user.SignInRefusal() is { } refusal)
         {
-            return LoginOutcome.Refused(refusal);
+            return LoginOutcome.Refused(refusal, SignInFailureReasons.Of(refusal));
         }
 
         return user.MustChangePassword
@@ -175,7 +204,7 @@ public static class LogInHandler
     {
         if (user.SignInRefusal() is { } refusal)
         {
-            return LoginOutcome.Refused(refusal);
+            return LoginOutcome.Refused(refusal, SignInFailureReasons.Of(refusal));
         }
 
         var broken = await PasswordRules.BrokenAsync(users, user, password);
@@ -187,7 +216,7 @@ public static class LogInHandler
         provenAccount.Prove(user.Id);
         (await users.AddPasswordAsync(user, password)).ThrowIfFailed("Taking over the legacy password");
         user.TakeOver(TakeoverMethods.LegacyPassword, clock.UtcNow);
-        return LoginOutcome.Granted(user.Id);
+        return LoginOutcome.Granted(user.Id, SignInMethods.LegacyPassword);
     }
 
     private static async Task ResetFailedCountAsync(UserManager<User> users, User user)

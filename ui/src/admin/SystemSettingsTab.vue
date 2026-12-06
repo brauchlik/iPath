@@ -36,6 +36,7 @@ function draftOf(settings: SystemSettings) {
     caseAssistModel: settings.caseAssistModel ?? '',
     allowExternalAi: settings.allowExternalAi ?? false,
     openSignUp: settings.openSignUp ?? false,
+    recordSignInAddress: settings.recordSignInAddress ?? false,
   };
 }
 
@@ -68,6 +69,7 @@ async function save() {
     caseAssistModel: f.caseAssistModel,
     allowExternalAi: f.allowExternalAi,
     openSignUp: f.openSignUp,
+    recordSignInAddress: f.recordSignInAddress,
   });
   saving.value = false;
   bad.value = !result.ok;
@@ -90,6 +92,11 @@ async function guardedSwitch(on: boolean) {
 // AI1b: one switch lets imported or real case content reach every external AI provider: a sensitive function like the two above (on needs the check, off is free).
 async function guardedExternal(on: boolean) {
   if (on && !(await ensureTwoFactor())) form.value.allowExternalAi = props.settings.allowExternalAi ?? false;
+}
+
+// SIGNIN1: starting to record the network address of every sign-in (personal data) is a sensitive function too: on needs the check, off is free.
+async function guardedAddress(on: boolean) {
+  if (on && !(await ensureTwoFactor())) form.value.recordSignInAddress = props.settings.recordSignInAddress ?? false;
 }
 
 const providers = computed(() => props.settings.caseAssistProviders ?? []);
@@ -159,6 +166,10 @@ onMounted(async () => {
       <div class="srow" data-setting="openSignUp">
         <div class="slab"><b>{{ t('admin.system.openSignUp') }}</b><small>{{ t('admin.system.openSignUpHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.openSignUp" :label="t('admin.system.openSignUp')" testid="system-open-sign-up" /></div>
+      </div>
+      <div class="srow" data-setting="recordSignInAddress">
+        <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
+        <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" @update:model-value="guardedAddress" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">

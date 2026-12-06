@@ -22,7 +22,12 @@ public sealed record ExternalSignIn(ExternalIdentity Identity);
 
 // UserId: sign this account in. Null: no account has this login or address yet; the person chooses a user name first
 // (CompleteExternalRegistration), and nothing is created before that.
-public sealed record ExternalSignInOutcome(Guid? UserId);
+// SIGNIN1: Refusal is an account that exists and may not sign in (banned, disabled, not confirmed, locked by an admin); RefusedUserId is that account, for the
+// event log only. It is an outcome, not a failed Result, so the endpoint can write the entry (a failed Result discards what its use case changed).
+public sealed record ExternalSignInOutcome(Guid? UserId, Error? Refusal = null, Guid? RefusedUserId = null)
+{
+    public static ExternalSignInOutcome Refused(User user, Error refusal) => new(null, refusal, user.Id);
+}
 
 public static class ExternalSignInHandler
 {
@@ -45,7 +50,7 @@ public static class ExternalSignInHandler
         var linked = await users.FindByLoginAsync(identity.Provider, identity.ProviderKey);
         if (linked is not null)
         {
-            return (linked.SignInRefusal() ?? AdminLock(linked)) is { } refusal ? refusal : new ExternalSignInOutcome(linked.Id);
+            return (linked.SignInRefusal() ?? AdminLock(linked)) is { } refusal ? ExternalSignInOutcome.Refused(linked, refusal) : new ExternalSignInOutcome(linked.Id);
         }
 
         if (!identity.EmailVerified || !EmailAddress.IsValid(identity.Email))
@@ -61,12 +66,12 @@ public static class ExternalSignInHandler
 
         if (user.Status != AccountStatus.Active)
         {
-            return user.SignInRefusal()!;
+            return ExternalSignInOutcome.Refused(user, user.SignInRefusal()!);
         }
 
         if (AdminLock(user) is { } locked)
         {
-            return locked;
+            return ExternalSignInOutcome.Refused(user, locked);
         }
 
         provenAccount.Prove(user.Id);

@@ -28,7 +28,8 @@ public sealed record SystemSettingsDto(
     AssistUsageDto? CaseAssistToday = null,
     IReadOnlyList<AssistProviderStatus>? CaseAssistProviders = null,
     bool OpenSignUp = false,
-    int ErrorLogRetentionDays = SystemSettings.DefaultErrorLogRetentionDays)
+    int ErrorLogRetentionDays = SystemSettings.DefaultErrorLogRetentionDays,
+    bool RecordSignInAddress = false)
 {
     public static SystemSettingsDto Of(SystemSettings? settings)
     {
@@ -47,7 +48,8 @@ public sealed record SystemSettingsDto(
             settings.CaseAssistModel,
             settings.AllowExternalAi,
             OpenSignUp: settings.OpenSignUp,
-            ErrorLogRetentionDays: settings.ErrorLogRetentionDays);
+            ErrorLogRetentionDays: settings.ErrorLogRetentionDays,
+            RecordSignInAddress: settings.RecordSignInAddress);
     }
 
     // AI1a: what the model drop-down and the "today" line of the settings page need (the usable providers, the cap usage).
@@ -140,6 +142,7 @@ public static class SaveSystemSettingsHandler
             AllowExternalAi = command.Values.AllowExternalAi ?? settings?.AllowExternalAi ?? false,
             OpenSignUp = command.Values.OpenSignUp ?? settings?.OpenSignUp ?? false,
             ErrorLogRetentionDays = command.Values.ErrorLogRetentionDays ?? settings?.Settings.ErrorLogRetentionDays,
+            RecordSignInAddress = command.Values.RecordSignInAddress ?? settings?.RecordSignInAddress ?? false,
         };
         var data = SystemSettings.Validate(values);
         if (data.IsFailure)
@@ -154,9 +157,11 @@ public static class SaveSystemSettingsHandler
         }
 
         // ADMIN2FA1: only the changes that weaken a guard need a verified session: letting administrators set the password of imported accounts, a
-        // shorter event log (the only trail of an admin's own changes), and (AI1a) letting case text go to a provider outside the organisation.
+        // shorter event log (the only trail of an admin's own changes), (AI1a) letting case text go to a provider outside the organisation, and (SIGNIN1)
+        // starting to record the network address of every sign-in (personal data). Switching those off needs nothing.
         var weakens = (data.Value.AdminSetsImportedPasswords && settings?.AdminSetsImportedPasswords != true)
             || (data.Value.AllowExternalAi && settings?.AllowExternalAi != true)
+            || (data.Value.RecordSignInAddress && settings?.RecordSignInAddress != true)
             || (data.Value.EventLogRetentionDays ?? SystemSettings.DefaultEventLogRetentionDays) < (settings?.EventLogRetentionDays ?? SystemSettings.DefaultEventLogRetentionDays);
         if (weakens && await stepUp.RequireAsync(actor.Value, ct) is { IsFailure: true } refused)
         {

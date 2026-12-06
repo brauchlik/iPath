@@ -191,6 +191,24 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
         (await SaveSettingsAsync(another, s => s["caseAssistEnabled"] = false)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    // SIGNIN1: recording the network address of every sign-in (personal data) is sensitive like the external AI switch: on needs the code, off is free.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task RecordSignInAddress_On_NeedsTheCode_OffIsFree()
+    {
+        var (admin, account) = await AdminAsync();
+        var secret = await EnrolAsync(admin);
+        NextStep();
+        using var unverified = await SignedInAsync(account);
+
+        await AccountTests.AssertProblemAsync(await SaveSettingsAsync(unverified, s => s["recordSignInAddress"] = true), HttpStatusCode.Forbidden, StepUp);
+        (await VerifyAsync(unverified, Code(secret))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SaveSettingsAsync(unverified, s => s["recordSignInAddress"] = true)).StatusCode.Should().Be(HttpStatusCode.OK);
+        NextStep();
+        using var another = await SignedInAsync(account);
+
+        (await SaveSettingsAsync(another, s => s["recordSignInAddress"] = false)).StatusCode.Should().Be(HttpStatusCode.OK, "switching it off weakens nothing");
+    }
+
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task MarkEnds_SignOut_PasswordChange_MaximumAge_TwoFactorOff_ReEnrolment_RoleLoss_AndASecondSessionIsNotVerified()
     {

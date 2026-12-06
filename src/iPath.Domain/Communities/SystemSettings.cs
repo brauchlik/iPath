@@ -17,7 +17,8 @@ public sealed record SystemSettingsValues(
     string? CaseAssistModel = null,
     bool? AllowExternalAi = null,
     bool? OpenSignUp = null,
-    int? ErrorLogRetentionDays = null);
+    int? ErrorLogRetentionDays = null,
+    bool? RecordSignInAddress = null);
 
 // The system settings: one row with a fixed id, created the first time a setting is saved. DefaultCommunityId (A6) is a column; the
 // rest of the settings live in one json column, like the community's and the group's, so a later setting needs no migration.
@@ -80,6 +81,9 @@ public sealed partial class SystemSettings : AuditableEntity
     // REG1: with no community link and no usable default community, a sign-up still makes an account (without an application) while this is on.
     // Off by default: then registration needs a community, as before.
     public bool OpenSignUp => Settings.OpenSignUp;
+
+    // SIGNIN1: the sign-in entries of the event log carry the network address while this is on. Off by default; the address is personal data.
+    public bool RecordSignInAddress => Settings.RecordSignInAddress;
 
     public string Version => VersionToken.Of(ModifiedOn);
 
@@ -168,6 +172,7 @@ public sealed partial class SystemSettings : AuditableEntity
             AllowExternalAi = values.AllowExternalAi ?? false,
             OpenSignUp = values.OpenSignUp ?? false,
             ErrorLogRetentionDays = values.ErrorLogRetentionDays,
+            RecordSignInAddress = values.RecordSignInAddress ?? false,
         };
     }
 
@@ -186,6 +191,7 @@ public sealed partial class SystemSettings : AuditableEntity
         Track(changed, nameof(CaseAssistModel), Settings.CaseAssistModel, data.CaseAssistModel);
         Track(changed, nameof(AllowExternalAi), Settings.AllowExternalAi, data.AllowExternalAi);
         Track(changed, nameof(OpenSignUp), Settings.OpenSignUp, data.OpenSignUp);
+        Track(changed, nameof(RecordSignInAddress), Settings.RecordSignInAddress, data.RecordSignInAddress);
         if (!(Settings.ActiveLanguages ?? []).SequenceEqual(data.ActiveLanguages ?? []))
         {
             changed.Add(nameof(ActiveLanguages));
@@ -213,6 +219,7 @@ public sealed partial class SystemSettings : AuditableEntity
             AllowExternalAi = data.AllowExternalAi,
             OpenSignUp = data.OpenSignUp,
             ErrorLogRetentionDays = data.ErrorLogRetentionDays,
+            RecordSignInAddress = data.RecordSignInAddress,
         };
     }
 
@@ -268,6 +275,9 @@ public sealed record SystemSettingsData
 
     // ERRLOG1. Absent (a row stored before) = the default.
     public int? ErrorLogRetentionDays { get; init; }
+
+    // SIGNIN1. Absent (a row stored before) = off.
+    public bool RecordSignInAddress { get; init; }
 
     // E1 outgoing mail (SystemSettings.Mail.cs). Flat, like the rest. All null: use the Mail:* configuration.
     public string? MailHost { get; init; }

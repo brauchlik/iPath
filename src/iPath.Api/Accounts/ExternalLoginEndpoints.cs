@@ -72,6 +72,7 @@ public static class ExternalLoginEndpoints
                 HttpContext http,
                 IMessageBus bus,
                 AccountGate gate,
+                ILoggerFactory loggers,
                 UserManager<User> users,
                 SignInManager<User> signIn,
                 CancellationToken ct) =>
@@ -93,12 +94,22 @@ public static class ExternalLoginEndpoints
                     return TypedResults.Redirect(ErrorPage(result.Error));
                 }
 
+                var address = SignInAddress.Key(http.Connection.RemoteIpAddress);
+                if (result.Value is { Refusal: { } refusal, RefusedUserId: { } refusedId })
+                {
+                    // SIGNIN1: a known account that may not sign in: one entry (reason code only), the same redirect as before.
+                    await SignInEntries.TryRecordFailureAsync(bus, gate, loggers, refusedId, SignInFailureReasons.Of(refusal) ?? SignInFailureReasons.Refused, address, ct);
+                    await http.SignOutAsync(IdentityConstants.ExternalScheme);
+                    return TypedResults.Redirect(ErrorPage(refusal));
+                }
+
                 if (result.Value is not { UserId: { } userId })
                 {
                     return TypedResults.Redirect($"/account/register/{segment}?returnUrl={Uri.EscapeDataString(LocalPath(returnUrl))}");
                 }
 
                 await http.SignOutAsync(IdentityConstants.ExternalScheme);
+                await bus.InvokeAsync(new RecordSignedIn(userId, SignInMethods.ForProvider(scheme), address), ct);
                 await signIn.SignInAsync(await AccountEndpoints.FindAsync(users, userId), RememberMe(info), info.LoginProvider);
                 return TypedResults.Redirect(LocalPath(returnUrl));
             })
@@ -127,6 +138,7 @@ public static class ExternalLoginEndpoints
                 }
 
                 await http.SignOutAsync(IdentityConstants.ExternalScheme);
+                await bus.InvokeAsync(new RecordSignedIn(result.Value, SignInMethods.ForProvider(scheme), SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
                 await signIn.SignInAsync(await AccountEndpoints.FindAsync(users, result.Value), RememberMe(info), info.LoginProvider);
                 return TypedResults.NoContent();
             })
