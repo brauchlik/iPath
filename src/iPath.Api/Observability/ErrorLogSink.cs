@@ -53,13 +53,18 @@ public sealed class ErrorLogSink(ErrorLogQueue queue, IHttpContextAccessor acces
             return null;
         }
 
+        var http = accessor.HttpContext;
+        if (IsNotAServerFault(logEvent.Exception, http))
+        {
+            return null;
+        }
+
         if (logEvent.Exception is { } thrown && !_stored.TryAdd(thrown, string.Empty))
         {
             return null;
         }
 
-        var http = accessor.HttpContext;
-        var message = fromRequestLog ? PipelineFailureMessage : logEvent.RenderMessage();
+        var message = fromRequestLog ? PipelineFailureMessage : MessageOf(logEvent);
         var exception = logEvent.Exception;
         var text = ErrorLogText.Message(message);
         if (text.Length == 0)
@@ -78,6 +83,31 @@ public sealed class ErrorLogSink(ErrorLogQueue queue, IHttpContextAccessor acces
             TraceIdOf(logEvent),
             http is null ? null : UserIdOf(http),
             AppVersion());
+    }
+
+    // Not stored: a client that went away (cancelled request, aborted upload, early end of the body), and, inside a request, the conflicts the API
+    // answers as 409. One predicate for both, so none of it counts against the per-minute budget.
+    private static bool IsNotAServerFault(Exception? exception, HttpContext? http)
+    {
+        if (http?.RequestAborted.IsCancellationRequested == true)
+        {
+            return true;
+        }
+
+        return exception is not null && (ErrorLogFilter.IsClientDriven(exception) || (http is not null && ErrorLogFilter.IsExpectedConflict(exception)));
+    }
+
+    // The text of an event of this application is rendered (its own calls pass ids, codes and type names; the Wolverine failure line has its payload
+    // reduced to a type name by MessagePayloadRedactor, which runs before this sink). The text of any other source (the framework, a library) is its
+    // UNRENDERED template: the template holds no property values by construction, and a library prints what the other end told it.
+    private static string MessageOf(LogEvent logEvent)
+    {
+        var own = logEvent.Properties.TryGetValue("SourceContext", out var source)
+            && source is ScalarValue { Value: string context }
+            && context.StartsWith("iPath.", StringComparison.Ordinal);
+        return own || logEvent.MessageTemplate.Text == MessagePayload.WolverineInvocationFailedTemplate
+            ? logEvent.RenderMessage()
+            : logEvent.MessageTemplate.Text;
     }
 
     // GET, POST and the like; anything else is cut to letters.

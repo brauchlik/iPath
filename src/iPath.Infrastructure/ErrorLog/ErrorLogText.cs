@@ -93,11 +93,30 @@ public static partial class ErrorLogText
             DbException db => $"{type}: error code {db.ErrorCode}{Named(" SQLSTATE", db.SqlState)}",
             // Its message repeats the messages of its inner exceptions (a database error's included); they are listed one by one instead.
             AggregateException => type,
-            _ => string.IsNullOrEmpty(exception.Message) ? type : $"{type}: {exception.Message}",
+            _ when MessageIsKnownSafe(exception) && !string.IsNullOrEmpty(exception.Message) => $"{type}: {exception.Message}",
+            _ => type,
         };
     }
 
-    // E-mail addresses, long digit runs and the "key value" phrases of database messages, replaced. GUIDs stay (they are ids).
+    // The message of an exception is stored only where it is known to hold no value a person typed: the types of this application (their messages
+    // are written by us, with ids, codes and names of settings), and a short list of framework types with fixed texts. Every other type (parse,
+    // argument, key, IO, JSON, XML, URI and every third-party exception) is described by its type name alone: "The input string 'Hans Muster' was
+    // not in a correct format" must not reach a row. The exact type counts, not a subclass. Even the listed types are safe only while EF Core's
+    // sensitive-data logging stays off (nothing in src/ turns it on).
+    private static readonly HashSet<Type> FixedTextTypes =
+    [
+        typeof(InvalidOperationException), typeof(NotSupportedException), typeof(NotImplementedException), typeof(TimeoutException),
+        typeof(OperationCanceledException), typeof(TaskCanceledException), typeof(ObjectDisposedException), typeof(ArgumentNullException),
+    ];
+
+    public static bool MessageIsKnownSafe(Exception exception)
+    {
+        var type = exception.GetType();
+        return FixedTextTypes.Contains(type) || type.Assembly.GetName().Name?.StartsWith("iPath.", StringComparison.Ordinal) == true;
+    }
+
+    // E-mail addresses, long digit runs and the "key value" phrases of database messages, replaced. GUIDs stay (they are ids). A timestamp or a
+    // version written with spaces, dashes or dots is over-masked too ("2026-12-06 12:30" reads "[number]:30"): harmless.
     public static string Mask(string text)
     {
         if (text.Length == 0)
@@ -105,7 +124,8 @@ public static partial class ErrorLogText
             return text;
         }
 
-        var masked = PostgresKeyDetail().Replace(text, "Key " + ValueMask);
+        // Postgres text cannot hold U+0000.
+        var masked = PostgresKeyDetail().Replace(text.Replace("\0", string.Empty, StringComparison.Ordinal), "Key " + ValueMask);
         masked = DuplicateEntry().Replace(masked, "Duplicate entry " + ValueMask + " for key");
         masked = Email().Replace(masked, EmailMask);
         return DigitRun().Replace(masked, m => Guid.TryParseExact(m.Value, "D", out _) ? m.Value : NumberMask);

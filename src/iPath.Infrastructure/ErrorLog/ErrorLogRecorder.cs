@@ -19,6 +19,7 @@ public sealed class ErrorLogRecorder(ErrorLogOptions options, TimeProvider time)
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, (Guid Id, DateTimeOffset At)> _recent = [];
     private long _bucket = long.MinValue;
+    private long _trimmedBucket = long.MinValue;
     private int _storedInBucket;
     private Guid? _summaryId;
     private int _summaryCount;
@@ -28,7 +29,7 @@ public sealed class ErrorLogRecorder(ErrorLogOptions options, TimeProvider time)
         await _gate.WaitAsync(ct);
         try
         {
-            foreach (var group in items.GroupBy(i => BucketOf(i.OccurredOn)))
+            foreach (var group in items.GroupBy(i => BucketOf(i.OccurredOn)).OrderBy(g => g.Key))
             {
                 await RecordBucketAsync(db, group.Key, [.. group], 0, ct);
             }
@@ -37,6 +38,13 @@ public sealed class ErrorLogRecorder(ErrorLogOptions options, TimeProvider time)
             {
                 var now = items.Count > 0 ? items[^1].OccurredOn : time.GetUtcNow();
                 await RecordBucketAsync(db, BucketOf(now), [], refusedByQueue, ct);
+            }
+
+            // Once a minute at most: the oldest rows beyond the row cap go (the daily cleanup does the same, this keeps a storm from outrunning it).
+            if (_bucket != _trimmedBucket)
+            {
+                _trimmedBucket = _bucket;
+                await TrimAsync(db, options.MaxRows, ct);
             }
         }
         catch
@@ -128,6 +136,13 @@ public sealed class ErrorLogRecorder(ErrorLogOptions options, TimeProvider time)
             var count = _summaryCount;
             await db.ErrorLogEntries.Where(e => e.Id == summary).ExecuteUpdateAsync(s => s.SetProperty(e => e.Count, count), ct);
         }
+    }
+
+    // Deletes the rows older than the MaxRows-th newest one. Ties at the edge go too (a few rows more, never fewer than the cap allows).
+    public static async Task<int> TrimAsync(AppDbContext db, int maxRows, CancellationToken ct)
+    {
+        var edge = await db.ErrorLogEntries.AsNoTracking().OrderByDescending(e => e.OccurredOn).Skip(maxRows).Select(e => (DateTimeOffset?)e.OccurredOn).FirstOrDefaultAsync(ct);
+        return edge is { } newestToDelete ? await db.ErrorLogEntries.Where(e => e.OccurredOn <= newestToDelete).ExecuteDeleteAsync(ct) : 0;
     }
 
     private static long BucketOf(DateTimeOffset at) => at.UtcTicks / TimeSpan.TicksPerMinute;

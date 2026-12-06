@@ -75,6 +75,20 @@ public sealed class ErrorLogEntry
     public int Count { get; private set; }
 
     // Cuts to maxLength characters including the marker; text that fits stays as it is.
-    public static string Truncate(string text, int maxLength) =>
-        text.Length <= maxLength ? text : string.Concat(text.AsSpan(0, maxLength - TruncationMarker.Length), TruncationMarker);
+    public static string Truncate(string text, int maxLength)
+    {
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        // Never cut between the two halves of a surrogate pair (an unpaired one cannot be written as UTF-8).
+        var keep = maxLength - TruncationMarker.Length;
+        if (keep > 0 && char.IsHighSurrogate(text[keep - 1]))
+        {
+            keep--;
+        }
+
+        return string.Concat(text.AsSpan(0, keep), TruncationMarker);
+    }
 }

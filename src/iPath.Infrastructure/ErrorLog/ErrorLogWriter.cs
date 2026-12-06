@@ -28,7 +28,10 @@ public sealed class ErrorLogWriter(ErrorLogQueue queue, ErrorLogRecorder recorde
         {
             // Stopping: what is still queued gets a last, short try.
             using var grace = new CancellationTokenSource(StopGrace);
-            await FlushAsync(grace.Token);
+            while (queue.Reader.Count > 0 && !grace.IsCancellationRequested)
+            {
+                await FlushAsync(grace.Token);
+            }
         }
     }
 

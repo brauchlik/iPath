@@ -89,7 +89,7 @@ internal sealed class AuditRetentionCleanup(TimeProvider time, ILogger<AuditRete
     }
 }
 
-// ERRLOG1: the developer's error log keeps the system setting "Keep the error log" (30 days by default) and at most ErrorLogOptions.MaxRows rows
+// ERRLOG1: the developer's error log keeps the system setting "Keep the error log" (30 days by default) and at most ErrorLog:MaxRows rows (20,000)
 // (the newest). The table has no foreign key, so the account behind a row's UserId is looked up here: an id whose account is gone (an erased
 // user) is cleared, which is all there is to erase since the text is masked when it is written.
 internal sealed class ErrorLogRetentionCleanup(TimeProvider time, ILogger<ErrorLogRetentionCleanup> logger) : IDailyCleanup
@@ -103,12 +103,7 @@ internal sealed class ErrorLogRetentionCleanup(TimeProvider time, ILogger<ErrorL
         var cutoff = time.GetUtcNow() - TimeSpan.FromDays(days);
         var old = await db.ErrorLogEntries.Where(e => e.OccurredOn < cutoff).ExecuteDeleteAsync(ct);
 
-        var overflow = 0;
-        var newestOverflow = await db.ErrorLogEntries.AsNoTracking().OrderByDescending(e => e.OccurredOn).Skip(ErrorLogOptions.MaxRows).Select(e => (DateTimeOffset?)e.OccurredOn).FirstOrDefaultAsync(ct);
-        if (newestOverflow is { } edge)
-        {
-            overflow = await db.ErrorLogEntries.Where(e => e.OccurredOn <= edge).ExecuteDeleteAsync(ct);
-        }
+        var overflow = await ErrorLogRecorder.TrimAsync(db, (services.GetService<ErrorLogOptions>() ?? ErrorLogOptions.Default).MaxRows, ct);
 
         var erased = await db.ErrorLogEntries
             .Where(e => e.UserId != null && !db.Users.Any(u => u.Id == e.UserId))

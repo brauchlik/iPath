@@ -129,6 +129,23 @@ public abstract class ErrorLogTests(ApiFactory factory)
         nextMinute.Should().ContainSingle().Which.Message.Should().Be($"storm-{tag}-next");
     }
 
+    // The row cap: the writer trims the oldest beyond MaxRows (once a minute at most); nothing is refused for it.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task RowCap_TheOldestBeyondMaxRowsAreTrimmed()
+    {
+        var recorder = new ErrorLogRecorder(new ErrorLogOptions(100, 100, 5), TimeProvider.System);
+        var start = new DateTimeOffset(2035, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var tag = Guid.NewGuid().ToString("N");
+
+        for (var i = 0; i < 8; i++)
+        {
+            await RecordAsync(recorder, Item($"trim-{tag}-{i}", start.AddMinutes(i)));
+        }
+
+        var kept = await _factory.WithDbContextAsync(db => db.ErrorLogEntries.AsNoTracking().Where(e => e.OccurredOn >= start).OrderBy(e => e.OccurredOn).Select(e => e.Message).ToListAsync(Ct));
+        kept.Should().Equal(Enumerable.Range(3, 5).Select(i => $"trim-{tag}-{i}"));
+    }
+
     // The daily cleanup: rows older than the setting go (30 days unless set), younger ones stay; an id of an account that is gone is cleared.
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Retention_DeletesOldRowsOnly_HonoursTheSetting_ClearsMissingAccounts()
