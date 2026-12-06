@@ -6,6 +6,7 @@ const devErrorKeys: Readonly<Record<string, string>> = {
   'Account.LastAdmin': 'dev.error.Account.LastAdmin',
   'Account.NotFound': 'dev.error.Account.NotFound',
   'Account.UnknownRole': 'dev.error.Account.UnknownRole',
+  'ErrorLog.NotFound': 'dev.errors.gone',
   'Application.NotFound': 'dev.error.Application.NotFound',
   'Application.ApplicantBanned': 'dev.error.Application.ApplicantBanned',
   'Application.ApplicantDisabled': 'dev.error.Application.ApplicantDisabled',

@@ -9,6 +9,7 @@ using iPath.Domain.Communities;
 using iPath.Domain.Content;
 using iPath.Domain.Devices;
 using iPath.Domain.EmailImport;
+using iPath.Domain.ErrorLog;
 using iPath.Domain.Groups;
 using iPath.Domain.LegacyImport;
 using iPath.Domain.Mail;
@@ -128,6 +129,9 @@ public interface IAppDbContext
 
     // Read-only: audit entries are written on save, mapped from the domain events (DomainEventMappings).
     IQueryable<AuditLogEntry> AuditLog { get; }
+
+    // ERRLOG1: read-only; the web host's error log writer is the only writer, and the daily cleanup the only deleter.
+    IQueryable<ErrorLogEntry> ErrorLogEntries { get; }
 
     // Read-only: a handler queues a mail through IMailQueue; the job worker owns every later change.
     IQueryable<MailMessage> MailMessages { get; }

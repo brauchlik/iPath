@@ -124,6 +124,9 @@ public static class AuthorizationMatrix
         ["settings.save"] = new("PUT", "/api/admin/settings", Allowed.SystemAdmin, HttpStatusCode.OK),
         ["mail.queue"] = new("GET", "/api/mail/queue", Allowed.Developer, HttpStatusCode.OK, HasTarget: false),
         ["mail.status"] = new("GET", "/api/mail/status", Allowed.Developer, HttpStatusCode.OK, HasTarget: false),
+        // ERRLOG1: the error page is the Developer role's alone (an administrator is not a developer). The one entry's read is in ErrorLogTests.
+        ["errors.search"] = new("POST", "/api/errors/search", Allowed.Developer, HttpStatusCode.OK, HasTarget: false),
+        ["errors.get"] = new("GET", "/api/errors/{errorentry}", Allowed.Developer, HttpStatusCode.OK),
         ["entry-page"] = new("GET", "/api/c/{slug}", Allowed.Anonymous, HttpStatusCode.OK),
 
         // OIDC1: the list of the external sign-in providers the host offers (an empty list is a valid answer).
@@ -387,6 +390,8 @@ public static class AuthorizationMatrix
         ["settings.save"] = "PUT /api/admin/settings/",
         ["mail.queue"] = "GET /api/mail/queue",
         ["mail.status"] = "GET /api/mail/status",
+        ["errors.search"] = "POST /api/errors/search",
+        ["errors.get"] = "GET /api/errors/{id:guid}",
         ["entry-page"] = "GET /api/c/{slug}",
         ["account.providers"] = "GET /api/account/external-providers",
         ["applications.apply"] = "POST /api/communities/{id:guid}/applications",
@@ -886,7 +891,7 @@ public static class AuthorizationMatrix
         "entry-page", "applications.apply", "users.search", "users.ban", "users.profile.get", "members.add",
         "communities.edit", "communities.member-rows.search", "groups.admin-list", "groups.get", "cases.get", "cases.list",
         "cases.edit", "cases.create.own-group", "cases.discard", "cases.comment", "groups.settings", "legacy.runs",
-        "feedback.search", "mail.queue",
+        "feedback.search", "mail.queue", "errors.get",
     ];
 
     public static TheoryData<string, MatrixActor> AllCases() => CasesOf(Endpoints.Keys);

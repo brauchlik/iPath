@@ -1728,6 +1728,8 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<string>("EmailMailboxesJson");
 
+                            b1.Property<int?>("ErrorLogRetentionDays");
+
                             b1.Property<int?>("EventLogRetentionDays");
 
                             b1.Property<string>("GoogleClientId");
@@ -2172,6 +2174,75 @@ namespace iPath.Migrations.Postgres.Migrations
                         .HasDatabaseName("ix_email_import_logs_mailbox_id_status");
 
                     b.ToTable("email_import_logs", (string)null);
+                });
+
+            modelBuilder.Entity("iPath.Domain.ErrorLog.ErrorLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("app_version");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<string>("ExceptionType")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("exception_type");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("level");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("message");
+
+                    b.Property<DateTimeOffset>("OccurredOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_on");
+
+                    b.Property<string>("RequestMethod")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("request_method");
+
+                    b.Property<string>("RequestPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("request_path");
+
+                    b.Property<string>("StackTrace")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)")
+                        .HasColumnName("stack_trace");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("trace_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_error_log_entries");
+
+                    b.HasIndex("OccurredOn")
+                        .HasDatabaseName("ix_error_log_entries_occurred_on");
+
+                    b.ToTable("error_log_entries", (string)null);
                 });
 
             modelBuilder.Entity("iPath.Domain.Groups.Group", b =>

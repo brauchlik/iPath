@@ -110,6 +110,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/content/:tab?', component: () => import('./pages/AdminContentPage.vue'), meta: { titleKey: 'content.title', signedIn: true, systemAdminOnly: true } },
   { path: '/admin/feedback', component: () => import('./pages/AdminFeedbackPage.vue'), meta: { titleKey: 'feedback.nav', signedIn: true, feedbackAccess: true } },
   { path: '/dev', component: () => import('./pages/DevToolsPage.vue'), meta: { titleKey: 'dev.title', developerOnly: true } },
+  { path: '/dev/errors', component: () => import('./pages/DevErrorsPage.vue'), meta: { titleKey: 'dev.errors.title', developerOnly: true } },
   { path: '/dev/design', component: () => import('./pages/DesignCatalogPage.vue'), meta: { titleKey: 'dev.title', developerOnly: true } },
   {
     path: '/:pathMatch(.*)*',

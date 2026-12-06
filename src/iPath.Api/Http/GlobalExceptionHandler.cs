@@ -1,3 +1,4 @@
+using iPath.Api.Observability;
 using iPath.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,8 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
         if (status == StatusCodes.Status500InternalServerError)
         {
-            logger.LogError(exception, "Unhandled exception for {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+            // The route template, not the path: the text reaches the developer's error log, and a raw path can carry a token or an address.
+            logger.LogError(exception, "Unhandled exception for {Method} {Route}", httpContext.Request.Method, ErrorLogRequestPath.Of(httpContext));
         }
         else
         {

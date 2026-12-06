@@ -16,7 +16,8 @@ public sealed record SystemSettingsValues(
     bool? CaseAssistEnabled = null,
     string? CaseAssistModel = null,
     bool? AllowExternalAi = null,
-    bool? OpenSignUp = null);
+    bool? OpenSignUp = null,
+    int? ErrorLogRetentionDays = null);
 
 // The system settings: one row with a fixed id, created the first time a setting is saved. DefaultCommunityId (A6) is a column; the
 // rest of the settings live in one json column, like the community's and the group's, so a later setting needs no migration.
@@ -25,6 +26,11 @@ public sealed partial class SystemSettings : AuditableEntity
     public const int DefaultDraftRetentionDays = 30;
     public const int DefaultEventLogRetentionDays = 365;
     public const int MaxRetentionDays = 3650;
+
+    // ERRLOG1: the developer's error log is a diagnostic aid, not a record: a month by default, a week to a year at most.
+    public const int DefaultErrorLogRetentionDays = 30;
+    public const int MinErrorLogRetentionDays = 7;
+    public const int MaxErrorLogRetentionDays = 365;
 
     // The audit table is the only trail; a day's worth would let the admin erase the record of their own changes the next night.
     public const int MinEventLogRetentionDays = 90;
@@ -50,6 +56,8 @@ public sealed partial class SystemSettings : AuditableEntity
     public int DraftRetentionDays => Settings.DraftRetentionDays ?? DefaultDraftRetentionDays;
 
     public int EventLogRetentionDays => Settings.EventLogRetentionDays ?? DefaultEventLogRetentionDays;
+
+    public int ErrorLogRetentionDays => Settings.ErrorLogRetentionDays ?? DefaultErrorLogRetentionDays;
 
     public bool ReadOnly => Settings.ReadOnly;
 
@@ -107,6 +115,11 @@ public sealed partial class SystemSettings : AuditableEntity
             return SettingsErrors.EventLogRetention;
         }
 
+        if (values.ErrorLogRetentionDays is not null and not (>= MinErrorLogRetentionDays and <= MaxErrorLogRetentionDays))
+        {
+            return SettingsErrors.ErrorLogRetention;
+        }
+
         if (values.ReadOnly is null)
         {
             return SettingsErrors.ReadOnlyRequired;
@@ -154,6 +167,7 @@ public sealed partial class SystemSettings : AuditableEntity
             CaseAssistModel = model,
             AllowExternalAi = values.AllowExternalAi ?? false,
             OpenSignUp = values.OpenSignUp ?? false,
+            ErrorLogRetentionDays = values.ErrorLogRetentionDays,
         };
     }
 
@@ -164,6 +178,7 @@ public sealed partial class SystemSettings : AuditableEntity
         Track(changed, nameof(ContactAddress), Settings.ContactAddress, data.ContactAddress);
         Track(changed, nameof(DraftRetentionDays), DraftRetentionDays, data.DraftRetentionDays);
         Track(changed, nameof(EventLogRetentionDays), EventLogRetentionDays, data.EventLogRetentionDays);
+        Track(changed, nameof(ErrorLogRetentionDays), ErrorLogRetentionDays, data.ErrorLogRetentionDays ?? DefaultErrorLogRetentionDays);
         Track(changed, nameof(ReadOnly), Settings.ReadOnly, data.ReadOnly);
         Track(changed, nameof(ReadOnlyMessage), Settings.ReadOnlyMessage, data.ReadOnlyMessage);
         Track(changed, nameof(AdminSetsImportedPasswords), Settings.AdminSetsImportedPasswords, data.AdminSetsImportedPasswords);
@@ -197,6 +212,7 @@ public sealed partial class SystemSettings : AuditableEntity
             CaseAssistModel = data.CaseAssistModel,
             AllowExternalAi = data.AllowExternalAi,
             OpenSignUp = data.OpenSignUp,
+            ErrorLogRetentionDays = data.ErrorLogRetentionDays,
         };
     }
 
@@ -249,6 +265,9 @@ public sealed record SystemSettingsData
 
     // REG1. Absent (a row stored before) = off.
     public bool OpenSignUp { get; init; }
+
+    // ERRLOG1. Absent (a row stored before) = the default.
+    public int? ErrorLogRetentionDays { get; init; }
 
     // E1 outgoing mail (SystemSettings.Mail.cs). Flat, like the rest. All null: use the Mail:* configuration.
     public string? MailHost { get; init; }
@@ -329,6 +348,8 @@ public static class SettingsErrors
     public static readonly Error DraftRetention = Error.Validation("Settings.DraftRetention", "draftRetentionDays", $"Keep deleted drafts for 1 to {SystemSettings.MaxRetentionDays} days.");
 
     public static readonly Error EventLogRetention = Error.Validation("Settings.EventLogRetention", "eventLogRetentionDays", $"Keep the event log for {SystemSettings.MinEventLogRetentionDays} to {SystemSettings.MaxRetentionDays} days.");
+
+    public static readonly Error ErrorLogRetention = Error.Validation("Settings.ErrorLogRetention", "errorLogRetentionDays", $"Keep the error log for {SystemSettings.MinErrorLogRetentionDays} to {SystemSettings.MaxErrorLogRetentionDays} days.");
 
     public static readonly Error ReadOnlyRequired = Error.Validation("Settings.ReadOnlyRequired", "readOnly", "Read-only mode must be on or off.");
 

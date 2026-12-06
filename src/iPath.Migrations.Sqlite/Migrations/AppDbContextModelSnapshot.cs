@@ -1399,6 +1399,8 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("EmailMailboxesJson");
 
+                            b1.Property<int?>("ErrorLogRetentionDays");
+
                             b1.Property<int?>("EventLogRetentionDays");
 
                             b1.Property<string>("GoogleClientId");
@@ -1763,6 +1765,61 @@ namespace iPath.Migrations.Sqlite.Migrations
                     b.HasIndex("MailboxId", "Status");
 
                     b.ToTable("EmailImportLogs");
+                });
+
+            modelBuilder.Entity("iPath.Domain.ErrorLog.ErrorLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExceptionType")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("OccurredOn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequestMethod")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RequestPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StackTrace")
+                        .HasMaxLength(16384)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredOn");
+
+                    b.ToTable("ErrorLogEntries");
                 });
 
             modelBuilder.Entity("iPath.Domain.Groups.Group", b =>

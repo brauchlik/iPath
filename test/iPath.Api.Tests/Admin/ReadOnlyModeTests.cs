@@ -185,7 +185,7 @@ public abstract partial class ReadOnlyModeTests(ApiFactory factory)
         "POST /api/rooms/{id:guid}/audio/join", "POST /api/rooms/{id:guid}/audio/leave", "POST /api/rooms/{id:guid}/audio/credentials", "POST /api/rooms/{id:guid}/audio/signal",
         // MOB3: the phone's sync only reads (it is a POST for its id lists).
         "POST /api/sync",
-        "POST /api/admin/users/search", "POST /api/admin/users/counts", "POST /api/admin/events/search", "POST /api/admin/events/counts", "POST /api/admin/mail/log/search", "POST /api/admin/mail/log/counts", "POST /api/admin/email-import/log/search", "POST /api/admin/email-import/log/counts",
+        "POST /api/admin/users/search", "POST /api/admin/users/counts", "POST /api/admin/events/search", "POST /api/admin/events/counts", "POST /api/errors/search", "POST /api/admin/mail/log/search", "POST /api/admin/mail/log/counts", "POST /api/admin/email-import/log/search", "POST /api/admin/email-import/log/counts",
         "POST /api/admin/feedback/search",
         // MOB1: removing a device is a security action that ends access, so it stays allowed (creating a code and pairing are refused).
         "DELETE /api/devices/{id:guid}", "DELETE /api/devices/self", "DELETE /api/devices/self/push-token",

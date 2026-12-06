@@ -51,7 +51,10 @@ public sealed record SystemSettingsRequest
     // REG1: left out = unchanged.
     public bool? OpenSignUp { get; init; }
 
-    public SystemSettingsValues ToValues() => new(DefaultCommunityId, ContactAddress, DraftRetentionDays, EventLogRetentionDays, ReadOnly, ReadOnlyMessage, ActiveLanguages, AdminSetsImportedPasswords, CaseAssistEnabled, CaseAssistModel, AllowExternalAi, OpenSignUp);
+    // ERRLOG1: left out = unchanged.
+    public int? ErrorLogRetentionDays { get; init; }
+
+    public SystemSettingsValues ToValues() => new(DefaultCommunityId, ContactAddress, DraftRetentionDays, EventLogRetentionDays, ReadOnly, ReadOnlyMessage, ActiveLanguages, AdminSetsImportedPasswords, CaseAssistEnabled, CaseAssistModel, AllowExternalAi, OpenSignUp, ErrorLogRetentionDays);
 }
 
 public sealed record CommentGraceRequest(int? Minutes);

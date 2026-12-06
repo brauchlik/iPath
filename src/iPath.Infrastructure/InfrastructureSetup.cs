@@ -248,6 +248,7 @@ public static class InfrastructureSetup
         services.AddSingleton<IDailyCleanup, DraftTrashSweep>();
         services.AddSingleton<IDailyCleanup, DraftPurgeCleanup>();
         services.AddSingleton<IDailyCleanup, AuditRetentionCleanup>();
+        services.AddSingleton<IDailyCleanup, ErrorLogRetentionCleanup>();
         services.AddSingleton<IDailyCleanup, ApiTokenUsageCleanup>();
         services.AddSingleton<IDailyCleanup, UploadLinkCleanup>();
         services.AddSingleton<IDailyCleanup, SignInFailureCleanup>();

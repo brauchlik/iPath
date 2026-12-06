@@ -274,6 +274,8 @@ Stored where: the **database** (accounts, cases, comments, the Data Protection k
 0700 folder, and encrypted if they leave the server. Also keep a copy of `/etc/ipath/ipath.env` in your password manager (it is in no
 backup, and the restore needs it); never put it into the dump folder.
 
+The dumps also hold `ErrorLogEntries` (ERRLOG1: the masked Error and Fatal events shown under Developer > Errors, 30 days by default). It has no case data, but the text can still name routes, exception types and hosts; for a dump that leaves your own hands, load it without that table's rows (`pg_restore --exclude-table-data` on restore, or `pg_dump --exclude-table-data='error_log_entries'`).
+
 ```bash
 install -d -m 700 /var/backups/ipath          # once
 cat > /usr/local/sbin/ipath-backup <<'EOF'
@@ -451,6 +453,14 @@ Thumbnails and every other derived file go to the normal store under `Files__Roo
   only read. Details and options: `docs/first-real-import.md`, "Moving the old images into iPath's own store"; into a Drive profile with `--to`: "case.json, moving files into a profile, and the takeover into Drive (STORE3)" above.
 - **Serving:** originals come with the usual ETag (`If-None-Match` gives 304); range requests are not supported on this profile, the whole
   file is sent. Deleting an image or a case removes the records and the cached thumbnails only, never a file on the share.
+
+## Error log (Developer > Errors)
+
+The web host keeps its Error and Fatal events in the table `ErrorLogEntries`, shown to the Developer role under Developer > Errors (not the command-line hosts: import, create-admin, seed and the other `dotnet iPath.Api.dll <command>` runs never write to it).
+- **Off the request path.** A request never waits for it: the event goes into a bounded in-memory queue (1000 entries, `ErrorLog:QueueCapacity`) and one background writer stores it in batches. A write that fails is reported on the console (the exception type only) and its batch is dropped; the request is not affected.
+- **What is stored.** The route template of the request (never the raw path or the query), the log message and the exception types, database error codes and stack frames, with e-mail addresses and long numbers masked. The text of ordinary exceptions and the values of other libraries' log messages are left out (type names and message templates only). A client that went away and the conflicts answered as 409 are not stored.
+- **Budget.** The same error within a minute only raises a counter on its row; at most 20 new rows per minute (`ErrorLog:MaxRowsPerMinute`); the rest is counted in one summary row of that minute.
+- **At the row cap.** The table holds at most **20,000 rows** (`ErrorLog:MaxRows`; about 400 MB at the largest row). Nothing is dropped for it: when the writer starts a new minute it deletes the oldest rows beyond the cap, and the daily cleanup job does the same (and deletes rows older than the retention days, 30 by default, set under Admin > System > Settings). So in a storm the oldest rows can go sooner than the retention days.
 
 ## Telemetry export (OpenTelemetry, optional)
 

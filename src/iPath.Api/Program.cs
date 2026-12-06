@@ -21,6 +21,7 @@ using iPath.Api.Questionnaires;
 using iPath.Api.Observability;
 using iPath.Api.Security;
 using iPath.Infrastructure;
+using iPath.Infrastructure.ErrorLog;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Serilog;
@@ -47,11 +48,21 @@ builder.Services.AddSerilog(
     .MinimumLevel.Override("Microsoft.AspNetCore.Authentication.OAuth", LogEventLevel.Information)
     .MinimumLevel.Override("Microsoft.AspNetCore.Authentication.Google", LogEventLevel.Information)
     .Enrich.FromLogContext()
-    .Enrich.With<MessagePayloadRedactor>(),
+    .Enrich.With<MessagePayloadRedactor>()
+    .WriteToErrorLogIfRegistered(services),
     preserveStaticLogger: true);
 
 PasswordRuleFloor.Enforce(builder.Environment, builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// ERRLOG1: the error log table is written by the web host only; a command (import, create-admin, seed, ...) has no sink. Added after the
+// infrastructure, so its writer starts after the migrator has made the table.
+if (ErrorLogHost.IsWebHost(args))
+{
+    builder.Services.AddErrorLog(builder.Configuration);
+    builder.Services.AddSingleton<ErrorLogSink>();
+}
+
 builder.AddIPathHosting();
 builder.AddIPathAuthentication();
 builder.Services.AddDeviceCors();
@@ -129,6 +140,7 @@ api.MapTwoFactorEndpoints();
 api.MapDeviceEndpoints();
 api.MapExternalLoginEndpoints();
 api.MapMailEndpoints();
+api.MapErrorLogEndpoints();
 api.MapSignInProviderEndpoints();
 api.MapPushSettingsEndpoints();
 api.MapStorageEndpoints();

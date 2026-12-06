@@ -12,6 +12,7 @@ using iPath.Domain.ApiTokens;
 using iPath.Domain.UploadLinks;
 using iPath.Domain.Devices;
 using iPath.Domain.EmailImport;
+using iPath.Domain.ErrorLog;
 using iPath.Domain.Groups;
 using iPath.Domain.Jobs;
 using iPath.Domain.LegacyImport;
@@ -155,6 +156,11 @@ public sealed class AppDbContext(
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public IQueryable<AuditLogEntry> AuditLog => Set<AuditLogEntry>().AsNoTracking();
+
+    // ERRLOG1: written by the error log writer only (ErrorLogRecorder); the page reads it through IAppDbContext.
+    public DbSet<ErrorLogEntry> ErrorLogEntries => Set<ErrorLogEntry>();
+
+    IQueryable<ErrorLogEntry> IAppDbContext.ErrorLogEntries => ErrorLogEntries.AsNoTracking();
 
     // Writable for infrastructure (mail queue, job worker); handlers see the read-only IAppDbContext view.
     public DbSet<MailMessage> MailMessages => Set<MailMessage>();

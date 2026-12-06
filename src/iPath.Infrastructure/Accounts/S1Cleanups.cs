@@ -4,6 +4,7 @@ using iPath.Application.Audit;
 using iPath.Domain.Audit;
 using iPath.Domain.Cases;
 using iPath.Domain.Communities;
+using iPath.Infrastructure.ErrorLog;
 using iPath.Infrastructure.Jobs;
 using iPath.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -85,5 +86,28 @@ internal sealed class AuditRetentionCleanup(TimeProvider time, ILogger<AuditRete
         var cutoff = time.GetUtcNow() - TimeSpan.FromDays(days);
         var deleted = await db.Set<AuditLogEntry>().Where(e => e.OccurredOn < cutoff && e.Action != DomainEventMappings.HiddenOpinionsRevealedAction).ExecuteDeleteAsync(ct);
         logger.LogInformation("Audit retention deleted {Count} entries older than {Days} days", deleted, days);
+    }
+}
+
+// ERRLOG1: the developer's error log keeps the system setting "Keep the error log" (30 days by default) and at most ErrorLog:MaxRows rows (20,000)
+// (the newest). The table has no foreign key, so the account behind a row's UserId is looked up here: an id whose account is gone (an erased
+// user) is cleared, which is all there is to erase since the text is masked when it is written.
+internal sealed class ErrorLogRetentionCleanup(TimeProvider time, ILogger<ErrorLogRetentionCleanup> logger) : IDailyCleanup
+{
+    public string Name => "ErrorLogRetention";
+
+    public async Task RunAsync(IServiceProvider services, CancellationToken ct)
+    {
+        var db = services.GetRequiredService<AppDbContext>();
+        var days = (await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct))?.ErrorLogRetentionDays ?? SystemSettings.DefaultErrorLogRetentionDays;
+        var cutoff = time.GetUtcNow() - TimeSpan.FromDays(days);
+        var old = await db.ErrorLogEntries.Where(e => e.OccurredOn < cutoff).ExecuteDeleteAsync(ct);
+
+        var overflow = await ErrorLogRecorder.TrimAsync(db, (services.GetService<ErrorLogOptions>() ?? ErrorLogOptions.Default).MaxRows, ct);
+
+        var erased = await db.ErrorLogEntries
+            .Where(e => e.UserId != null && !db.Users.Any(u => u.Id == e.UserId))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.UserId, (Guid?)null), ct);
+        logger.LogInformation("Error log retention deleted {Old} entries older than {Days} days and {Overflow} over the row cap, and cleared {Erased} user ids of missing accounts", old, days, overflow, erased);
     }
 }
