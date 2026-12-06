@@ -9,20 +9,25 @@ using Microsoft.EntityFrameworkCore;
 namespace iPath.Application.Accounts;
 
 // REG1: a "pending registration" is derived, never stored: an account made by sign-up (not imported) that is active, has a confirmed
-// address and belongs to nothing yet: no community membership (any role: a ban is a membership too), no group membership and no pending
+// address, is not locked by an admin, is no system admin and belongs to nothing yet: no community membership (any role: a ban is a membership too), no group membership and no pending
 // application. An admin adds it to a community and it stops being pending. The imported accounts never are: they were not sign-ups.
 public static class PendingRegistrations
 {
-    // The part that is the account's own columns.
+    // The part that is the account's own columns. The lock is the one the "Active" chip uses.
     public static readonly Expression<Func<User, bool>> IsSignUpAccount = u =>
-        u.Status == AccountStatus.Active && u.EmailConfirmed && u.ImportedOn == null;
+        u.Status == AccountStatus.Active && u.EmailConfirmed && u.ImportedOn == null && !(u.LockoutEnd >= User.AdminLockEnd);
+
+    // A system admin needs no community to be useful, so is never "waiting for an administrator".
+    private static IQueryable<Guid> AdminIds(IAppDbContext db) =>
+        db.UserRoles.Where(ur => db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)).Select(ur => ur.UserId);
 
     private static readonly Func<User, bool> IsSignUpAccountNow = IsSignUpAccount.Compile();
 
     public static IQueryable<User> Where(IQueryable<User> accounts, IAppDbContext db) =>
         accounts
             .Where(IsSignUpAccount)
-            .Where(u => !db.CommunityMemberships.Any(m => m.UserId == u.Id)
+            .Where(u => !AdminIds(db).Contains(u.Id)
+                && !db.CommunityMemberships.Any(m => m.UserId == u.Id)
                 && !db.GroupMembers.Any(m => m.UserId == u.Id)
                 && !db.CommunityApplications.Any(a => a.UserId == u.Id && a.Status == ApplicationStatus.Pending));
 
@@ -33,6 +38,7 @@ public static class PendingRegistrations
     // For an account object that may hold changes not saved yet (just confirmed): its own columns as they are, the rest from the database.
     public static async Task<bool> IsPendingAsync(IAppDbContext db, User account, CancellationToken ct) =>
         IsSignUpAccountNow(account)
+        && !await AdminIds(db).AnyAsync(id => id == account.Id, ct)
         && !await db.CommunityMemberships.AnyAsync(m => m.UserId == account.Id, ct)
         && !await db.GroupMembers.AnyAsync(m => m.UserId == account.Id, ct)
         && !await db.CommunityApplications.AnyAsync(a => a.UserId == account.Id && a.Status == ApplicationStatus.Pending, ct);

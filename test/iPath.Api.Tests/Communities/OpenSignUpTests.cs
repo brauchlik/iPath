@@ -93,7 +93,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
         off!.OpenSignUp.Should().BeFalse();
     }
 
-    // Confirmed, nobody's member (a ban is a membership), no pending application, active, not imported.
+    // Confirmed, nobody's member (a ban is a membership), no pending application, active, not locked, not imported, not a system admin.
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task PendingRegistration_OnlyConfirmedUnplacedActiveSignUps()
     {
@@ -108,12 +108,15 @@ public abstract class OpenSignUpTests(ApiFactory factory)
         var imported = await _factory.CreateAccountAsync($"{marker}import", Ct);
         var disabled = await _factory.CreateAccountAsync($"{marker}disabl", Ct);
         var banned = await _factory.CreateAccountAsync($"{marker}banned", Ct);
+        var locked = await _factory.CreateAccountAsync($"{marker}locked", Ct);
+        var systemAdmin = await _factory.CreateAccountAsync($"{marker}sysadm", Ct, roles: Roles.Admin);
         await _factory.AddMembershipAsync(community.Id, member.Id, CommunityRole.Member, Ct);
         await _factory.AddMembershipAsync(community.Id, bannedMember.Id, CommunityRole.Banned, Ct);
         await _factory.SaveAsync(db => db.CommunityApplications.Add(CommunityApplication.Submit(Guid.CreateVersion7(), community.Id, applicant.Id, null, null, null, _factory.Time.GetUtcNow())), Ct);
         await _factory.MakeUnableToActAsync(imported.Id, UnableToAct.AwaitingTakeover);
         await _factory.SetStatusAsync(disabled.Id, AccountStatus.Disabled, Ct);
         await _factory.SetStatusAsync(banned.Id, AccountStatus.Banned, Ct);
+        await _factory.MakeUnableToActAsync(locked.Id, UnableToAct.Locked);
 
         var found = await SearchAsync(admin, marker, "pending");
         var all = await SearchAsync(admin, marker, null);
@@ -121,7 +124,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
         found.Items.Select(u => u.Id).Should().BeEquivalentTo([pending.Id]);
         found.Items.Single().PendingRegistration.Should().BeTrue();
         all.Items.Where(u => u.PendingRegistration).Select(u => u.Id).Should().BeEquivalentTo([pending.Id]);
-        all.Items.Should().HaveCount(8);
+        all.Items.Should().HaveCount(10, "a locked sign-up and a system admin are listed but never pending");
 
         // Placed by an admin with the ordinary membership tools: no longer pending.
         await _factory.AddMembershipAsync(community.Id, pending.Id, CommunityRole.Member, Ct);

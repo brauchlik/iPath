@@ -100,6 +100,11 @@ describe('SignedInHome', () => {
     expect(root.querySelector('[data-testid="pending"]')).not.toBeNull();
   });
 
+  it('start_SystemAdminWithoutCommunity_NoWaitingText', async () => {
+    me.value = account({ account: { id: 'a1', userName: 'x', email: 'x@example.org', roles: ['User', 'Admin'], hasPassword: true, externalLogins: [], termsRequired: false } } as Partial<MyAccount>);
+    expect((await mount(SignedInHome)).querySelector('[data-testid="waiting-for-administrator"]')).toBeNull();
+  });
+
   it('start_Member_NoWaitingText', async () => {
     me.value = account({ memberships: [{ communityId: 'c1', name: 'Demo', slug: 'demo', role: 'Member' }] });
     expect((await mount(SignedInHome)).querySelector('[data-testid="waiting-for-administrator"]')).toBeNull();
