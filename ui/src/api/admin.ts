@@ -16,6 +16,9 @@ export interface AdminUser {
   roles: string[];
   organisation: string | null;
   groups: number;
+  // REG1: an active, confirmed sign-up that belongs to no community and has no pending application (derived by the server).
+  pendingRegistration: boolean;
+  createdOn: string | null;
 }
 
 export interface Paged<T> {
@@ -59,6 +62,8 @@ export interface CommunityDetails {
   slug: string;
   portalText: string | null;
   acceptsRegistrations: boolean;
+  // REG1: gets the new-application mails instead of the community admins; null: the admins do. Only for those who may edit the community.
+  applicationAlertAddress?: string | null;
   // X12: the version this page was loaded with; the save sends it back (409 Conflict.Concurrency when someone saved in between).
   version: number;
   // Minutes authors may still edit their own comment; null: the system default. The system admin's.
@@ -118,6 +123,7 @@ export interface UserChipCounts {
   notConfirmed: number;
   imported: number;
   admin: number;
+  pending: number;
 }
 
 export interface AdminGroupRow {
@@ -193,6 +199,8 @@ export type CommunityEdit = Pick<CommunityDetails, 'version' | 'name' | 'descrip
   topographyValueSet?: string;
   // WSI1: on or off; left out is untouched.
   slideScanUpload?: boolean;
+  // REG1: '' returns to the community admins; left out is untouched.
+  applicationAlertAddress?: string;
 };
 export const editCommunity = (communityId: string, body: CommunityEdit) =>
   request<CommunityDetails>('PUT', `/api/communities/${id(communityId)}`, body);

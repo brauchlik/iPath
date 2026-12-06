@@ -202,12 +202,20 @@ A community's admins also set which questionnaires it and its groups offer: `GET
 `portalText` is Markdown, rendered by the UI. The UI route is `/c/{slug}`. `acceptsRegistrations` decides whether "register" /
 "apply to join" is offered; `id` is what apply to join (§6.2) needs.
 
+REG1: the community the admins read (`GET /api/communities/{id}`, only for those who may edit it) also holds `applicationAlertAddress` (one optional address, in the
+community's settings json). With it set, the "new application" notice (a link to the Applications tab, no name, no message) goes to that address instead of
+the community's admins; empty: the admins as before. The PUT leaves it untouched when the field is left out; `""` clears it. Error `400 Community.ApplicationAlertAddress`.
+The audit trail says that it changed, never the address.
+
 **Admin API.** System admin unless noted. Commands answer `204` unless noted.
 
 - **User search:** `POST /api/admin/users/search` `{text?, communityId?, page=1, pageSize=50 (≤200)}`, answering
   `{items, page, pageSize, totalCount}`. Each item:
-  `{id, userName, email, firstName, familyName, status, emailConfirmed, lockedByAdmin, imported, roles}`.
-- **User chip counts:** `POST /api/admin/users/counts` `{text?, communityId?}`, answering `{all, active, locked, banned, notConfirmed, imported, admin}`: the hits of each chip for the same search text and community as the list (so a count equals the list's `totalCount` with that `filter`). The search text is cut to 100 characters in the list and the counts alike.
+  `{id, userName, email, firstName, familyName, status, emailConfirmed, lockedByAdmin, imported, roles, organisation, groups, pendingRegistration, createdOn}`.
+  REG1: `filter: "pending"` lists the pending registrations: an active account with a confirmed address that was made by sign-up (not imported) and belongs to no community
+  (any role, a ban counts), no group, and has no pending application. It is derived, not stored; `pendingRegistration` is the same test for one row. `sort: "created"` orders by the day the
+  account was made.
+- **User chip counts:** `POST /api/admin/users/counts` `{text?, communityId?}`, answering `{all, active, locked, banned, notConfirmed, imported, admin, pending}`: the hits of each chip for the same search text and community as the list (so a count equals the list's `totalCount` with that `filter`). The search text is cut to 100 characters in the list and the counts alike.
 - **User details:** `GET /api/admin/users/{id}`, answering
   `{user, banReason, lockoutEnd, accessFailedCount, importedOn, takenOverOn, keepOnReimport, memberships}`.
 - **User commands** under `/api/admin/users/{id}`:
@@ -261,6 +269,9 @@ members; edit the community terms. They may **not** change the slug, appoint adm
 - **Front page:** `GET /api/registration` →
   `{ open, id, slug, name, generalTerms: {version, text} | null, communityTerms: {version, text} | null }`.
   `open: false` (no default community, or it is closed) → hide front-page registration. Otherwise register with `community` left out.
+  REG1: with the system switch "Open sign-up" on, `open` is `true` also when no default community takes registrations; `id`, `slug` and `name` are then `null` and a
+  registration makes the account without an application (the admins add it to a community; it then shows as a pending registration in Admin > Users, and the system
+  admins get at most one "new registration" mail an hour). A `community` slug that does not accept registrations stays refused.
 - **Community page** `/c/{slug}/register`: read `GET /api/c/{slug}`; offer registration only when `acceptsRegistrations`; register with
   `community: "<slug>"`. A blank slug is no community (`404`), never the front page.
 - Show both terms texts and send their `version`s (`null` where a text is `null`). `message` is an optional note to the admins
@@ -1228,7 +1239,7 @@ Rule tables: the S1 report (project archive) (V: version tokens, S: system setti
     on the existing `ModifiedOn` column, as a string; `"0"` before the first save). Stale: `409 Conflict.Concurrency`.
   - **System settings:** `GET /api/admin/settings` and `PUT /api/admin/settings` (system admins) are one object:
     `{defaultCommunityId, contactAddress, draftRetentionDays (1..3650, 30), eventLogRetentionDays (1..3650, 365), readOnly, readOnlyMessage, activeLanguages
-    (null = all; English always in), adminSetsImportedPasswords (PWSET1, default false), version, and since AI1a caseAssistEnabled, caseAssistModel, allowExternalAi (section 7t; optional in the PUT)}`; the PUT takes every other field. Errors `400 Settings.ContactAddress | DraftRetention | EventLogRetention |
+    (null = all; English always in), adminSetsImportedPasswords (PWSET1, default false), version, and since AI1a caseAssistEnabled, caseAssistModel, allowExternalAi (section 7t; optional in the PUT), and since REG1 openSignUp (default false; optional in the PUT: left out keeps the stored value)}`; the PUT takes every other field. Errors `400 Settings.ContactAddress | DraftRetention | EventLogRetention |
     ReadOnlyMessage | Languages | AdminSetsImportedPasswordsRequired`, `404 Community.NotFound`. Audited `SettingsChanged` with the field names only.
 - **Status (anonymous):** `GET /api/system/status` → `{readOnly, readOnlyMessage, activeLanguages, contactAddress, uiBuild, version, commit, builtOn}` for the band, the language switcher, the Help page and the About page's build line (VERSION2: `version`, `commit` and `builtOn` are the server's build, the same as `GET /api/version`); nothing else. `uiBuild` (UPD1) is the id of the UI build the server serves (the content of `build-id.txt` in wwwroot, written by the UI build; null when no built UI is served, as behind the dev server). The page keeps the id it was built with; when the two differ, the server was updated since the page was loaded, and a thin bar offers a reload. The UI already asks this call every minute, so the hint needs no extra request. A failed load of a page part (the old file names are gone) reloads the page once; a second failure within a minute shows "The application was updated. Reload this page." instead.
 - **Read-only mode:** while on, every write (not GET, HEAD, OPTIONS) under `/api` answers `503` ProblemDetails `System.ReadOnly` (`detail` = the message) before

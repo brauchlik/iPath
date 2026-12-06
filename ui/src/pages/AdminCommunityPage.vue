@@ -29,7 +29,7 @@ const communityId = String(route.params.id);
 const status = ref<'loading' | 'ready' | 'notFound'>('loading');
 const community = ref<CommunityDetails | null>(null);
 const form = ref({
-  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
+  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
   slideScan: false, morphologyValueSet: '', topographyValueSet: '', morphology: { Comment: 'inherit', FinalAssessment: 'inherit', FollowUp: 'inherit' } as Record<string, Switch>,
 });
 // K1c: the value sets the server loaded (none: no folder configured; the selects are then read-only).
@@ -60,6 +60,7 @@ const formOf = (c: CommunityDetails) => ({
   slug: c.slug,
   portalText: c.portalText ?? '',
   acceptsRegistrations: c.acceptsRegistrations,
+  applicationAlertAddress: c.applicationAlertAddress ?? '',
   ...graceOf(c.commentGraceMinutes),
   storageProfile: c.storageProfile ?? '',
   slideScan: c.slideScanUpload ?? false,
@@ -145,6 +146,7 @@ async function save() {
     slug: form.value.slug,
     portalText: form.value.portalText || null,
     acceptsRegistrations: form.value.acceptsRegistrations,
+    applicationAlertAddress: form.value.applicationAlertAddress.trim(),
     commentGraceMinutes: graceMinutes(),
     storageProfile: form.value.storageProfile || null,
     morphologyField: { ...form.value.morphology },
@@ -177,7 +179,7 @@ async function versionMoved() {
   const result = await getCommunity(communityId);
   if (!result.ok || !community.value) return;
   const before = community.value;
-  const same = (['name', 'description', 'slug', 'portalText', 'acceptsRegistrations', 'commentGraceMinutes', 'storageProfile'] as const)
+  const same = (['name', 'description', 'slug', 'portalText', 'acceptsRegistrations', 'applicationAlertAddress', 'commentGraceMinutes', 'storageProfile'] as const)
     .every((field) => before[field] === result.data[field]);
   community.value = result.data;
   if (!same) form.value = formOf(result.data);
@@ -209,7 +211,7 @@ onMounted(load);
       <AdminDetailTabs :tabs="tabs" :wide="['settings', 'groups', 'members', 'questionnaires']" testid="admin-community">
         <template #tab-settings>
           <form class="panel" @submit.prevent>
-            <FoldPanel :title="t('shell.settings.section.basics')" open :attention="changed('name', 'description', 'slug', 'portalText', 'acceptsRegistrations')">
+            <FoldPanel :title="t('shell.settings.section.basics')" open :attention="changed('name', 'description', 'slug', 'portalText', 'acceptsRegistrations', 'applicationAlertAddress')">
               <div class="fld srow">
                 <div class="slab"><label for="c-name">{{ t('admin.name') }}</label></div>
                 <div class="sctl"><input id="c-name" v-model="form.name" class="inp"></div>
@@ -232,6 +234,13 @@ onMounted(load);
               <div class="fld srow">
                 <div class="slab"><label for="c-registrations">{{ t('admin.community.registrations') }}</label></div>
                 <div class="sctl"><input id="c-registrations" v-model="form.acceptsRegistrations" type="checkbox"></div>
+              </div>
+              <div class="fld srow">
+                <div class="slab">
+                  <label for="c-alert-address">{{ t('admin.community.alertAddress') }}</label>
+                  <p class="hint">{{ t('admin.community.alertAddressHint') }}</p>
+                </div>
+                <div class="sctl"><input id="c-alert-address" v-model="form.applicationAlertAddress" class="inp" type="email" maxlength="200" data-testid="community-alert-address"></div>
               </div>
             </FoldPanel>
             <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan')">

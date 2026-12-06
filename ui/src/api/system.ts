@@ -22,6 +22,8 @@ export interface SystemSettings {
   caseAssistModel?: string | null;
   // One switch for every external provider. Switching it on needs a verified admin session (403 Admin.TwoFactorRequired | Admin.TwoFactorStepUpRequired).
   allowExternalAi?: boolean;
+  // REG1: with no community link and no usable default community a sign-up still makes an account (without an application). Off by default.
+  openSignUp?: boolean;
   // The usable providers, for the drop-down (names, never a key or an address).
   caseAssistModels?: { name: string; model: string; external: boolean }[];
   caseAssistDefaultModel?: string | null;

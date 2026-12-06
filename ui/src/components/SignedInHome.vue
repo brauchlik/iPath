@@ -17,6 +17,9 @@ const { me } = useSession();
 const firstName = computed(() => me.value?.profile.firstName?.trim() ?? '');
 const date = (iso: string) => formatDate(iso, locale.value as Locale);
 
+// REG1: an account that signed up without a community (or that no admin has placed yet) has nothing to wait for but an administrator.
+const waitsForAdministrator = computed(() => !!me.value && me.value.memberships.length === 0 && me.value.pendingApplications.length === 0);
+
 // Memberships and pending applications in one list, by name, each with the user's role there. /me has no "member since"
 // date, so only applications show one.
 type Role = 'Waiting' | 'Member' | 'Admin';
@@ -46,6 +49,10 @@ const communities = computed(() => {
               <p>{{ t('shell.home.pendingText') }}</p>
               <p class="when">{{ t('shell.home.pendingSent', { date: date(application.appliedOn) }) }}</p>
             </div>
+          </div>
+          <div v-if="waitsForAdministrator" class="status" data-testid="waiting-for-administrator">
+            <span class="ic" aria-hidden="true">⏳</span>
+            <div><p>{{ t('shell.home.waitingForAdmin') }}</p></div>
           </div>
           <div v-if="!me.profile.completeness.complete" class="note" data-testid="profile-incomplete">
             <Icon name="info" size="20" /><span>{{ t('shell.home.profileIncomplete') }}</span>
