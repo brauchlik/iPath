@@ -64,7 +64,7 @@ function pick(key: string) {
   grid.value?.setExtra(key);
 }
 
-// A sign-in row: how (or why not), the second factor, the network address when the setting recorded it, and the mark of the per-minute cap.
+// A sign-in row: how (or why not), the network address when the setting recorded it, and the mark of the per-minute cap.
 // Codes the build does not know are shown as they are.
 function signInDetail(row: EventRow): string {
   const d = row.signIn;
@@ -73,7 +73,6 @@ function signInDetail(row: EventRow): string {
   const parts: string[] = [];
   if (d.method) parts.push(known(`admin.system.events.signin.method.${d.method}`, d.method));
   if (d.reason) parts.push(known(`admin.system.events.signin.reason.${d.reason}`, d.reason));
-  if (d.twoFactor) parts.push(t('admin.system.events.signin.twoFactor'));
   if (d.address) parts.push(d.address);
   if (d.capped) parts.push(t('admin.system.events.signin.capped'));
   return parts.join(' · ');

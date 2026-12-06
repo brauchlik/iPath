@@ -84,7 +84,6 @@ export interface EventRow {
 
 export interface SignInDetail {
   method: string | null;
-  twoFactor: boolean | null;
   reason: string | null;
   address: string | null;
   // The last row of the per-minute cap: more failures of this account in that minute are not listed.

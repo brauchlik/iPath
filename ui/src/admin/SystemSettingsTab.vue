@@ -94,6 +94,11 @@ async function guardedExternal(on: boolean) {
   if (on && !(await ensureTwoFactor())) form.value.allowExternalAi = props.settings.allowExternalAi ?? false;
 }
 
+// SIGNIN1: starting to record the network address of every sign-in (personal data) is a sensitive function too: on needs the check, off is free.
+async function guardedAddress(on: boolean) {
+  if (on && !(await ensureTwoFactor())) form.value.recordSignInAddress = props.settings.recordSignInAddress ?? false;
+}
+
 const providers = computed(() => props.settings.caseAssistProviders ?? []);
 const today = computed(() => props.settings.caseAssistToday);
 const defaultModel = computed(() => props.settings.caseAssistDefaultModel ?? null);
@@ -164,7 +169,7 @@ onMounted(async () => {
       </div>
       <div class="srow" data-setting="recordSignInAddress">
         <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
-        <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" /></div>
+        <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" @update:model-value="guardedAddress" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">
