@@ -103,7 +103,7 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
         (await guest.Client.PostAsJsonAsync(url, new { to = scene.Member, kind = "hello", data = "x" }, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await guest.Client.PostAsJsonAsync(url, new { to = scene.Member, kind = "offer", data = new string('a', (16 * 1024) + 1) }, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        // The body limit (128 KB) is Kestrel's; the test host does not enforce it, so a huge body is still refused here by the message limit.
+        // The host's body limit (1 MB) is Kestrel's; the test host does not enforce it, so a large body is refused here by the message limit.
         (await guest.Client.PostAsJsonAsync(url, new { to = scene.Member, kind = "offer", data = new string('a', 200 * 1024) }, Ct)).StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.RequestEntityTooLarge);
         (await guest.Client.PostAsJsonAsync(url, new { to = Guid.NewGuid(), kind = "offer", data = "x" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await guest.Client.PostAsync($"/api/rooms/{scene.Room}/audio/leave", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);

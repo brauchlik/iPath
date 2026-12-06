@@ -29,9 +29,6 @@ public sealed record RoomSignalRequest(Guid To, string? Kind, string? Data);
 // state machine (join, sync, presenter, leave, invite) is RoomStore, called directly as N1b's broadcaster is.
 public static class RoomEndpoints
 {
-    // A signalling message is at most 16 K characters; JSON may escape each into six, plus the frame.
-    private const long SignalBodyLimit = 128 * 1024;
-
     public static IEndpointRouteBuilder MapRoomEndpoints(this IEndpointRouteBuilder routes)
     {
         // Every room route is limited per user or address (rule S11); routes with a policy of their own (create, join, stream, sync, media) keep theirs.
@@ -214,7 +211,6 @@ public static class RoomEndpoints
         audio.MapPost("/signal", async (Guid id, RoomSignalRequest request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
                 await WithCallerAsync(http, id, callers, caller => store.SendSignal(id, caller, request.To, request.Kind, request.Data), _ => TypedResults.NoContent(), ct))
             .RequireRateLimiting(RateLimits.RoomSignal)
-            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(SignalBodyLimit))
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
