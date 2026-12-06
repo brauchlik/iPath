@@ -110,6 +110,17 @@ public static class AccountEndpoints
                     await bus.InvokeAsync(new RecordSignInFailure(address), ct);
                 }
 
+                // SIGNIN1: a refusal of a known account (wrong password, locked, banned, ...) is one entry of the event log, in the account's turn so the
+                // per-minute cap counts exactly. The answer to the caller does not change. An unknown identifier never gets here.
+                if (result.Value.FailureReason is { } failure)
+                {
+                    await gate.RunAsync(AccountKey(accountId), async () =>
+                    {
+                        await bus.InvokeAsync(new RecordSignInFailed(accountId, failure, address), ct);
+                        return true;
+                    }, ct);
+                }
+
                 if (result.Value.ChangeRequired is { } change)
                 {
                     return ResultHttpMapping.ToProblem(result.Value.Refusal!, new Dictionary<string, object?>
@@ -126,6 +137,8 @@ public static class AccountEndpoints
                     return ResultHttpMapping.ToProblem(result.Value.Refusal!);
                 }
 
+                // SIGNIN1: the entry comes first, so a sign-in the log could not record does not happen.
+                await bus.InvokeAsync(new RecordSignedIn(userId, result.Value.Method ?? SignInMethods.Password, address), ct);
                 await signIn.SignInAsync(await FindAsync(users, userId), request.RememberMe);
                 return TypedResults.NoContent();
             })
@@ -141,6 +154,7 @@ public static class AccountEndpoints
         // signs in, like a login.
         group.MapPost("/password/legacy", async (
                 LegacyPasswordChangeRequest request,
+                HttpContext http,
                 IMessageBus bus,
                 AccountGate gate,
                 UserManager<User> users,
@@ -154,6 +168,7 @@ public static class AccountEndpoints
                     return ResultHttpMapping.ToProblem(result.Error);
                 }
 
+                await bus.InvokeAsync(new RecordSignedIn(result.Value, SignInMethods.PasswordChangeProof, SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
                 await signIn.SignInAsync(await FindAsync(users, result.Value), request.RememberMe);
                 return TypedResults.NoContent();
             })

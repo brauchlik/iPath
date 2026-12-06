@@ -2,6 +2,7 @@ using System.Security.Claims;
 using iPath.Api.Accounts;
 using iPath.Api.Http;
 using iPath.Api.Security;
+using iPath.Application.Accounts;
 using iPath.Application.Devices;
 using iPath.Application.Push;
 using iPath.Domain.Common;
@@ -52,6 +53,13 @@ public static class DeviceEndpoints
                     AccountEndpoints.AccountKey(accountId),
                     () => bus.InvokeAsync<Result<PairedDeviceDto, Error>>(new RedeemPairingCode(request.Code, request.DeviceName), ct),
                     ct);
+
+                // SIGNIN1: handing out the device token is the sign-in (later requests with it are not).
+                if (result.IsSuccess)
+                {
+                    await bus.InvokeAsync(new RecordSignedIn(accountId, SignInMethods.DevicePairing, SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
+                }
+
                 return result.ToHttpResult(TypedResults.Ok);
             })
             .AllowAnonymous()

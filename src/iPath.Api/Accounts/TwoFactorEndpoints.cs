@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using iPath.Api.Http;
 using iPath.Api.Security;
 using iPath.Application.Accounts;
+using iPath.Domain.Accounts;
 using iPath.Domain.Common;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -68,6 +69,17 @@ public static class TwoFactorEndpoints
                 if (result is { IsSuccess: true, Value.Refusal: null })
                 {
                     await session.CompleteAsync(http, users, signIn);
+                }
+                else if (result is { IsSuccess: true, Value.Refusal: { } refusal } && refusal.Code == TwoFactorErrors.CodeInvalid.Code)
+                {
+                    // SIGNIN1: the second step of an admin's session failed: one entry for the account (reason code only), capped per minute. A code that
+                    // works is not a sign-in (the cookie was issued at the password step), so it writes nothing.
+                    var accountId = Caller(http, users);
+                    await gate.RunAsync(AccountEndpoints.AccountKey(accountId), async () =>
+                    {
+                        await bus.InvokeAsync(new RecordSignInFailed(accountId, SignInFailureReasons.TwoFactor, SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
+                        return true;
+                    }, ct);
                 }
 
                 return Answer(result, TypedResults.Ok);

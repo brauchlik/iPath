@@ -1,5 +1,6 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Accounts;
+using iPath.Application.Audit;
 using iPath.Application.Authorization;
 using iPath.Domain.Audit;
 using iPath.Domain.Common;
@@ -9,7 +10,12 @@ namespace iPath.Application.Admin;
 
 // S1 (rules E1 to E3): a read-only list over the audit table. What happened, to what, when, by whom; never the payload.
 // By: the display-safe user name (null: "iPath user", or a system action: BySystem).
-public sealed record EventRow(Guid Id, DateTimeOffset OccurredOn, string ObjectType, string ObjectId, string Action, string? By, bool BySystem);
+//
+// SIGNIN1: the one exception to "never the payload" is a sign-in row (object type SignIn): its stored fields are codes and counters, read into SignIn.
+// Address is there only when the system setting "Record the network address of sign-ins" was on when the entry was written.
+public sealed record EventRow(Guid Id, DateTimeOffset OccurredOn, string ObjectType, string ObjectId, string Action, string? By, bool BySystem, SignInDetail? SignIn = null);
+
+public sealed record SignInDetail(string? Method, bool? TwoFactor, string? Reason, string? Address, bool Capped);
 
 public sealed record EventChipCounts(int All, IReadOnlyDictionary<string, int> ByObjectType);
 
@@ -86,12 +92,31 @@ public static class SearchEventsHandler
         var names = ids.Count == 0
             ? []
             : await db.UserNames.Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => PersonNames.ShownUserName(u.UserName), ct);
+        var signInIds = page.Where(e => e.ObjectType == DomainEventMappings.SignInObjectType).Select(e => e.Id).ToList();
+        var signIns = signInIds.Count == 0
+            ? []
+            : (await db.AuditLog.Where(e => signInIds.Contains(e.Id)).Select(e => new { e.Id, e.Payload }).ToListAsync(ct))
+                .ToDictionary(e => e.Id, e => SignInDetailOf(e.Payload));
         var rows = page
             .Select(e => Guid.TryParse(e.UserId, out var id)
-                ? new EventRow(e.Id, e.OccurredOn, e.ObjectType, e.ObjectId, e.Action, names.GetValueOrDefault(id), false)
-                : new EventRow(e.Id, e.OccurredOn, e.ObjectType, e.ObjectId, e.Action, null, true))
+                ? new EventRow(e.Id, e.OccurredOn, e.ObjectType, e.ObjectId, e.Action, names.GetValueOrDefault(id), false, signIns.GetValueOrDefault(e.Id))
+                : new EventRow(e.Id, e.OccurredOn, e.ObjectType, e.ObjectId, e.Action, null, true, signIns.GetValueOrDefault(e.Id)))
             .ToList();
         return new PagedResult<EventRow>(rows, query.Page, query.PageSize, total);
+    }
+
+    // Only the keys SignInAudit writes are read; anything else in the json is ignored.
+    private static SignInDetail SignInDetailOf(string payload)
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(payload);
+        var root = json.RootElement;
+        string? Text(string key) => root.TryGetProperty(key, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+        return new SignInDetail(
+            Text("Method"),
+            root.TryGetProperty("TwoFactor", out var two) && two.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? two.GetBoolean() : null,
+            Text("Reason"),
+            Text("Address"),
+            root.TryGetProperty("Capped", out var capped) && capped.ValueKind == System.Text.Json.JsonValueKind.True);
     }
 }
 

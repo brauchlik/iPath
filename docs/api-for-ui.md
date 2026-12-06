@@ -1239,15 +1239,31 @@ Rule tables: the S1 report (project archive) (V: version tokens, S: system setti
     on the existing `ModifiedOn` column, as a string; `"0"` before the first save). Stale: `409 Conflict.Concurrency`.
   - **System settings:** `GET /api/admin/settings` and `PUT /api/admin/settings` (system admins) are one object:
     `{defaultCommunityId, contactAddress, draftRetentionDays (1..3650, 30), eventLogRetentionDays (1..3650, 365), readOnly, readOnlyMessage, activeLanguages
-    (null = all; English always in), adminSetsImportedPasswords (PWSET1, default false), version, and since AI1a caseAssistEnabled, caseAssistModel, allowExternalAi (section 7t; optional in the PUT), and since REG1 openSignUp (default false; optional in the PUT: left out keeps the stored value), and since ERRLOG1 errorLogRetentionDays (7..365, 30; optional in the PUT: left out keeps the stored value; `400 Settings.ErrorLogRetention`)}`; the PUT takes every other field. Errors `400 Settings.ContactAddress | DraftRetention | EventLogRetention |
+    (null = all; English always in), adminSetsImportedPasswords (PWSET1, default false), version, and since AI1a caseAssistEnabled, caseAssistModel, allowExternalAi (section 7t; optional in the PUT), and since REG1 openSignUp (default false; optional in the PUT: left out keeps the stored value), and since ERRLOG1 errorLogRetentionDays (7..365, 30; optional in the PUT: left out keeps the stored value; `400 Settings.ErrorLogRetention`), and since SIGNIN1 recordSignInAddress (default false; optional in the PUT: left out keeps the stored value; see the event log below)}`; the PUT takes every other field. Errors `400 Settings.ContactAddress | DraftRetention | EventLogRetention |
     ReadOnlyMessage | Languages | AdminSetsImportedPasswordsRequired`, `404 Community.NotFound`. Audited `SettingsChanged` with the field names only.
 - **Status (anonymous):** `GET /api/system/status` → `{readOnly, readOnlyMessage, activeLanguages, contactAddress, uiBuild, version, commit, builtOn}` for the band, the language switcher, the Help page and the About page's build line (VERSION2: `version`, `commit` and `builtOn` are the server's build, the same as `GET /api/version`); nothing else. `uiBuild` (UPD1) is the id of the UI build the server serves (the content of `build-id.txt` in wwwroot, written by the UI build; null when no built UI is served, as behind the dev server). The page keeps the id it was built with; when the two differ, the server was updated since the page was loaded, and a thin bar offers a reload. The UI already asks this call every minute, so the hint needs no extra request. A failed load of a page part (the old file names are gone) reloads the page once; a second failure within a minute shows "The application was updated. Reload this page." instead.
 - **Read-only mode:** while on, every write (not GET, HEAD, OPTIONS) under `/api` answers `503` ProblemDetails `System.ReadOnly` (`detail` = the message) before
   the endpoint runs, except for system admins and the sign-in routes (login, logout, legacy password). The CLI and background work are not blocked.
 - **Retention:** one daily cleanup purges trashed drafts older than `draftRetentionDays` (audited `Purged`) and one deletes audit rows older than `eventLogRetentionDays`.
 - **Event log** (system admins and developers): `POST /api/admin/events/search {search?, objectType?, from?, to?, page, pageSize (≤100)}` →
-  `{items: [{id, occurredOn, objectType, objectId, action, by, bySystem}], page, pageSize, totalCount}`, newest first; `POST /api/admin/events/counts
-  {search?, from?, to?}` → `{all, byObjectType}`. No payload, ever.
+  `{items: [{id, occurredOn, objectType, objectId, action, by, bySystem, signIn?}], page, pageSize, totalCount}`, newest first; `POST /api/admin/events/counts
+  {search?, from?, to?}` → `{all, byObjectType}`. No payload, except on a sign-in row (below).
+- **Sign-ins in the event log** (SIGNIN1): rows with `objectType` `SignIn` (the UI chip "Sign-ins"; `objectId` and `by` are the account), actions `SignedIn` and `SignInFailed`,
+  in the same table, swept with the same retention. Read by whoever reads the event log, nobody else. `signIn` is only on those rows:
+  `{method, twoFactor, reason, address, capped}`. **The stored fields are exactly these** (inside the entry's existing json payload; no column):
+  `SignedIn`: `Method` (`Password`, `LegacyPassword`, `PasswordChangeProof`, `Google`, `Oidc`, `DevicePairing`), `TwoFactor` (always `false`: there is no second step at
+  sign-in, see `docs/design/admin-2fa.md`), `Address` (only while the setting below is on); `SignInFailed`: `Reason` (`WrongPassword`, `Locked`, `NotConfirmed`, `Banned`,
+  `Disabled`, `TwoFactor`), `Address` (as above), `Capped` (only on the last row the cap allows). Plus the entry's own `occurredOn`, `userId` (the account) and `objectId` (the account).
+  Never stored: a user agent, anything typed (an identifier, a password, a code), anything about an unknown account.
+  **When an entry is written:** `SignedIn` when a cookie is about to be issued (password, the legacy password, the step with the proof after "password change required", Google, OpenID
+  Connect) and when a device token is issued by pairing (`DevicePairing`). `SignInFailed` only for an account that exists: a wrong or empty password, a locked account, a banned,
+  disabled or unconfirmed one (also through Google or OpenID Connect), and a wrong code at `POST /api/account/two-factor/verify`. An unknown identifier, a sign-in that must change its
+  password first, a request with a device or API token, a refresh of the cookie, an upload link and a room guest write nothing. A burst is capped at 5 `SignInFailed` rows per account per
+  minute; the fifth carries `Capped: true` and the failures after it, within the minute, are not listed (the audit table stays append-only; the per-address limit still counts them).
+  **The network address** is recorded only while the system setting `recordSignInAddress` is on (Administration > System > Settings, "Record the network address of sign-ins"; default
+  off; changing it needs no verified session). It is the address `SignInAddress.Key` gives for the request: the remote end as ASP.NET sees it, a forwarded address only from the trusted
+  proxies (`Hosting:TrustedProxies`, `Hosting:TrustedNetworks`), an IPv4-mapped IPv6 address as IPv4, any other IPv6 address as its /64 prefix. It is personal data, kept for the
+  event-log retention; entries written while the setting was on keep it after the setting goes off, and age out with the retention.
 - **Server page** (developers only): `GET /api/admin/server` → `{version, maxUploadBytes, paths: [{name, path, exists}], storageProfiles, defaultStorageProfile,
   config: [{key, value, secret, isSet}]}`; `config` is a fixed list of keys, a secret shows only the mask and whether it is set.
 
