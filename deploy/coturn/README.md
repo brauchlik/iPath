@@ -39,11 +39,14 @@ Rooms__Audio__IceServers__1__Secret=<the TURN_SECRET value>
 ```
 
 A public STUN server shows the participants' IP addresses to its provider; no audio passes through it. Your own coturn is both STUN and TURN, so line 0 can be left out.
-Credentials for the TURN lines are made by iPath per member and expire (60 minutes by default); the secret never reaches a browser.
+Credentials for the TURN lines are made by iPath per member and expire after `Rooms__Audio__CredentialMinutes` (60 by default; a relayed call longer than that may drop and is joined again, so raise it for long sessions); the secret never reaches a browser.
 
 ## Safety notes
 
-- The relay refuses peers on private, loopback, link-local and reserved addresses (`denied-peer-ip`), so it cannot be used to reach the network it sits in. For a test between people who are all on one
-  private LAN, add one `allowed-peer-ip=` line for that LAN to `turnserver.conf` (the comment in the file says where) and remove it afterwards.
-- No remote command line (`no-cli`), no multicast peers, small quotas. coturn logs to the container output.
+- **UDP relays only** (`no-tcp-relay`). Without it anyone holding a credential (every member or guest of a live room can get one) could use the server as a TCP proxy to any public address. `?transport=tcp` in the TURN address is unaffected: that is how a browser reaches the server.
+- **The relay refuses peers it must never reach** (`denied-peer-ip`): private, loopback, link-local, carrier-grade NAT, documentation and reserved IPv4 ranges, and the IPv6 equivalents (IPv4-mapped, NAT64, 6to4, Teredo, unique-local, link-local, site-local), so it cannot be used to reach the network it sits in. coturn takes **ranges** (`a-b`), not CIDR masks (a mask is refused at start and then denies nothing), and the unspecified address `::` must not be listed (it makes coturn refuse every IPv4 peer).
+- **It also refuses its own address.** `compose.coturn.yml` adds the public part of `TURN_EXTERNAL_IP` and every address in `TURN_DENY_IP` as denied peers when the container starts, so a relay cannot be pointed back at this host or, through the firewall, at what sits behind it. A host that has its public address itself (no `TURN_EXTERNAL_IP`) must name it in `TURN_DENY_IP`.
+- For a test between people who are all on one private LAN, add one `allowed-peer-ip=` line for that LAN to `turnserver.conf` (the comment in the file says where) and remove it afterwards.
+- No remote command line (`no-cli`), no multicast peers, small quotas (12 allocations per credential, 120 in all: a relay for a handful of people).
+- **What coturn knows and logs.** coturn sees the network addresses of everyone it relays for and writes them, with the credential's user name (`<expiry>:<member id>`, no person data), to the container's output; keep that log as long as you keep any access log, no longer. **The shared secret is in the container's environment** (it is passed in `coturn.env`, appended to a temporary config inside the container, and is visible to anyone who can run `docker inspect` or read `/proc` on that host): keep `coturn.env` at mode 0600 and treat the host as holding the secret. Anyone with the secret can mint credentials, so change it (and iPath's copy) if it leaks.
 - Do not run it on a host whose public interface you did not mean to expose; for a local try-out set `TURN_LISTEN_IP=127.0.0.1` in `coturn.env`.

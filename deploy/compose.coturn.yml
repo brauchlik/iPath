@@ -35,6 +35,9 @@ services:
           printf 'realm=%s\n' "$${TURN_REALM:?TURN_REALM is not set}"
           printf 'min-port=%s\nmax-port=%s\n' "$${TURN_MIN_PORT:-49160}" "$${TURN_MAX_PORT:-49200}"
           if [ -n "$${TURN_EXTERNAL_IP:-}" ]; then printf 'external-ip=%s\n' "$$TURN_EXTERNAL_IP"; fi
+          # Never relay to this host itself: its public address (the first part of TURN_EXTERNAL_IP) and any further addresses of it in TURN_DENY_IP (comma separated).
+          if [ -n "$${TURN_EXTERNAL_IP:-}" ]; then printf 'denied-peer-ip=%s\n' "$${TURN_EXTERNAL_IP%%/*}"; fi
+          for ip in $$(printf '%s' "$${TURN_DENY_IP:-}" | tr ',' ' '); do printf 'denied-peer-ip=%s\n' "$$ip"; done
           if [ -n "$${TURN_LISTEN_IP:-}" ]; then printf 'listening-ip=%s\nrelay-ip=%s\n' "$$TURN_LISTEN_IP" "$$TURN_LISTEN_IP"; fi
         } >> "$$conf"
         exec turnserver -c "$$conf"
