@@ -32,6 +32,8 @@
   "account.login.resend": "Send the confirmation email again",
   "account.login.withProvider": "Sign in with {name}",
   "account.login.orEmail": "or with email",
+  "account.password.repeat": "Repeat password",
+  "account.password.mismatch": "The passwords do not match.",
   "account.password.rulesTitle": "Password rules",
   "account.password.rule.length": "{min}+ characters",
   "account.password.rule.upper": "upper case",

@@ -6,6 +6,7 @@ import { completeLegacyPassword } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import { currentLegacyStep, endLegacyStep } from '../account/legacyStep';
 import { brokenRules } from '../account/passwordRules';
+import { repeatProblem } from '../account/passwordRepeat';
 import PasswordField from '../components/PasswordField.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
@@ -20,6 +21,9 @@ const step = currentLegacyStep();
 
 const account = ref(step?.account ?? '');
 const password = ref('');
+const repeat = ref('');
+const showPassword = ref(false);
+const repeatError = ref('');
 const busy = ref(false);
 const fieldError = ref('');
 const failureKey = ref('');
@@ -35,6 +39,11 @@ async function focusPassword() {
   document.getElementById('lp-password')?.focus();
 }
 
+async function focusRepeat() {
+  await nextTick();
+  document.getElementById('lp-repeat')?.focus();
+}
+
 async function submit() {
   if (!step) {
     await backToSignIn(null);
@@ -42,11 +51,18 @@ async function submit() {
   }
 
   failureKey.value = '';
+  repeatError.value = '';
   fieldError.value = !password.value
     ? 'error.Account.PasswordRequired'
     : brokenRules(step.rules, password.value).length > 0 ? 'error.Account.WeakPassword' : '';
   if (fieldError.value) {
     await focusPassword();
+    return;
+  }
+
+  repeatError.value = repeatProblem(password.value, repeat.value);
+  if (repeatError.value) {
+    await focusRepeat();
     return;
   }
 
@@ -99,8 +115,12 @@ async function submit() {
       </NoticeBox>
       <TextField id="lp-account" v-model="account" :label="t('account.legacy.account')" autocomplete="username" readonly />
       <PasswordField
-        id="lp-password" v-model="password" :label="t('account.legacy.newPassword')" autocomplete="new-password"
-        :rules="step?.rules ?? null" :error="fieldError ? t(fieldError) : ''"
+        id="lp-password" v-model="password" v-model:visible="showPassword" :label="t('account.legacy.newPassword')"
+        autocomplete="new-password" :rules="step?.rules ?? null" controls="lp-repeat" :error="fieldError ? t(fieldError) : ''"
+      />
+      <PasswordField
+        id="lp-repeat" v-model="repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
+        autocomplete="new-password" no-toggle :error="repeatError ? t(repeatError) : ''"
       />
       <p class="hintline">{{ t('account.legacy.shortTime') }}</p>
       <div class="grow" />

@@ -282,6 +282,7 @@ test('screens: legacy first day', async ({ page }) => {
   });
 
   await page.getByLabel('New password').fill('Pathology-Slide-7');
+  await page.getByLabel('Repeat password').fill('Pathology-Slide-7');
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByTestId('terms-gate')).toBeVisible();
   await shoot(page, 'a7-03-terms-gate', async () => {

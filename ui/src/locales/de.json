@@ -34,6 +34,8 @@
   "account.login.resend": "Bestätigungs-E-Mail erneut senden",
   "account.login.withProvider": "Anmelden mit {name}",
   "account.login.orEmail": "oder mit E-Mail",
+  "account.password.repeat": "Passwort wiederholen",
+  "account.password.mismatch": "Die Passwörter stimmen nicht überein.",
   "account.password.rulesTitle": "Passwortregeln",
   "account.password.rule.length": "mindestens {min} Zeichen",
   "account.password.rule.upper": "Grossbuchstabe",

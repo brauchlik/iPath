@@ -80,6 +80,7 @@ export async function registerThroughUi(page: Page, user: ReturnType<typeof synt
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('User name').fill(user.userName);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByLabel('Repeat password').fill(user.password);
   await page.getByLabel('I accept the terms of use and the community rules').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/account\/check-mail$/);

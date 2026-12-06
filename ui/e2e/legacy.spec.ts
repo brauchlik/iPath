@@ -56,6 +56,7 @@ test('legacy user: sign in by user name → new password → accept the terms �
   await expect(page.getByText('The password does not meet all the rules below.')).toBeVisible();
   await expect(page.getByLabel('New password')).toBeFocused();
   await page.getByLabel('New password').fill(newPassword);
+  await page.getByLabel('Repeat password').fill(newPassword);
   await expect(page.locator('.rules li.ok')).toHaveCount(5);
   await page.getByRole('button', { name: 'Save and continue' }).click();
 
@@ -100,6 +101,7 @@ test('legacy user: a proof used meanwhile leads back to sign-in with a clear mes
   expect(finished.status()).toBe(204);
 
   await page.getByLabel('New password').fill('Another-Slide-8');
+  await page.getByLabel('Repeat password').fill('Another-Slide-8');
   await page.getByRole('button', { name: 'Save and continue' }).click();
 
   await expect(page).toHaveURL(/\/login$/);

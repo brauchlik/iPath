@@ -5,6 +5,7 @@ import { resetPassword } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import { consumeLinkParams, type LinkParams } from '../account/linkFragment';
 import { brokenRules } from '../account/passwordRules';
+import { repeatProblem } from '../account/passwordRepeat';
 import { usePasswordRules } from '../account/usePasswordRules';
 import NoticeBox from '../components/NoticeBox.vue';
 import PasswordField from '../components/PasswordField.vue';
@@ -17,6 +18,9 @@ const { t } = useI18n();
 const { rules } = usePasswordRules();
 const state = ref<State>('form');
 const password = ref('');
+const repeat = ref('');
+const showPassword = ref(false);
+const repeatError = ref('');
 const busy = ref(false);
 const fieldError = ref('');
 const failureKey = ref('');
@@ -41,6 +45,7 @@ async function submit() {
   }
 
   failureKey.value = '';
+  repeatError.value = '';
   fieldError.value = !password.value
     ? 'error.Account.PasswordRequired'
     : rules.value && brokenRules(rules.value, password.value).length > 0 ? 'error.Account.WeakPassword' : '';
@@ -50,12 +55,20 @@ async function submit() {
     return;
   }
 
+  repeatError.value = repeatProblem(password.value, repeat.value);
+  if (repeatError.value) {
+    await nextTick();
+    document.getElementById('rp-repeat')?.focus();
+    return;
+  }
+
   busy.value = true;
   const result = await resetPassword({ userId: link.userId, token: link.token, newPassword: password.value });
   busy.value = false;
   if (result.ok) {
     link = null;
     password.value = '';
+    repeat.value = '';
     state.value = 'done';
     await nextTick();
     heading.value?.focus();
@@ -93,8 +106,12 @@ async function submit() {
         <span>{{ failureKey ? t(failureKey) : '' }}</span>
       </NoticeBox>
       <PasswordField
-        id="rp-password" v-model="password" :label="t('account.reset.newPassword')" autocomplete="new-password"
-        :rules="rules" :error="fieldError ? t(fieldError) : ''"
+        id="rp-password" v-model="password" v-model:visible="showPassword" :label="t('account.reset.newPassword')"
+        autocomplete="new-password" :rules="rules" controls="rp-repeat" :error="fieldError ? t(fieldError) : ''"
+      />
+      <PasswordField
+        id="rp-repeat" v-model="repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
+        autocomplete="new-password" no-toggle :error="repeatError ? t(repeatError) : ''"
       />
       <div class="grow" />
       <button class="btn" type="submit" :disabled="busy">{{ busy ? t('account.reset.saving') : t('account.reset.submit') }}</button>
