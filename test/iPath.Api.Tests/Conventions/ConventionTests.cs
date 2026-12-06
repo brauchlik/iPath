@@ -171,6 +171,10 @@ public sealed class ConventionTests
             "ThrottleSignInHandler",
             "RecordSignInFailureHandler",
 
+            // SIGNIN1: the audit entries of a sign-in, written by the sign-in endpoints themselves (never bound from a request body).
+            "RecordSignedInHandler",
+            "RecordSignInFailedHandler",
+
             // CT1: a page is public text (imprint, privacy, the front page); nobody's rights are asked. The news handlers are not here: they ask the
             // authorizer who is reading, because what a reader sees depends on it.
             "GetPageHandler",

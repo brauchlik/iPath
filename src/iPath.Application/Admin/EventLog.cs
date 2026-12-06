@@ -12,8 +12,8 @@ namespace iPath.Application.Admin;
 // By: the display-safe user name (null: "iPath user", or a system action: BySystem).
 //
 // SIGNIN1: the one exception to "never the payload" is a sign-in row (object type SignIn): its stored fields are codes and counters, read into SignIn.
-// Address is there only when the system setting "Record the network address of sign-ins" was on when the entry was written.
-public sealed record EventRow(Guid Id, DateTimeOffset OccurredOn, string ObjectType, string ObjectId, string Action, string? By, bool BySystem, SignInDetail? SignIn = null);
+// A row of any other type has no SignIn member at all. Address is there only when the system setting "Record the network address of sign-ins" was on when the entry was written.
+public sealed record EventRow(Guid Id, DateTimeOffset OccurredOn, string ObjectType, string ObjectId, string Action, string? By, bool BySystem, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignInDetail? SignIn = null);
 
 public sealed record SignInDetail(string? Method, bool? TwoFactor, string? Reason, string? Address, bool Capped);
 
