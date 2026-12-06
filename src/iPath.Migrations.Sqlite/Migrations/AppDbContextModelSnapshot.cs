@@ -1455,6 +1455,8 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("ReadOnlyMessage");
 
+                            b1.Property<bool>("RecordSignInAddress");
+
                             b1.Property<Guid?>("SendingPausedBy");
 
                             b1.Property<long?>("SendingPausedOn");
