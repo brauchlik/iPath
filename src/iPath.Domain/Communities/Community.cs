@@ -13,7 +13,8 @@ public sealed record CommunityValues(
     string? Description,
     string? Slug,
     string? PortalText,
-    bool AcceptsRegistrations);
+    bool AcceptsRegistrations,
+    string? ApplicationAlertAddress = null);
 
 // One changed field of an edit. The audit mapping decides which values it records.
 public sealed record CommunityFieldChange(string Field, string? Old, string? New);
@@ -26,6 +27,7 @@ public sealed class Community : AuditableEntity
     public const int SlugMinLength = 3;
     public const int SlugMaxLength = 50;
     public const int PortalTextMaxLength = 20_000;
+    public const int ApplicationAlertAddressMaxLength = 200;
 
     private Community(Guid id, string name, string slug)
         : base(id)
@@ -58,6 +60,14 @@ public sealed class Community : AuditableEntity
     {
         get => Settings.AcceptsRegistrations;
         private set => Settings = Settings with { AcceptsRegistrations = value };
+    }
+
+    // REG1: one optional contact address that gets the "new application" notice (the link to the Applications tab, nothing about the person)
+    // instead of the community's admins. None: the admins do. Format checked only; never written to the audit trail (see DomainEventMappings).
+    public string? ApplicationAlertAddress
+    {
+        get => Settings.ApplicationAlertAddress;
+        private set => Settings = Settings with { ApplicationAlertAddress = value };
     }
 
     // Whether cases in this community's groups may hold folders; a group may override it. No API yet.
@@ -97,6 +107,7 @@ public sealed class Community : AuditableEntity
             Description = v.Description,
             PortalText = v.PortalText,
             AcceptsRegistrations = v.AcceptsRegistrations,
+            ApplicationAlertAddress = v.ApplicationAlertAddress,
         };
         community.Raise(new CommunityCreated(community.Id, community.Name, community.Slug, occurredOn));
         return community;
@@ -319,7 +330,13 @@ public sealed class Community : AuditableEntity
             return CommunityErrors.PortalTextLength;
         }
 
-        return new CommunityValues(name, description, slug, portalText, values.AcceptsRegistrations);
+        var alertAddress = Clean(values.ApplicationAlertAddress);
+        if (alertAddress is not null && (alertAddress.Length > ApplicationAlertAddressMaxLength || !EmailAddress.IsValid(alertAddress)))
+        {
+            return CommunityErrors.ApplicationAlertAddress;
+        }
+
+        return new CommunityValues(name, description, slug, portalText, values.AcceptsRegistrations, alertAddress);
     }
 
     // Takes validated values (Validate). Raises one event listing the fields that changed; nothing if none did.
@@ -331,6 +348,7 @@ public sealed class Community : AuditableEntity
         Track(changes, nameof(Description), Description, values.Description);
         Track(changes, nameof(PortalText), PortalText, values.PortalText);
         Track(changes, nameof(AcceptsRegistrations), AcceptsRegistrations.ToString(), values.AcceptsRegistrations.ToString());
+        Track(changes, nameof(ApplicationAlertAddress), ApplicationAlertAddress, values.ApplicationAlertAddress);
         if (changes.Count == 0)
         {
             return;
@@ -342,6 +360,7 @@ public sealed class Community : AuditableEntity
         Description = values.Description;
         PortalText = values.PortalText;
         AcceptsRegistrations = values.AcceptsRegistrations;
+        ApplicationAlertAddress = values.ApplicationAlertAddress;
         Version++;
         Raise(new CommunityEdited(Id, changes, occurredOn));
     }
@@ -382,6 +401,9 @@ public sealed record CommunitySettingsData
     public string? PortalText { get; init; }
 
     public bool AcceptsRegistrations { get; init; }
+
+    // REG1. Absent = none.
+    public string? ApplicationAlertAddress { get; init; }
 
     public bool FoldersAllowed { get; init; }
 

@@ -21,6 +21,7 @@ internal sealed class CommunityConfiguration : IEntityTypeConfiguration<Communit
         builder.HasIndex(c => c.Slug).IsUnique();
         builder.Ignore(c => c.PortalText);
         builder.Ignore(c => c.AcceptsRegistrations);
+        builder.Ignore(c => c.ApplicationAlertAddress);
         builder.Ignore(c => c.FoldersAllowed);
         builder.ComplexProperty(c => c.Settings, pb => pb.ToJson());
         builder.Ignore(c => c.GeneralFormQuestionnaireId);

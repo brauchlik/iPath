@@ -1479,6 +1479,8 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<bool>("AcceptsRegistrations");
 
+                            b1.Property<string>("ApplicationAlertAddress");
+
                             b1.Property<bool?>("CommentActive");
 
                             b1.Property<bool?>("CommentMorphologyOn");
