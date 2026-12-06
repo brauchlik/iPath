@@ -47,6 +47,20 @@ filter_allowed() {
     { p = index($0, ":"); f = substr($0, 1, p - 1); r = substr($0, p + 1); q = index(r, ":"); t = substr(r, q + 1); sub(/\r$/, "", t); k = f "\t" t; if (ok[k] > 0) ok[k]--; else print }'
 }
 
+# The relay's example config lists the private ranges it must refuse. ONLY those lines of that one file are let through the private-ipv4 rule: a
+# denied-peer-ip / allowed-peer-ip line that is exactly "<address>-<address>", and the one comment line that shows the allowed-peer-ip switch. Any other
+# line of the file (a listening-ip, a single address, a range with a trailing remark) is reported like anywhere else. tools/check-private-strings-selftest.sh shows it.
+coturn_range_lines() {
+  awk '{
+    p = index($0, ":"); f = substr($0, 1, p - 1); r = substr($0, p + 1); q = index(r, ":"); t = substr(r, q + 1); sub(/\r$/, "", t)
+    quad = "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+"
+    if (f == "deploy/coturn/turnserver.conf.example" &&
+        (t ~ ("^(denied|allowed)-peer-ip=" quad "-" quad "$") ||
+         t ~ ("^# add the line  allowed-peer-ip=" quad "-" quad "  \\(or the range of your LAN\\), which wins over the denied range\\. Remove it again afterwards\\.$"))) next
+    print }'
+}
+line_filter=""
+
 # report <label> <git grep args...>: runs git grep, prints file:line (and the line with --show).
 report() {
   local label=$1; shift
@@ -55,6 +69,7 @@ report() {
   if [ "$status" -eq 1 ]; then return 0; fi
   if [ "$status" -ne 0 ]; then echo "check-private-strings: git grep failed for $label: $out" >&2; exit 2; fi
   if [ "$use_allow" -eq 1 ]; then out=$(printf '%s\n' "$out" | filter_allowed); [ -n "$out" ] || return 0; fi
+  if [ -n "$line_filter" ]; then out=$(printf '%s\n' "$out" | "$line_filter"); [ -n "$out" ] || return 0; fi
   findings=1
   if [ "$show" -eq 1 ]; then
     printf '%s\n' "$out" | sed "s/^/[$label] /"
@@ -71,8 +86,9 @@ report home-directory -e '(^|[^A-Za-z0-9_<])/home/[A-Za-z_][A-Za-z0-9_.-]*/' \
 
 # Private IPv4 host addresses. Masks like 172.16.0.0/12 are the documented defaults; test/ uses synthetic addresses.
 ip='(^|[^0-9A-Za-z_.-])(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})([^0-9/]|/(3[0-2]|2[5-9])|$)'
-# deploy/coturn/turnserver.conf.example lists the private ranges a relay must refuse (they are ranges, not hosts; coturn takes no masks).
-report private-ipv4 -e "$ip" -- . "${skip[@]}" ':!test/**' ':!Directory.Packages.props' ':!THIRD-PARTY-NOTICES.md' ':!deploy/coturn/turnserver.conf.example'
+line_filter=coturn_range_lines
+report private-ipv4 -e "$ip" -- . "${skip[@]}" ':!test/**' ':!Directory.Packages.props' ':!THIRD-PARTY-NOTICES.md'
+line_filter=""
 
 # PEM private-key header; the tests' placeholder body "FAKE" is not a key.
 pem_out=$(git grep -nIE -e 'BEGIN [A-Z ]*PRIVATE KEY' -- . "${skip[@]}" 2>/dev/null | grep -vE 'PRIVATE KEY-----\\nFAKE\\n' || true)

@@ -18,10 +18,12 @@ These patterns are safe to publish and run everywhere, including CI without any 
 | Rule | What it finds | Allowed |
 |---|---|---|
 | `home-directory` | `/home/<name>/`, `/Users/<name>/`, `C:\Users\<name>`, `/run/user/<number>` | the placeholders `<user>` and `<uid>` |
-| `private-ipv4` | `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x` as an address | network masks such as `172.16.0.0/12`; everything under `test/` (synthetic addresses); `deploy/coturn/turnserver.conf.example`, which lists the private ranges the relay must refuse |
+| `private-ipv4` | `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x` as an address | network masks such as `172.16.0.0/12`; everything under `test/` (synthetic addresses); in `deploy/coturn/turnserver.conf.example` only the lines `denied-peer-ip=<address>-<address>` / `allowed-peer-ip=<address>-<address>` and the one comment that shows the `allowed-peer-ip` switch (the private ranges the relay must refuse); any other line of that file is still reported |
 | `private-key` | a PEM `BEGIN ... PRIVATE KEY` header | the placeholder body `FAKE` used by tests |
 
 `package-lock.json` files and `licenses/` are skipped: they carry other people's data.
+
+The coturn exception is one awk filter in the script, not a path exclusion. `tools/check-private-strings-selftest.sh` proves it in a throw-away repository: the committed file is clean, and a stray `listening-ip`, a single `allowed-peer-ip` address, a range with a trailing remark or a `relay-ip` appended to it is reported.
 
 ## The private part (needs a pattern file)
 
