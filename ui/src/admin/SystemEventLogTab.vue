@@ -12,7 +12,7 @@ import type { GridHandle } from './gridHandle';
 // Mockup 18, Event log tab (system admins and developers): our internal audit log, read only, newest first, 25 per page: search, period
 // and object-type chips with counts. What happened, to what, by whom: never the content. The case link of the mockup (a case's events and
 // notifications) is not built: no such read exists.
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const grid = ref<GridHandle | null>(null);
 const period = ref('');
 const periods = computed(() => [
@@ -25,6 +25,7 @@ const chips = computed(() => [
   { key: 'all', label: t('admin.system.events.type.all') },
   { key: 'Case', label: t('admin.system.events.type.Case') },
   { key: 'User', label: t('admin.system.events.type.User') },
+  { key: 'SignIn', label: t('admin.system.events.type.SignIn') },
   { key: 'Group', label: t('admin.system.events.type.Group') },
   { key: 'Community', label: t('admin.system.events.type.Community') },
   { key: 'Questionnaire', label: t('admin.system.events.type.Questionnaire') },
@@ -33,6 +34,7 @@ const chips = computed(() => [
 const objectLabels = computed<Record<string, string>>(() => ({
   Case: t('admin.system.events.of.Case'),
   User: t('admin.system.events.of.User'),
+  SignIn: t('admin.system.events.of.SignIn'),
   Group: t('admin.system.events.of.Group'),
   Community: t('admin.system.events.of.Community'),
   Questionnaire: t('admin.system.events.of.Questionnaire'),
@@ -62,6 +64,21 @@ function pick(key: string) {
   grid.value?.setExtra(key);
 }
 
+// A sign-in row: how (or why not), the second factor, the network address when the setting recorded it, and the mark of the per-minute cap.
+// Codes the build does not know are shown as they are.
+function signInDetail(row: EventRow): string {
+  const d = row.signIn;
+  if (!d) return '';
+  const known = (key: string, code: string) => (te(key) ? t(key) : code);
+  const parts: string[] = [];
+  if (d.method) parts.push(known(`admin.system.events.signin.method.${d.method}`, d.method));
+  if (d.reason) parts.push(known(`admin.system.events.signin.reason.${d.reason}`, d.reason));
+  if (d.twoFactor) parts.push(t('admin.system.events.signin.twoFactor'));
+  if (d.address) parts.push(d.address);
+  if (d.capped) parts.push(t('admin.system.events.signin.capped'));
+  return parts.join(' · ');
+}
+
 const shortId = (row: EventRow) => (row.objectId.length > 12 ? `${row.objectId.slice(0, 8)}…` : row.objectId);
 </script>
 
@@ -83,11 +100,11 @@ const shortId = (row: EventRow) => (row.objectId.length > 12 ? `${row.objectId.s
     <template #cell-occurredOn="{ row }">
       <span class="nw hide-phone">{{ formatShortDateTime(row.occurredOn, locale as Locale) }}</span>
       <!-- On a phone this cell is the whole row: the event, then the object, who and when. -->
-      <span class="pfirst">{{ row.action }}</span>
+      <span class="pfirst">{{ row.action }}<template v-if="row.signIn"> · {{ signInDetail(row) }}</template></span>
       <small class="pline">{{ typeLabel(row.objectType) }} {{ shortId(row) }} · {{ row.bySystem ? t('admin.system.events.system') : (row.by ?? t(ipathUserKey)) }} · {{ formatShortDateTime(row.occurredOn, locale as Locale) }}</small>
     </template>
     <template #cell-object="{ row }">{{ typeLabel(row.objectType) }} <span class="mono" :title="row.objectId">{{ shortId(row) }}</span></template>
-    <template #cell-action="{ row }">{{ row.action }}</template>
+    <template #cell-action="{ row }">{{ row.action }}<small v-if="row.signIn" class="mono sdetail" data-testid="signin-detail"> {{ signInDetail(row) }}</small></template>
     <template #cell-by="{ row }">{{ row.bySystem ? t('admin.system.events.system') : (row.by ?? t(ipathUserKey)) }}</template>
     <template #footer>
       <p class="note2">{{ t('admin.system.events.note') }}</p>

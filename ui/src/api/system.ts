@@ -24,6 +24,8 @@ export interface SystemSettings {
   allowExternalAi?: boolean;
   // REG1: with no community link and no usable default community a sign-up still makes an account (without an application). Off by default.
   openSignUp?: boolean;
+  // SIGNIN1: sign-in entries of the event log carry the network address while on (personal data, kept for the event-log retention). Off by default.
+  recordSignInAddress?: boolean;
   // ERRLOG1: how long the developers' error log keeps its entries (7 to 365; 30 by default). Left out by an older server; the PUT keeps what it has.
   errorLogRetentionDays?: number;
   // The usable providers, for the drop-down (names, never a key or an address).
@@ -76,6 +78,17 @@ export interface EventRow {
   action: string;
   by: string | null;
   bySystem: boolean;
+  // SIGNIN1: only on a sign-in row (objectType 'SignIn'): codes and counters. address only when the system setting recorded it.
+  signIn?: SignInDetail | null;
+}
+
+export interface SignInDetail {
+  method: string | null;
+  twoFactor: boolean | null;
+  reason: string | null;
+  address: string | null;
+  // The last row of the per-minute cap: more failures of this account in that minute are not listed.
+  capped: boolean;
 }
 
 export interface EventCounts {

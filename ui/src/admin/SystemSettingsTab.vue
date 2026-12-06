@@ -36,6 +36,7 @@ function draftOf(settings: SystemSettings) {
     caseAssistModel: settings.caseAssistModel ?? '',
     allowExternalAi: settings.allowExternalAi ?? false,
     openSignUp: settings.openSignUp ?? false,
+    recordSignInAddress: settings.recordSignInAddress ?? false,
   };
 }
 
@@ -68,6 +69,7 @@ async function save() {
     caseAssistModel: f.caseAssistModel,
     allowExternalAi: f.allowExternalAi,
     openSignUp: f.openSignUp,
+    recordSignInAddress: f.recordSignInAddress,
   });
   saving.value = false;
   bad.value = !result.ok;
@@ -159,6 +161,10 @@ onMounted(async () => {
       <div class="srow" data-setting="openSignUp">
         <div class="slab"><b>{{ t('admin.system.openSignUp') }}</b><small>{{ t('admin.system.openSignUpHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.openSignUp" :label="t('admin.system.openSignUp')" testid="system-open-sign-up" /></div>
+      </div>
+      <div class="srow" data-setting="recordSignInAddress">
+        <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
+        <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">
