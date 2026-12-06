@@ -10,3 +10,10 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''test/iPath\.Api\.Tests/Infrastructure/LegacyAccounts\.cs''']
 regexes = ['''StrongPassword\s*=\s*"[^"]+"''']
+
+[[allowlists]]
+description = "A synthetic TURN shared-secret constant of the room audio store tests (made-up value, protects nothing)."
+condition = "AND"
+regexTarget = "line"
+paths = ['''test/iPath\.Api\.Tests/Rooms/RoomAudioStoreTests\.cs''']
+regexes = ['''private const string Secret\s*=\s*"[^"]+";''']
