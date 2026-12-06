@@ -71,6 +71,7 @@ public static class ExternalLoginEndpoints
                 string? returnUrl,
                 HttpContext http,
                 IMessageBus bus,
+                AccountGate gate,
                 UserManager<User> users,
                 SignInManager<User> signIn,
                 CancellationToken ct) =>
@@ -81,7 +82,11 @@ public static class ExternalLoginEndpoints
                     return TypedResults.Redirect(ErrorPage(AccountErrors.ExternalLoginMissing));
                 }
 
-                var result = await bus.InvokeAsync<Result<ExternalSignInOutcome, Error>>(new ExternalSignIn(IdentityOf(info)), ct);
+                // The one turn of the "new registration" alert: linking a provider to an unconfirmed account confirms its address.
+                var result = await gate.RunAsync(
+                    AccountEndpoints.RegistrationAlertKey,
+                    () => bus.InvokeAsync<Result<ExternalSignInOutcome, Error>>(new ExternalSignIn(IdentityOf(info)), ct),
+                    ct);
                 if (result.IsFailure)
                 {
                     await http.SignOutAsync(IdentityConstants.ExternalScheme);
@@ -103,6 +108,7 @@ public static class ExternalLoginEndpoints
                 CompleteExternalRegistrationRequest request,
                 HttpContext http,
                 IMessageBus bus,
+                AccountGate gate,
                 UserManager<User> users,
                 SignInManager<User> signIn,
                 CancellationToken ct) =>
@@ -114,7 +120,7 @@ public static class ExternalLoginEndpoints
                 }
 
                 var command = new CompleteExternalRegistration(IdentityOf(info), request.UserName, request.FirstName, request.FamilyName);
-                var result = await bus.InvokeAsync<Result<Guid, Error>>(command, ct);
+                var result = await gate.RunAsync(AccountEndpoints.RegistrationAlertKey, () => bus.InvokeAsync<Result<Guid, Error>>(command, ct), ct);
                 if (result.IsFailure)
                 {
                     return ResultHttpMapping.ToProblem(result.Error);

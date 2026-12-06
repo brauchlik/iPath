@@ -1,0 +1,27 @@
+@inherits MailTemplate<NewRegistrationAlertMail>
+@preservewhitespace true
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>iPath: a new registration to review</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>Hello</p>
+            <p>Someone has registered with iPath and is waiting to be added to a community. Please sign in to look at it:</p>
+            <p><a href="@Model.Link">Open the new registrations</a></p>
+            <p>You get at most one such notice per hour.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>Hello
+
+Someone has registered with iPath and is waiting to be added to a community. Please sign in to look at it:
+
+@Model.Link
+
+You get at most one such notice per hour.</text>
+        break;
+}

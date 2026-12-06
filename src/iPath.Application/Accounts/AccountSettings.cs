@@ -27,6 +27,9 @@ public sealed record AccountSettings(Uri PublicBaseUrl, IReadOnlyList<ProfileFie
     // The UI page with a community's pending applications (the admins' queue).
     public string ApplicationQueueLink(string slug) => new Uri(PublicBaseUrl, $"c/{slug}/applications").ToString();
 
+    // REG1: Administration > Users with the pending filter, the newest first.
+    public string PendingRegistrationsLink => new Uri(PublicBaseUrl, "admin/users?f=pending&sort=created&desc=1").ToString();
+
     private string Link(string path, Guid userId, string token) =>
         $"{new Uri(PublicBaseUrl, path)}#userId={userId}&token={Uri.EscapeDataString(token)}";
 }

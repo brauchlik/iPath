@@ -86,7 +86,7 @@ internal static class MailLogQueries
 
     public static string TypeOf(string templateName) => templateName switch
     {
-        "NewApplicationAlert" => "Admin alert",
+        "NewApplicationAlert" or "NewRegistrationAlert" => "Admin alert",
         UnreadDigestMail.Name or NotificationSummaryMail.Name or TaskEventMail.Name => "Notification",
         _ => "Account",
     };
