@@ -6,6 +6,7 @@ import { register } from '../api/account';
 import type { ApiFailure } from '../api/http';
 import { errorMessageKey } from '../account/errorMessages';
 import { brokenRules } from '../account/passwordRules';
+import { repeatProblem } from '../account/passwordRepeat';
 import { usePasswordRules } from '../account/usePasswordRules';
 import { useRegistration } from '../account/useRegistration';
 import { readingMinutes } from '../account/readingMinutes';
@@ -16,14 +17,15 @@ import NoticeBox from '../components/NoticeBox.vue';
 import PasswordField from '../components/PasswordField.vue';
 import TextField from '../components/TextField.vue';
 
-type Field = 'firstName' | 'familyName' | 'email' | 'userName' | 'password' | 'terms' | 'message';
-const fieldOrder: Field[] = ['firstName', 'familyName', 'email', 'userName', 'password', 'terms', 'message'];
+type Field = 'firstName' | 'familyName' | 'email' | 'userName' | 'password' | 'repeat' | 'terms' | 'message';
+const fieldOrder: Field[] = ['firstName', 'familyName', 'email', 'userName', 'password', 'repeat', 'terms', 'message'];
 const fieldIds: Record<Field, string> = {
   firstName: 'rg-first-name',
   familyName: 'rg-family-name',
   email: 'rg-email',
   userName: 'rg-user-name',
   password: 'rg-password',
+  repeat: 'rg-repeat',
   terms: 'rg-terms',
   message: 'rg-message',
 };
@@ -44,7 +46,8 @@ const page = registration.page;
 void registration.retryIfFailed();
 const { rules: passwordRules } = usePasswordRules();
 
-const form = reactive({ firstName: '', familyName: '', email: '', userName: '', password: '', message: '' });
+const form = reactive({ firstName: '', familyName: '', email: '', userName: '', password: '', repeat: '', message: '' });
+const showPassword = ref(false);
 const accepted = ref(false);
 const messageOpen = ref(false);
 const messageBox = ref<HTMLTextAreaElement | null>(null);
@@ -101,6 +104,7 @@ function validate() {
   else if (form.userName.includes('@')) errors.userName = 'error.Account.UserNameContainsAt';
   if (!form.password) errors.password = 'error.Account.PasswordRequired';
   else if (brokenRules(passwordRules.value ?? [], form.password).length > 0) errors.password = 'error.Account.WeakPassword';
+  else errors.repeat = repeatProblem(form.password, form.repeat) || undefined;
   if ((general.value || community.value) && !accepted.value) errors.terms = 'account.register.termsRequired';
 }
 
@@ -208,8 +212,12 @@ async function submit() {
         :error="errors.userName ? t(errors.userName) : ''"
       />
       <PasswordField
-        :id="fieldIds.password" v-model="form.password" :label="t('account.register.password')" autocomplete="new-password"
-        :rules="passwordRules" :error="errors.password ? t(errors.password) : ''"
+        :id="fieldIds.password" v-model="form.password" v-model:visible="showPassword" :label="t('account.register.password')"
+        autocomplete="new-password" :rules="passwordRules" :controls="fieldIds.repeat" :error="errors.password ? t(errors.password) : ''"
+      />
+      <PasswordField
+        :id="fieldIds.repeat" v-model="form.repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
+        autocomplete="new-password" no-toggle :error="errors.repeat ? t(errors.repeat) : ''"
       />
       <template v-if="general || community">
         <h2 class="secttl">{{ t('account.register.termsTitle') }}</h2>

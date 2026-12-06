@@ -13,6 +13,7 @@ test('register: terms changed meanwhile, the page reloads them, asks again, and 
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('User name').fill(user.userName);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByLabel('Repeat password').fill(user.password);
   await page.getByLabel('I accept the terms of use and the community rules').check();
 
   const newText = `General terms, revised ${Date.now()} (synthetic test text)`;

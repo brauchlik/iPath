@@ -38,6 +38,7 @@ test('register: a taken user name is said at the field, in our words, never the 
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('User name').fill(user.userName);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByLabel('Repeat password').fill(user.password);
   await page.getByLabel('I accept the terms of use and the community rules').check();
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -57,6 +58,7 @@ test('register: an invalid email from the server is shown at the email field', a
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('User name').fill(user.userName);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByLabel('Repeat password').fill(user.password);
   await page.getByLabel('I accept the terms of use and the community rules').check();
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -201,6 +203,7 @@ test('register: registration closed on submit, the closed view is shown and its 
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('User name').fill(user.userName);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByLabel('Repeat password').fill(user.password);
   await page.getByLabel('I accept the terms of use and the community rules').check();
   await page.route('**/api/account/register', (route) =>
     route.fulfill({

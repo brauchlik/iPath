@@ -45,10 +45,13 @@ async function render() {
   return root;
 }
 
-async function submit(root: HTMLElement, password: string) {
+async function submit(root: HTMLElement, password: string, repeat = password) {
   const input = root.querySelector<HTMLInputElement>('#rp-password')!;
   input.value = password;
   input.dispatchEvent(new Event('input'));
+  const again = root.querySelector<HTMLInputElement>('#rp-repeat')!;
+  again.value = repeat;
+  again.dispatchEvent(new Event('input'));
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   await vi.waitFor(() => expect(root.querySelector('[data-testid^="reset-"]') ?? root.querySelector('.err, [id$="-error"]') ?? (resetPassword.mock.calls.length ? root : null)).not.toBeNull());
   await nextTick();
@@ -98,5 +101,32 @@ describe('ResetPasswordPage', () => {
 
     expect(resetPassword).not.toHaveBeenCalled();
     expect(root.textContent).toContain(en['error.Account.WeakPassword']);
+  });
+
+  it('submit_RepeatDiffers_IsRefusedBeforeTheCallAndSaidAtTheRepeatField', async () => {
+    const root = await render();
+
+    await submit(root, 'Correct-horse-1', 'Correct-horse-2');
+
+    expect(resetPassword).not.toHaveBeenCalled();
+    expect(root.querySelector('#rp-repeat-error')?.textContent).toBe(en['account.password.mismatch']);
+    expect(document.activeElement?.id).toBe('rp-repeat');
+  });
+
+  it('submit_RepeatEmpty_IsRefusedBeforeTheCall', async () => {
+    const root = await render();
+
+    await submit(root, 'Correct-horse-1', '');
+
+    expect(resetPassword).not.toHaveBeenCalled();
+    expect(root.querySelector('#rp-repeat-error')).not.toBeNull();
+  });
+
+  it('mount_FormShowsTheRepeatFieldWithOneEyeForTheTwoFields', async () => {
+    const root = await render();
+
+    expect(root.querySelector('#rp-repeat')?.getAttribute('autocomplete')).toBe('new-password');
+    expect(root.querySelectorAll('button.eye')).toHaveLength(1);
+    expect(root.querySelector('label[for="rp-repeat"]')?.textContent).toBe(en['account.password.repeat']);
   });
 });

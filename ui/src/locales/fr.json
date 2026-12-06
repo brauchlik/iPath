@@ -34,6 +34,8 @@
   "account.login.resend": "Renvoyer l'e-mail de confirmation",
   "account.login.withProvider": "Se connecter avec {name}",
   "account.login.orEmail": "ou avec e-mail",
+  "account.password.repeat": "Répéter le mot de passe",
+  "account.password.mismatch": "Les mots de passe ne correspondent pas.",
   "account.password.rulesTitle": "Règles du mot de passe",
   "account.password.rule.length": "{min} caractères ou plus",
   "account.password.rule.upper": "une majuscule",

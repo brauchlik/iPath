@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ruleLabelKey, ruleMet } from '../account/passwordRules';
 import type { PasswordRule } from '../api/types';
@@ -11,10 +10,14 @@ const props = defineProps<{
   // The server's rules, listed and checked live; none (null or left out) shows no list.
   rules?: readonly PasswordRule[] | null;
   error?: string;
+  // PWD1: a "repeat" field shares the show/hide state of the new-password field above it: that field and this one use
+  // v-model:visible together, and this one hides its own button (no-toggle). `controls` names the other input for the button.
+  noToggle?: boolean;
+  controls?: string;
 }>();
 const model = defineModel<string>({ required: true });
+const visible = defineModel<boolean>('visible', { default: false });
 const { t } = useI18n();
-const visible = ref(false);
 
 const describedBy = () =>
   [props.rules ? `${props.id}-rules` : '', props.error ? `${props.id}-error` : ''].filter(Boolean).join(' ') || undefined;
@@ -33,7 +36,7 @@ const describedBy = () =>
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy()"
       >
-      <button type="button" class="eye" :aria-controls="id" @click="visible = !visible">
+      <button v-if="!noToggle" type="button" class="eye" :aria-controls="controls ? `${id} ${controls}` : id" @click="visible = !visible">
         {{ visible ? t('common.hidePassword') : t('common.showPassword') }}
       </button>
     </div>
