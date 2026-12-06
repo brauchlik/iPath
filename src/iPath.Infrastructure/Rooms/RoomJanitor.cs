@@ -50,6 +50,13 @@ public static class RoomSettings
             var urls = (child["Urls"] ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
             urls.AddRange(child.GetSection("Urls").GetChildren().Select(c => c.Value?.Trim()).Where(v => !string.IsNullOrEmpty(v))!);
             var secret = child["Secret"];
+
+            // A compose file that passes the variables through gives an entry with empty values when nothing is set: that entry is no entry.
+            if (urls.Count == 0 && string.IsNullOrWhiteSpace(secret))
+            {
+                continue;
+            }
+
             servers.Add(new RoomIceServer(urls, string.IsNullOrWhiteSpace(secret) ? null : secret));
         }
 

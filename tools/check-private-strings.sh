@@ -71,7 +71,8 @@ report home-directory -e '(^|[^A-Za-z0-9_<])/home/[A-Za-z_][A-Za-z0-9_.-]*/' \
 
 # Private IPv4 host addresses. Masks like 172.16.0.0/12 are the documented defaults; test/ uses synthetic addresses.
 ip='(^|[^0-9A-Za-z_.-])(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})([^0-9/]|/(3[0-2]|2[5-9])|$)'
-report private-ipv4 -e "$ip" -- . "${skip[@]}" ':!test/**' ':!Directory.Packages.props' ':!THIRD-PARTY-NOTICES.md'
+# deploy/coturn/turnserver.conf.example lists the private ranges a relay must refuse (they are ranges, not hosts; coturn takes no masks).
+report private-ipv4 -e "$ip" -- . "${skip[@]}" ':!test/**' ':!Directory.Packages.props' ':!THIRD-PARTY-NOTICES.md' ':!deploy/coturn/turnserver.conf.example'
 
 # PEM private-key header; the tests' placeholder body "FAKE" is not a key.
 pem_out=$(git grep -nIE -e 'BEGIN [A-Z ]*PRIVATE KEY' -- . "${skip[@]}" 2>/dev/null | grep -vE 'PRIVATE KEY-----\\nFAKE\\n' || true)

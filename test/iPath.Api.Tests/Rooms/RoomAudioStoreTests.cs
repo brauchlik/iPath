@@ -290,6 +290,7 @@ public sealed class RoomAudioStoreTests
         fromEnvironment.IceServers.Select(e => e.Urls.Count).Should().Equal(2, 1);
         fromEnvironment.HasTurn.Should().BeTrue();
         Configured(("IceServers:0:Urls:0", StunUrl)).HasTurn.Should().BeFalse();
+        Configured(("IceServers:0:Urls", ""), ("IceServers:0:Secret", ""), ("IceServers:1:Urls", ""), ("IceServers:1:Secret", "")).Available.Should().BeFalse("empty values passed through by a compose file are no entry");
     }
 
     [Theory(Timeout = TestTimeouts.Flow)]
@@ -297,7 +298,7 @@ public sealed class RoomAudioStoreTests
     [InlineData("turn:turn.example.org:3478", null)]
     [InlineData("turn:turn.example.org:3478", "short")]
     [InlineData("stun:stun.example.org:3478", "a-secret-that-has-no-turn-address")]
-    [InlineData("", null)]
+    [InlineData("", "a-secret-with-no-address-at-all")]
     public void Settings_AMalformedEntry_StopsTheHost(string urls, string? secret)
     {
         var settings = new List<(string, string)> { ("IceServers:0:Urls", urls) };

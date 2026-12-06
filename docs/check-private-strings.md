@@ -18,7 +18,7 @@ These patterns are safe to publish and run everywhere, including CI without any 
 | Rule | What it finds | Allowed |
 |---|---|---|
 | `home-directory` | `/home/<name>/`, `/Users/<name>/`, `C:\Users\<name>`, `/run/user/<number>` | the placeholders `<user>` and `<uid>` |
-| `private-ipv4` | `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x` as an address | network masks such as `172.16.0.0/12`; everything under `test/` (synthetic addresses) |
+| `private-ipv4` | `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x` as an address | network masks such as `172.16.0.0/12`; everything under `test/` (synthetic addresses); `deploy/coturn/turnserver.conf.example`, which lists the private ranges the relay must refuse |
 | `private-key` | a PEM `BEGIN ... PRIVATE KEY` header | the placeholder body `FAKE` used by tests |
 
 `package-lock.json` files and `licenses/` are skipped: they carry other people's data.

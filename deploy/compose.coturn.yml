@@ -1,0 +1,40 @@
+# A coturn (TURN/STUN relay) for the room audio of iPath (AUDIO1, ADR 0005). OPTIONAL and STANDALONE: it needs nothing of the iPath compose files (no network,
+# no env file of iPath) and is meant to run on ANY host, normally NOT the one iPath runs on (for example a small public VM). iPath only needs the TURN address
+# and the shared secret in its configuration (Rooms__Audio__IceServers__*, see ipath.env.example). Not run on a server yet by this repository's tests.
+#
+#   cd deploy
+#   cp coturn/turnserver.conf.example coturn/turnserver.conf          (edit only if you must, see the comments in it)
+#   cp coturn/coturn.env.example coturn/coturn.env                    (secret, realm, external address, relay range; mode 0600)
+#   docker compose -f compose.coturn.yml --env-file coturn/coturn.env up -d        (or the same with podman compose)
+#
+# Firewall for this host: UDP 3478 and TCP 3478 (the TURN listener) and UDP TURN_MIN_PORT-TURN_MAX_PORT (default 49160-49200, the relays). Nothing else.
+#
+# network_mode: host, because a relay needs a UDP port per call from a whole range and the address coturn tells the browsers must be the one they reach.
+# Published ports would work as well (uncomment `ports` and remove network_mode), but publishing a range makes the container slow to start and hides the
+# client's address behind the container network. Rootless Podman cannot use ports below 1024; 3478 is fine.
+services:
+  coturn:
+    image: docker.io/coturn/coturn:4.6.3
+    restart: unless-stopped
+    network_mode: host
+    # ports:
+    #   - "3478:3478/udp"
+    #   - "3478:3478/tcp"
+    #   - "49160-49200:49160-49200/udp"
+    env_file: coturn/coturn.env
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    # The per-host values are appended to the fixed settings in a temporary file inside the container, so the secret is neither in a file you copy nor in the process list.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        conf=/tmp/turnserver.conf
+        cp /etc/coturn/turnserver.conf "$$conf"
+        {
+          printf 'static-auth-secret=%s\n' "$${TURN_SECRET:?TURN_SECRET is not set}"
+          printf 'realm=%s\n' "$${TURN_REALM:?TURN_REALM is not set}"
+          printf 'min-port=%s\nmax-port=%s\n' "$${TURN_MIN_PORT:-49160}" "$${TURN_MAX_PORT:-49200}"
+          if [ -n "$${TURN_EXTERNAL_IP:-}" ]; then printf 'external-ip=%s\n' "$$TURN_EXTERNAL_IP"; fi
+          if [ -n "$${TURN_LISTEN_IP:-}" ]; then printf 'listening-ip=%s\nrelay-ip=%s\n' "$$TURN_LISTEN_IP" "$$TURN_LISTEN_IP"; fi
+        } >> "$$conf"
+        exec turnserver -c "$$conf"
