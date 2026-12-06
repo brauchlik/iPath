@@ -28,6 +28,7 @@ function draftOf(settings: SystemSettings) {
     contactAddress: settings.contactAddress ?? '',
     draftRetentionDays: settings.draftRetentionDays,
     eventLogRetentionDays: settings.eventLogRetentionDays,
+    errorLogRetentionDays: settings.errorLogRetentionDays ?? 30,
     readOnly: settings.readOnly,
     readOnlyMessage: settings.readOnlyMessage ?? '',
     adminSetsImportedPasswords: settings.adminSetsImportedPasswords,
@@ -42,6 +43,7 @@ const fieldErrors: Readonly<Record<string, string>> = {
   'Settings.ContactAddress': 'admin.system.error.contact',
   'Settings.DraftRetention': 'admin.system.error.retention',
   'Settings.EventLogRetention': 'admin.system.error.logRetention',
+  'Settings.ErrorLogRetention': 'admin.system.error.errorLogRetention',
   'Settings.ReadOnlyMessage': 'admin.system.error.message',
   'Settings.CaseAssistModelUnknown': 'error.Settings.CaseAssistModelUnknown',
   'Community.NotFound': 'error.Community.NotFound',
@@ -58,6 +60,7 @@ async function save() {
     contactAddress: f.contactAddress.trim() || null,
     draftRetentionDays: Number(f.draftRetentionDays),
     eventLogRetentionDays: Number(f.eventLogRetentionDays),
+    errorLogRetentionDays: Number(f.errorLogRetentionDays),
     readOnly: f.readOnly,
     readOnlyMessage: f.readOnlyMessage.trim() || null,
     adminSetsImportedPasswords: f.adminSetsImportedPasswords,
@@ -141,6 +144,10 @@ onMounted(async () => {
       <div class="srow" data-setting="eventLogRetentionDays">
         <div class="slab"><b>{{ t('admin.system.logDays') }}</b><small>{{ t('admin.system.logDaysHint') }}</small></div>
         <div class="ctl"><input v-model="form.eventLogRetentionDays" type="number" min="90" max="3650" :aria-label="t('admin.system.logDays')" data-testid="system-log-days" @change="guardedRetention"> {{ t('admin.system.days') }}</div>
+      </div>
+      <div class="srow" data-setting="errorLogRetentionDays">
+        <div class="slab"><b>{{ t('admin.system.errorLogDays') }}</b><small>{{ t('admin.system.errorLogDaysHint') }}</small></div>
+        <div class="ctl"><input v-model="form.errorLogRetentionDays" type="number" min="7" max="365" :aria-label="t('admin.system.errorLogDays')" data-testid="system-error-log-days"> {{ t('admin.system.days') }}</div>
       </div>
     </div>
     <div class="sset">

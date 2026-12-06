@@ -69,6 +69,7 @@ The text of a hidden comment **is in the file**. A removed comment is a tombston
 | `AuditLog` | the entries whose object is this case | entries about other objects; the hidden-opinion reveals of managers appear here as stored |
 | `CaseVisits`, `CaseDocumentVisits` | – | who looked when (not case data) |
 | `Notifications`, mail, messages | – | notification and message data |
+| `ErrorLogEntries` | – | the developers' error log (ERRLOG1); never exported, it is a diagnostic aid and not case data |
 | every other table | – | other cases, settings, accounts, sessions, import runs |
 
 Widening the file later is a new key (and a note here); narrowing needs a `schemaVersion` change.

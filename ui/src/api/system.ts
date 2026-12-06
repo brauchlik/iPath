@@ -24,6 +24,8 @@ export interface SystemSettings {
   allowExternalAi?: boolean;
   // REG1: with no community link and no usable default community a sign-up still makes an account (without an application). Off by default.
   openSignUp?: boolean;
+  // ERRLOG1: how long the developers' error log keeps its entries (7 to 365; 30 by default). Left out by an older server; the PUT keeps what it has.
+  errorLogRetentionDays?: number;
   // The usable providers, for the drop-down (names, never a key or an address).
   caseAssistModels?: { name: string; model: string; external: boolean }[];
   caseAssistDefaultModel?: string | null;

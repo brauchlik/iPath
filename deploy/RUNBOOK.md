@@ -274,6 +274,8 @@ Stored where: the **database** (accounts, cases, comments, the Data Protection k
 0700 folder, and encrypted if they leave the server. Also keep a copy of `/etc/ipath/ipath.env` in your password manager (it is in no
 backup, and the restore needs it); never put it into the dump folder.
 
+The dumps also hold `ErrorLogEntries` (ERRLOG1: the masked Error and Fatal events shown under Developer > Errors, 30 days by default). It has no case data, but the text can still name routes and exception types; for a dump that leaves your own hands, load it without that table's rows (`pg_restore --exclude-table-data` on restore, or `pg_dump --exclude-table-data='error_log_entries'`).
+
 ```bash
 install -d -m 700 /var/backups/ipath          # once
 cat > /usr/local/sbin/ipath-backup <<'EOF'

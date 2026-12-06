@@ -239,6 +239,9 @@ onBeforeUnmount(() => {
               <RouterLink class="nav" active-class="on" to="/dev" data-testid="nav-dev">
                 <Icon class="ic" name="build" /><span class="lab">{{ t('shell.devTools') }}</span>
               </RouterLink>
+              <RouterLink class="nav" active-class="on" to="/dev/errors" data-testid="nav-dev-errors">
+                <Icon class="ic" name="list" /><span class="lab">{{ t('shell.nav.errors') }}</span>
+              </RouterLink>
               <a class="nav" :href="mailpitUrl" target="_blank" rel="noopener" data-testid="nav-mailbox">
                 <Icon class="ic" name="mail" /><span class="lab">{{ t('shell.nav.mailbox') }}</span>
               </a>
