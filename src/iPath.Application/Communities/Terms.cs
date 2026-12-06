@@ -203,7 +203,8 @@ public static class TermsGate
 }
 
 // What front-page registration shows: the default community and its terms; Open false when there is none or it does
-// not accept registrations (then front-page registration is off).
+// not accept registrations (then front-page registration is off), unless the system switch "Open sign-up" is on (REG1):
+// then Open is true and the community stays empty (the account is made without an application).
 public sealed record RegistrationPageDto(
     bool Open,
     Guid? Id,
@@ -220,10 +221,16 @@ public static class GetRegistrationPageHandler
     {
         var general = await GetTermsVersionsHandler.CurrentAsync(db, null, ct);
         var generalTerms = general is null ? null : new EntryPageTerms(general.Version, general.Text);
-        var community = await RegistrationCommunity.FindAsync(db, null, ct);
+        var community = await RegistrationCommunity.ResolveAsync(db, null, ct);
         if (community.IsFailure)
         {
             return new RegistrationPageDto(false, null, null, null, generalTerms, null);
+        }
+
+        // REG1: open sign-up without a community (the switch is on and no default community takes registrations): open, with no community.
+        if (community.Value is null)
+        {
+            return new RegistrationPageDto(true, null, null, null, generalTerms, null);
         }
 
         var own = await GetTermsVersionsHandler.CurrentAsync(db, community.Value.Id, ct);
@@ -242,6 +249,25 @@ public static class GetRegistrationPageHandler
 // must accept registrations; without a default community, front-page registration is off.
 public static class RegistrationCommunity
 {
+    // REG1: the same, but with the system switch "Open sign-up" on, a front-page registration (no slug) that FindAsync would refuse
+    // for want of a usable default community is open without a community (null). A slug is never softened: a link to a community
+    // that does not exist or does not accept registrations stays refused.
+    public static async Task<Result<Community?, Error>> ResolveAsync(IAppDbContext db, string? slug, CancellationToken ct)
+    {
+        var found = await FindAsync(db, slug, ct);
+        if (found.IsSuccess)
+        {
+            return found.Value;
+        }
+
+        if (slug is null && await db.SystemSettings.AsNoTracking().AnyAsync(s => s.Settings.OpenSignUp, ct))
+        {
+            return (Community?)null;
+        }
+
+        return found.Error;
+    }
+
     public static async Task<Result<Community, Error>> FindAsync(IAppDbContext db, string? slug, CancellationToken ct)
     {
         Community? community;

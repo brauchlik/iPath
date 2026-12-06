@@ -1437,6 +1437,8 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<long?>("OidcSecretSetOn");
 
+                            b1.Property<bool>("OpenSignUp");
+
                             b1.Property<bool>("PushEnabled");
 
                             b1.Property<string>("PushKeyProtected");

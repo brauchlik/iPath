@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Identity;
 
 namespace iPath.Application.Accounts;
 
-// Self-registration is an account plus an application (A6): the account, its profile and the confirm-address mail as in
+// Self-registration is an account plus an application (A6; REG1: only the account, when there is no community and the system's
+// "Open sign-up" switch is on): the account, its profile and the confirm-address mail as in
 // A3, and in the same transaction a pending application to the community (Community: its slug; null means the default
 // community of the front page) with the accepted terms. The terms versions are the ones the UI showed. The "received"
 // mail and the admin alert wait for the confirmed address (ConfirmEmail): the address may be someone else's.
@@ -85,13 +86,13 @@ public static class RegisterAccountHandler
             return AccountErrors.EmailIsUserName;
         }
 
-        var community = await RegistrationCommunity.FindAsync(db, command.Community, ct);
+        var community = await RegistrationCommunity.ResolveAsync(db, command.Community, ct);
         if (community.IsFailure)
         {
             return community.Error;
         }
 
-        var terms = await ApplicationTerms.CheckAsync(db, community.Value.Id, command.GeneralTermsVersion, command.CommunityTermsVersion, ct);
+        var terms = await ApplicationTerms.CheckAsync(db, community.Value?.Id, command.GeneralTermsVersion, command.CommunityTermsVersion, ct);
         if (terms.IsFailure)
         {
             return terms.Error;
@@ -121,15 +122,22 @@ public static class RegisterAccountHandler
         mail.EnqueueValidated(email.Value, new ConfirmAddressMail(userName.Value, settings.ConfirmEmailLink(id, token)));
 
         var now = clock.UtcNow;
-        var application = CommunityApplication.Submit(
-            Guid.CreateVersion7(now),
-            community.Value.Id,
-            id,
-            message.Value,
-            command.GeneralTermsVersion,
-            command.CommunityTermsVersion,
-            now);
-        db.CommunityApplications.Add(application);
+
+        // REG1: no community (open sign-up): the account stays without an application; the admins add it to a community. It
+        // turns up as a pending registration once its address is confirmed (ConfirmEmail).
+        if (community.Value is { } target)
+        {
+            var application = CommunityApplication.Submit(
+                Guid.CreateVersion7(now),
+                target.Id,
+                id,
+                message.Value,
+                command.GeneralTermsVersion,
+                command.CommunityTermsVersion,
+                now);
+            db.CommunityApplications.Add(application);
+        }
+
         await ApplicationTerms.RecordAsync(db, user, isNew: true, terms.Value, now, ct);
         return Unit.Value;
     }

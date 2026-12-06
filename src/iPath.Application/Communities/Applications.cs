@@ -312,13 +312,15 @@ internal static class ApplicationTerms
     // The request must name exactly the current versions: null where there are no terms. Anything else is stale.
     public static async Task<Result<CurrentTerms, Error>> CheckAsync(
         IAppDbContext db,
-        Guid communityId,
+        Guid? communityId,
         int? generalVersion,
         int? communityVersion,
         CancellationToken ct)
     {
         var general = await CurrentAsync(db, null, ct);
-        var community = await CurrentAsync(db, communityId, ct);
+
+        // REG1: no community (open sign-up): there are no community terms, so none may be named.
+        var community = communityId is { } id ? await CurrentAsync(db, id, ct) : null;
         return general?.Version == generalVersion && community?.Version == communityVersion
             ? new CurrentTerms(general, community)
             : TermsErrors.Outdated;

@@ -15,7 +15,8 @@ public sealed record SystemSettingsValues(
     bool? AdminSetsImportedPasswords,
     bool? CaseAssistEnabled = null,
     string? CaseAssistModel = null,
-    bool? AllowExternalAi = null);
+    bool? AllowExternalAi = null,
+    bool? OpenSignUp = null);
 
 // The system settings: one row with a fixed id, created the first time a setting is saved. DefaultCommunityId (A6) is a column; the
 // rest of the settings live in one json column, like the community's and the group's, so a later setting needs no migration.
@@ -67,6 +68,10 @@ public sealed partial class SystemSettings : AuditableEntity
 
     // AI1a: a provider outside the organisation's own network is called only while this is on. Off by default; sensitive (a verified admin session).
     public bool AllowExternalAi => Settings.AllowExternalAi;
+
+    // REG1: with no community link and no usable default community, a sign-up still makes an account (without an application) while this is on.
+    // Off by default: then registration needs a community, as before.
+    public bool OpenSignUp => Settings.OpenSignUp;
 
     public string Version => VersionToken.Of(ModifiedOn);
 
@@ -148,6 +153,7 @@ public sealed partial class SystemSettings : AuditableEntity
             CaseAssistEnabled = values.CaseAssistEnabled ?? false,
             CaseAssistModel = model,
             AllowExternalAi = values.AllowExternalAi ?? false,
+            OpenSignUp = values.OpenSignUp ?? false,
         };
     }
 
@@ -164,6 +170,7 @@ public sealed partial class SystemSettings : AuditableEntity
         Track(changed, nameof(CaseAssistEnabled), Settings.CaseAssistEnabled, data.CaseAssistEnabled);
         Track(changed, nameof(CaseAssistModel), Settings.CaseAssistModel, data.CaseAssistModel);
         Track(changed, nameof(AllowExternalAi), Settings.AllowExternalAi, data.AllowExternalAi);
+        Track(changed, nameof(OpenSignUp), Settings.OpenSignUp, data.OpenSignUp);
         if (!(Settings.ActiveLanguages ?? []).SequenceEqual(data.ActiveLanguages ?? []))
         {
             changed.Add(nameof(ActiveLanguages));
@@ -189,6 +196,7 @@ public sealed partial class SystemSettings : AuditableEntity
             CaseAssistEnabled = data.CaseAssistEnabled,
             CaseAssistModel = data.CaseAssistModel,
             AllowExternalAi = data.AllowExternalAi,
+            OpenSignUp = data.OpenSignUp,
         };
     }
 
@@ -238,6 +246,9 @@ public sealed record SystemSettingsData
     public string? CaseAssistModel { get; init; }
 
     public bool AllowExternalAi { get; init; }
+
+    // REG1. Absent (a row stored before) = off.
+    public bool OpenSignUp { get; init; }
 
     // E1 outgoing mail (SystemSettings.Mail.cs). Flat, like the rest. All null: use the Mail:* configuration.
     public string? MailHost { get; init; }

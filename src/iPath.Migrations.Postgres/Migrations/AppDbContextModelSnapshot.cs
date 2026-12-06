@@ -1766,6 +1766,8 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<DateTimeOffset?>("OidcSecretSetOn");
 
+                            b1.Property<bool>("OpenSignUp");
+
                             b1.Property<bool>("PushEnabled");
 
                             b1.Property<string>("PushKeyProtected");
