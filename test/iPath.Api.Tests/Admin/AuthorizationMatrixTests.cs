@@ -6,6 +6,7 @@ using iPath.Domain.Cases;
 using iPath.Domain.Common;
 using iPath.Domain.Communities;
 using iPath.Domain.Content;
+using iPath.Domain.ErrorLog;
 using iPath.Domain.Groups;
 using iPath.Domain.LegacyImport;
 using iPath.Domain.UserFeedback;
@@ -60,6 +61,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
                 Slide = Guid.CreateVersion7(),
                 Pdf = Guid.CreateVersion7(),
                 Run = Guid.CreateVersion7(),
+                ErrorEntry = Guid.CreateVersion7(),
                 Comment = Guid.CreateVersion7(),
                 Trashed = Guid.CreateVersion7(),
                 ApiToken = Guid.CreateVersion7(),
@@ -107,6 +109,9 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
 
         // P1b: a legacy import run (no job; it reads as failed).
         public Guid Run { get; init; }
+
+        // ERRLOG1: an error log row.
+        public Guid ErrorEntry { get; init; }
 
         // CE1: the case's version, which an edit names.
         public int CaseVersion { get; init; }
@@ -175,6 +180,13 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             var run = LegacyImportRun.Start(Guid.CreateVersion7(), 1, user.Id, _factory.Time.GetUtcNow());
             await _factory.SaveAsync(db => db.LegacyImportRuns.Add(run), Ct);
             return scene with { Run = run.Id };
+        }
+
+        if (endpoint == "errors.get")
+        {
+            var entry = new ErrorLogEntry(Guid.CreateVersion7(), _factory.Time.GetUtcNow(), "Error", "Matrix error", null, null, null, null, null, null, null, 1);
+            await _factory.SaveAsync(db => db.ErrorLogEntries.Add(entry), Ct);
+            return scene with { ErrorEntry = entry.Id };
         }
 
         if (AuthorizationMatrix.Endpoints[endpoint].Route.Contains("{questionnaire}", StringComparison.Ordinal))
@@ -263,6 +275,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             .Replace("{slide}", scene.Slide.ToString(), StringComparison.Ordinal)
             .Replace("{pdf}", scene.Pdf.ToString(), StringComparison.Ordinal)
             .Replace("{run}", scene.Run.ToString(), StringComparison.Ordinal)
+            .Replace("{errorentry}", scene.ErrorEntry.ToString(), StringComparison.Ordinal)
             .Replace("{comment}", scene.Comment.ToString(), StringComparison.Ordinal)
             .Replace("{trashed}", scene.Trashed.ToString(), StringComparison.Ordinal)
             .Replace("{apitoken}", scene.ApiToken.ToString(), StringComparison.Ordinal)
@@ -312,7 +325,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             "terms.general.publish" or "terms.community.publish" => new { text = "# Terms" },
             "settings.save" => new { version = settingsToken, defaultCommunityId = scene.Community, contactAddress = (string?)null, draftRetentionDays = 30, eventLogRetentionDays = 365, readOnly = false, readOnlyMessage = (string?)null, activeLanguages = (string[]?)null, adminSetsImportedPasswords = false },
             "groups.settings" => new { version = groupVersion, description = "Matrix settings description" },
-            "events.search" or "events.counts" or "mail.log.search" or "mail.log.counts" or "sync" => new { },
+            "events.search" or "events.counts" or "errors.search" or "mail.log.search" or "mail.log.counts" or "sync" => new { },
             "mail.settings.save" => new { version = settingsToken, host = (string?)null, port = (int?)null, security = (string?)null, userName = (string?)null, fromAddress = (string?)null, fromName = (string?)null, replyTo = (string?)null },
             "mail.test" => new { message = "Matrix test mail" },
             "sign-in.google.save" => new { version = settingsToken, enabled = false, clientId = (string?)null },
