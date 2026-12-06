@@ -17,11 +17,13 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
   // (an older snapshot may still arrive just after we joined).
   let confirmed = false;
   const players = new Map<string, HTMLAudioElement>();
+  let generation = 0;
 
   const myId = computed(() => snapshot.value?.you.memberId ?? null);
   const full = computed(() => snapshot.value?.audioFull === true && !active.value);
 
   function stopLocal() {
+    generation++;
     mesh?.close();
     mesh = null;
     microphone?.getTracks().forEach((t) => t.stop());
@@ -54,6 +56,12 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
     if (active.value || busy.value || !snapshot.value?.audioAvailable) return;
     busy.value = true;
     notice.value = null;
+    // Leaving the page, the room ending or stop() while a step is pending bumps the generation: what the join has made so far is then let go
+    // (microphone tracks stopped, connections closed, the server told if it already took us in) and nothing is announced or connected.
+    const session = generation;
+    const cancelled = () => session !== generation;
+    let stream: MediaStream | null = null;
+    let made: AudioMesh | null = null;
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
         notice.value = { key: 'noDevice' };
@@ -61,31 +69,40 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
       }
 
       try {
-        microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
         const name = e instanceof DOMException ? e.name : '';
-        notice.value = { key: name === 'NotFoundError' || name === 'OverconstrainedError' ? 'noDevice' : name === 'NotAllowedError' || name === 'SecurityError' ? 'micDenied' : 'failed' };
+        if (!cancelled()) notice.value = { key: name === 'NotFoundError' || name === 'OverconstrainedError' ? 'noDevice' : name === 'NotAllowedError' || name === 'SecurityError' ? 'micDenied' : 'failed' };
         return;
       }
 
+      if (cancelled()) return;
+      microphone = stream;
       const credentials = await roomAudioCredentials(roomId);
+      if (cancelled()) return;
       if (!credentials.ok) {
         notice.value = { key: credentials.status === 409 ? 'unavailable' : 'failed' };
         stopLocal();
         return;
       }
 
-      const mic = microphone;
+      const mic = stream;
       const iceServers = credentials.data.iceServers;
-      mesh = createAudioMesh({
+      made = createAudioMesh({
         newPeer: (_id, events) => browserPeer(iceServers, mic, events),
         send: (to, kind, data) => sendRoomSignal(roomId, to, kind, data),
         onStream: play,
         onPeerClosed: (id) => { const p = players.get(id); if (p) { removePlayer(p); players.delete(id); } },
         onPeerFailed: (id) => { notice.value = { key: 'peerFailed', peerId: id }; },
       });
-      // The signalling stream must be open before others answer; it is (the page is in the room). The server's answer names whom to offer to.
+      mesh = made;
+      // The mesh exists before we are announced: the others' offers may arrive before the answer to this call does.
       const joined = await joinRoomAudio(roomId);
+      if (cancelled()) {
+        if (joined.ok) void leaveRoomAudio(roomId);
+        return;
+      }
+
       if (!joined.ok) {
         notice.value = { key: joined.status === 409 ? 'full' : 'failed' };
         stopLocal();
@@ -93,8 +110,13 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
       }
 
       active.value = true;
-      mesh.connectTo(joined.data.peers);
+      made.connectTo(joined.data.peers);
     } finally {
+      if (cancelled()) {
+        made?.close();
+        stream?.getTracks().forEach((t) => t.stop());
+      }
+
       busy.value = false;
     }
   }

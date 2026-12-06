@@ -61,6 +61,7 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
         var scene = await StartAsync();
         var guest = await GuestAsync(scene);
         await using var ownerStream = await RoomEventStream.OpenAsync(scene.Client, _factory, scene.Room);
+        await using var guestStream = await RoomEventStream.OpenAsync(guest.Client, _factory, scene.Room);
         var first = await ownerStream.NextSnapshotAsync();
         first.AudioAvailable.Should().BeTrue();
         first.AudioFull.Should().BeFalse();
@@ -96,6 +97,8 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
     {
         var scene = await StartAsync();
         var guest = await GuestAsync(scene);
+        await using var ownerStream = await RoomEventStream.OpenAsync(scene.Client, _factory, scene.Room);
+        await using var guestStream = await RoomEventStream.OpenAsync(guest.Client, _factory, scene.Room);
         (await guest.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await scene.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         var url = $"/api/rooms/{scene.Room}/audio/signal";
@@ -112,6 +115,25 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
         (await notIn.ProblemCodeAsync(Ct)).Should().Be("Room.NotInAudio");
         using var anonymous = _factory.CreateBrowser();
         (await anonymous.PostAsJsonAsync(url, new { to = scene.Member, kind = "offer", data = "x" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Join_WithoutAnOpenStream_409_AndAStrangerStillGetsThe404()
+    {
+        var scene = await StartAsync();
+        var guest = await GuestAsync(scene);
+        using var anonymous = _factory.CreateBrowser();
+
+        foreach (var client in new[] { scene.Client, guest.Client })
+        {
+            var refused = await client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct);
+            refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await refused.ProblemCodeAsync(Ct)).Should().Be("Room.NoStream");
+        }
+
+        (await anonymous.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await using var stream = await RoomEventStream.OpenAsync(scene.Client, _factory, scene.Room);
+        (await scene.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private sealed record Scene(HttpClient Client, Guid Room, Guid Member, string Token);

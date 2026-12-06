@@ -29,8 +29,8 @@ public sealed class RoomAudioStoreTests
 
     private static RoomCaller User(Guid id) => RoomCaller.User(id, "stamp");
 
-    // The owner plus guests (one invitation, as many guests as asked); every one is a member in the room.
-    private static (Guid Room, RoomCaller Owner, Guid OwnerMember, List<(RoomCaller Caller, Guid Member)> Guests) Scene(RoomStore store, int guests)
+    // The owner plus guests (one invitation, as many guests as asked); every one is a member in the room, with a stream open unless streams is false.
+    private static (Guid Room, RoomCaller Owner, Guid OwnerMember, List<(RoomCaller Caller, Guid Member)> Guests) Scene(RoomStore store, int guests, bool streams = true)
     {
         var ownerId = Guid.NewGuid();
         var created = store.Create(ownerId, "stamp", "Owner", Guid.NewGuid(), Guid.NewGuid(), [], null).Value;
@@ -40,6 +40,16 @@ public sealed class RoomAudioStoreTests
         {
             var joined = store.Join(created.RoomId, token, RoomCaller.None, null).Value;
             people.Add((RoomCaller.Guest(joined.GuestSecret), joined.MemberId));
+        }
+
+        if (streams)
+        {
+            // Audio needs a reachable member: everybody has the room's stream open (the store holds the subscriptions).
+            store.Subscribe(created.RoomId, User(ownerId)).IsSuccess.Should().BeTrue();
+            foreach (var (caller, _) in people)
+            {
+                store.Subscribe(created.RoomId, caller).IsSuccess.Should().BeTrue();
+            }
         }
 
         return (created.RoomId, User(ownerId), created.MemberId, people);
@@ -93,19 +103,35 @@ public sealed class RoomAudioStoreTests
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]
-    public void Credentials_NeverOutliveTheRoom_AndStrangersAndClosedRoomsGetTheOneNotFound()
+    public void Credentials_LastTheConfiguredMinutes_EvenLateInTheRoomsInactivityWindow_AndStrangersAndClosedRoomsGetTheOneNotFound()
     {
         var store = NewStore(options: new RoomOptions { Timeout = TimeSpan.FromMinutes(30) });
         var (room, owner, _, _) = Scene(store, 0);
-        _time.Advance(TimeSpan.FromMinutes(20));
+        _time.Advance(TimeSpan.FromMinutes(25));
 
         var credentials = store.AudioCredentials(room, owner).Value;
 
-        credentials.ExpiresAt.Should().Be(_time.GetUtcNow().AddMinutes(10), "ten minutes of the room are left, less than the 60 configured");
+        credentials.ExpiresAt.Should().Be(_time.GetUtcNow().AddMinutes(60), "the room's own timeout is inactivity: an active room outlives a shorter credential");
         store.AudioCredentials(room, User(Guid.NewGuid())).Error.Should().Be(RoomErrors.NotFound);
         store.AudioCredentials(room, RoomCaller.None).Error.Should().Be(RoomErrors.NotFound);
         store.Close(room, owner).IsSuccess.Should().BeTrue();
         store.AudioCredentials(room, owner).Error.Should().Be(RoomErrors.NotFound);
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Join_WithoutAnOpenStream_IsRefused_AStrangerStillGetsTheOneNotFound_AndAStreamMakesItWork()
+    {
+        var store = NewStore();
+        var (room, owner, _, guests) = Scene(store, 1, streams: false);
+
+        store.AudioJoin(room, owner).Error.Should().Be(RoomErrors.NoStream);
+        store.AudioJoin(room, guests[0].Caller).Error.Should().Be(RoomErrors.NoStream);
+        store.AudioJoin(room, User(Guid.NewGuid())).Error.Should().Be(RoomErrors.NotFound);
+        store.AudioJoin(room, RoomCaller.None).Error.Should().Be(RoomErrors.NotFound);
+        store.Snapshot(room, owner)!.Participants.Should().OnlyContain(p => !p.InAudio);
+
+        using var stream = store.Subscribe(room, owner).Value;
+        store.AudioJoin(room, owner).IsSuccess.Should().BeTrue();
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]
@@ -184,12 +210,12 @@ public sealed class RoomAudioStoreTests
     public void AudioState_EndsWhenTheMembersLastStreamEnds_AndQueuedMessagesOfTheirsGoWithIt()
     {
         var store = NewStore();
-        var (room, owner, ownerMember, guests) = Scene(store, 1);
+        var (room, owner, ownerMember, guests) = Scene(store, 1, streams: false);
+        var ownerStream = store.Subscribe(room, owner).Value;
+        var guestStream = store.Subscribe(room, guests[0].Caller).Value;
         store.AudioJoin(room, owner);
         store.AudioJoin(room, guests[0].Caller);
         store.SendSignal(room, guests[0].Caller, ownerMember, "offer", "sdp").IsSuccess.Should().BeTrue();
-        var ownerStream = store.Subscribe(room, owner).Value;
-        var guestStream = store.Subscribe(room, guests[0].Caller).Value;
 
         guestStream.Dispose();
 
@@ -265,11 +291,12 @@ public sealed class RoomAudioStoreTests
     public void Signal_OnlyTheNewestStreamOfAMemberTakesTheMessages()
     {
         var store = NewStore();
-        var (room, owner, ownerMember, guests) = Scene(store, 1);
-        store.AudioJoin(room, owner);
-        store.AudioJoin(room, guests[0].Caller);
+        var (room, owner, ownerMember, guests) = Scene(store, 1, streams: false);
         using var older = store.Subscribe(room, owner).Value;
         using var newer = store.Subscribe(room, owner).Value;
+        store.Subscribe(room, guests[0].Caller);
+        store.AudioJoin(room, owner);
+        store.AudioJoin(room, guests[0].Caller);
 
         store.SendSignal(room, guests[0].Caller, ownerMember, "offer", "x");
 

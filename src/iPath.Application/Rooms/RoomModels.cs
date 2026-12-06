@@ -98,6 +98,8 @@ public static class RoomErrors
 
     public static readonly Error AudioFull = Error.Conflict("Room.AudioFull", "Audio is full.");
 
+    public static readonly Error NoStream = Error.Conflict("Room.NoStream", "Open the room first: audio needs the room's stream.");
+
     public static readonly Error NotInAudio = Error.Conflict("Room.NotInAudio", "Join the audio first.");
 
     public static readonly Error AudioPeerGone = Error.NotFound("Room.AudioPeerGone", "That member is no longer in the audio.");

@@ -28,8 +28,8 @@ has no media server and records nothing. Browsers send audio to each other with 
    shared secret of the administrator's own coturn). The default is an empty list, which means **no audio button anywhere**: iPath names no external server itself. The administrator may list a public
    STUN server; then **that STUN provider sees the participants' public IP addresses** (no audio passes through it). A TURN relay is the administrator's own coturn; it carries the audio of
    participants whose networks block direct connections, which is why it is optional. `POST /api/rooms/{id}/audio/credentials` returns the configured entries for a member of a live room: STUN as listed,
-   TURN with short-lived credentials by coturn's REST scheme (`username = "<unix expiry>:<member id>"`, `credential = base64(HMAC-SHA1(secret, username))`), valid for the shorter of
-   `Rooms:Audio:CredentialMinutes` (60) and the time the room has left; `Cache-Control: no-store`. The secret is never in a response, a log, the snapshot or an error.
+   TURN with short-lived credentials by coturn's REST scheme (`username = "<unix expiry>:<member id>"`, `credential = base64(HMAC-SHA1(secret, username))`), valid for
+   `Rooms:Audio:CredentialMinutes` (60); `Cache-Control: no-store`. The secret is never in a response, a log, the snapshot or an error.
 6. **The browser's permission:** `Permissions-Policy` says `microphone=(self)` (it was `()`); the browser still asks the person. Camera, geolocation and payment stay off.
 7. **coturn may run on another host** than iPath: iPath only needs the TURN address and the shared secret in its configuration.
 
@@ -38,5 +38,7 @@ has no media server and records nothing. Browsers send audio to each other with 
 - Members of a room see each other's network addresses when they are in the audio together. A later switch can hand the browsers `iceTransportPolicy: "relay"`, so that only the relay's address is
   exposed: not built now (it needs a TURN server for everybody, and then every call goes through it).
 - A 6-member mesh is 5 upstream audio streams per member (a few tens of kbit/s each): fine for voice. More members need a media server, which is out of scope.
-- TURN credentials expire (60 minutes by default, less near the end of a room); a call relayed through TURN may drop when they do and has to be joined again. Direct connections are unaffected.
+- TURN credentials expire after `CredentialMinutes` (60 by default, not shortened by the room's remaining time, because the room's timeout is inactivity and an active room outlives a shorter credential). A call relayed through TURN that lasts longer may drop and has to be joined again; direct connections are unaffected. Raise the setting for longer sessions.
+- A member is in the audio only while they have an open room stream (`audio/join` is refused without one, and the audio ends with the last stream), so "in the audio" always means "can be sent a message".
+- The relay is hardened for sharing a host with other services: UDP relays only (`no-tcp-relay`), no peers in private, loopback, link-local or reserved ranges (IPv4 and IPv6) and none at the relay's own address.
 - The signalling queues, like the rooms, live in one process (ADR 0001).

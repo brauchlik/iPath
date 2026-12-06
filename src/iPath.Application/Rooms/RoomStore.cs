@@ -459,6 +459,12 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
                 return RoomErrors.AudioUnavailable;
             }
 
+            // "In the audio" must always mean "reachable": a member without an open stream cannot be sent a message (a page that is gone, or not yet open).
+            if (member.Streams.Count == 0)
+            {
+                return RoomErrors.NoStream;
+            }
+
             if (!member.InAudio)
             {
                 if (room.AudioCount >= options.Audio.MaxMembers)
@@ -489,12 +495,12 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         }
     }
 
-    // The ICE servers for a member of a live room: the configured STUN addresses as they are, the TURN addresses with short-lived credentials (coturn's REST scheme).
+    // The ICE servers for a member of a live room: the configured STUN addresses as they are, the TURN addresses with short-lived credentials (coturn's REST scheme, valid CredentialMinutes).
     public Result<RoomAudioCredentials, Error> AudioCredentials(Guid roomId, RoomCaller caller)
     {
         lock (_lock)
         {
-            if (!FindMember(roomId, caller, out var room, out var member))
+            if (!FindMember(roomId, caller, out _, out var member))
             {
                 return RoomErrors.NotFound;
             }
@@ -505,15 +511,10 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
                 return RoomErrors.AudioUnavailable;
             }
 
-            // TURN credentials are valid for the configured minutes, never beyond the time the room has left without activity.
+            // TURN credentials are valid for the configured minutes. Not capped by the room's remaining time: the room's timeout is inactivity, an active
+            // room outlives a shorter credential and its relayed calls would drop; when the room ends the streams end and the page stops its audio.
             var now = time.GetUtcNow();
             var ttl = TimeSpan.FromMinutes(audio.CredentialMinutes);
-            var left = room.LastActivity + options.Timeout - now;
-            if (left < ttl)
-            {
-                ttl = left > TimeSpan.Zero ? left : TimeSpan.Zero;
-            }
-
             var expires = now + ttl;
             var username = $"{expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}:{member.Id}";
             var servers = new List<RoomIceServerDto>();
