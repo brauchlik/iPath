@@ -76,6 +76,9 @@ public static class RateLimits
     public const string RoomMember = "room-member";
     public const string RoomSync = "room-sync";
 
+    // AUDIO1: signalling messages between the audio members of a room (offers, answers and many candidates): per user or address.
+    public const string RoomSignal = "room-signal";
+
     // AI1a: the case assist call (it may reach a paid or shared model): per signed-in user, a few a minute.
     public const string CaseAssist = "case-assist";
 
@@ -279,6 +282,9 @@ public static class AuthenticationSetup
             o.AddPolicy(RateLimits.RoomSync, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? $"{context.Connection.RemoteIpAddress}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimiting:RoomSync:PermitLimit", 1200), Window = configuration.GetValue("RateLimiting:RoomSync:Window", TimeSpan.FromMinutes(1)), QueueLimit = 0 }));
+            o.AddPolicy(RateLimits.RoomSignal, context => RateLimitPartition.GetFixedWindowLimiter(
+                $"room-signal:{context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? $"{context.Connection.RemoteIpAddress}"}",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimiting:RoomSignal:PermitLimit", 1200), Window = configuration.GetValue("RateLimiting:RoomSignal:Window", TimeSpan.FromMinutes(1)), QueueLimit = 0 }));
             o.AddPolicy(RateLimits.RoomCreate, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? $"{context.Connection.RemoteIpAddress}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimiting:RoomCreate:PermitLimit", 10), Window = configuration.GetValue("RateLimiting:RoomCreate:Window", TimeSpan.FromMinutes(10)), QueueLimit = 0 }));

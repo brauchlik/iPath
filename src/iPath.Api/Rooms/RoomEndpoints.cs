@@ -19,6 +19,9 @@ public sealed record SwitchRoomRequest(Guid? CaseId);
 
 public sealed record RoomJoinedDto(Guid RoomId, Guid MemberId, bool IsOwner);
 
+// AUDIO1: a signalling message to one member of the room. Data is opaque text (an SDP or a candidate as JSON); the sender is the caller, never a field here.
+public sealed record RoomSignalRequest(Guid To, string? Kind, string? Data);
+
 // The case room (CR1). Rule table, grant table and the answers: the CR1 report (project archive) and api-for-ui.md section 7g. The owner's
 // routes (start, mine, invite, candidates, switch) are ordinary signed-in routes. The member routes allow anonymous callers because a
 // guest has no account; they resolve the caller themselves (RoomCallers) and answer the one NotFound to anyone who is not a
@@ -26,6 +29,9 @@ public sealed record RoomJoinedDto(Guid RoomId, Guid MemberId, bool IsOwner);
 // state machine (join, sync, presenter, leave, invite) is RoomStore, called directly as N1b's broadcaster is.
 public static class RoomEndpoints
 {
+    // A signalling message is at most 16 K characters; JSON may escape each into six, plus the frame.
+    private const long SignalBodyLimit = 128 * 1024;
+
     public static IEndpointRouteBuilder MapRoomEndpoints(this IEndpointRouteBuilder routes)
     {
         // Every room route is limited per user or address (rule S11); routes with a policy of their own (create, join, stream, sync, media) keep theirs.
@@ -112,6 +118,8 @@ public static class RoomEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        MapAudio(rooms);
+
         rooms.MapPost("/{id:guid}/sync", async (Guid id, RoomSync request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
                 await WithCallerAsync(http, id, callers, caller => store.Sync(id, caller, request), _ => TypedResults.NoContent(), ct))
             .AllowAnonymous()
@@ -174,6 +182,44 @@ public static class RoomEndpoints
 
         MapMedia(rooms);
         return routes;
+    }
+
+    // AUDIO1: live audio between the members' browsers (WebRTC, audio only). The server only keeps who is in the audio, hands out short-lived TURN
+    // credentials and passes signalling messages (offer, answer, candidate) from one audio member to another; it never sees the audio and
+    // keeps no message. All four are member routes (a guest included), allowed while the server is read-only, like leave.
+    private static void MapAudio(RouteGroupBuilder rooms)
+    {
+        var audio = rooms.MapGroup("/{id:guid}/audio").AllowAnonymous().AllowedWhileReadOnly();
+
+        audio.MapPost("/credentials", async (Guid id, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return await WithCallerAsync(http, id, callers, caller => store.AudioCredentials(id, caller), TypedResults.Ok, ct);
+            })
+            .Produces<RoomAudioCredentials>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        audio.MapPost("/join", async (Guid id, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+                await WithCallerAsync(http, id, callers, caller => store.AudioJoin(id, caller), TypedResults.Ok, ct))
+            .Produces<RoomAudioJoined>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        audio.MapPost("/leave", async (Guid id, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+                await WithCallerAsync(http, id, callers, caller => store.AudioLeave(id, caller), _ => TypedResults.NoContent(), ct))
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        audio.MapPost("/signal", async (Guid id, RoomSignalRequest request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+                await WithCallerAsync(http, id, callers, caller => store.SendSignal(id, caller, request.To, request.Kind, request.Data), _ => TypedResults.NoContent(), ct))
+            .RequireRateLimiting(RateLimits.RoomSignal)
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(SignalBodyLimit))
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
     }
 
     // The grant table's routes: the files of the presented case, for a member of the room (the only routes that honour the grant).

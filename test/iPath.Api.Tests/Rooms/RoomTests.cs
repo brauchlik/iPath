@@ -107,6 +107,20 @@ public abstract class RoomTests(ApiFactory factory)
         (await guest.GetAsync("/api/rooms/mine", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // AUDIO1: no TURN server configured (this host): the snapshot offers no audio, and joining the audio is refused.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Audio_NoTurnConfigured_TheSnapshotSaysUnavailable_AndJoinAndCredentialsAreRefused()
+    {
+        var scene = await SceneAsync();
+        var room = await StartAsync(scene.Owner, scene.CaseA.Id);
+
+        (await SnapshotAsync(scene.Owner.Client, room)).AudioAvailable.Should().BeFalse();
+        var join = await scene.Owner.Client.PostAsync($"/api/rooms/{room}/audio/join", null, Ct);
+        join.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await join.ProblemCodeAsync(Ct)).Should().Be("Room.AudioUnavailable");
+        (await scene.Owner.Client.PostAsync($"/api/rooms/{room}/audio/credentials", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
     // ---- J: join, I: invite ----
 
     [Fact(Timeout = TestTimeouts.Flow)]

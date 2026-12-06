@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Builder;
 
 namespace iPath.Api.Security;
 
-// Headers on every response. The CSP fits the built UI: everything from the same origin, inline styles (PrimeVue injects
+// Headers on every response. The microphone is allowed for this origin only (live audio in the case room, AUDIO1; the browser still asks the person). The CSP fits the built UI: everything from the same origin, inline styles (PrimeVue injects
 // <style> elements), data: and blob: images and workers (slide viewer, tile decoder). No inline or remote scripts.
 public static class SecurityHeaders
 {
@@ -28,7 +28,7 @@ public static class SecurityHeaders
                 headers.TryAdd("X-Content-Type-Options", "nosniff");
                 headers.TryAdd("X-Frame-Options", "DENY");
                 headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
-                headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+                headers.TryAdd("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()");
                 headers.TryAdd("Content-Security-Policy", ContentSecurityPolicy);
                 return Task.CompletedTask;
             });

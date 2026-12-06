@@ -102,7 +102,7 @@ public sealed class ProductionHostTests(ProductionApiFactory factory) : IClassFi
         response.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
         response.Headers.GetValues("X-Frame-Options").Should().Equal("DENY");
         response.Headers.GetValues("Referrer-Policy").Should().Equal("strict-origin-when-cross-origin");
-        response.Headers.GetValues("Permissions-Policy").Single().Should().Contain("camera=()").And.Contain("geolocation=()");
+        response.Headers.GetValues("Permissions-Policy").Single().Should().Be("camera=(), microphone=(self), geolocation=(), payment=()");
         var csp = response.Headers.GetValues("Content-Security-Policy").Single();
         csp.Should().Contain("default-src 'self'").And.Contain("frame-ancestors 'none'").And.Contain("object-src 'none'");
         csp.Should().NotContain("unsafe-eval").And.NotContain("script-src 'self' 'unsafe-inline'");
