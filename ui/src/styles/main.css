@@ -1183,6 +1183,7 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .roomppl { display: flex; flex-direction: column; gap: 4px; list-style: none; padding: 0; margin: 0 0 8px; }
 .roomppl li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 44px; }
 .rpname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rpaudio { flex: none; display: inline-flex; align-items: center; }
 .rpyou { color: #aaa; margin-left: 4px; }
 .roompage .chip { padding: 2px 8px; font-size: 12px; cursor: default; background: #26262b; border-color: #3a3a40; color: #ddd; }
 .roompage .btn { width: auto; height: 44px; padding: 0 14px; background: #2a2a30; border: 1px solid #3a3a40; color: #eee; font-weight: 500; }

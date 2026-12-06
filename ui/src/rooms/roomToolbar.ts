@@ -11,6 +11,8 @@ export interface ToolbarFlags {
   invite: boolean;
   close: boolean;
   comments: boolean;
+  // AUDIO1: the server has an ICE server configured; without one there is no audio button at all
+  audio: boolean;
 }
 
 export interface ToolbarInput {
@@ -18,9 +20,10 @@ export interface ToolbarInput {
   phase: RoomPhase;
   candidates: number;
   comments: number | null;
+  audioAvailable?: boolean;
 }
 
-export function toolbarFlags({ you, phase, candidates, comments }: ToolbarInput): ToolbarFlags {
+export function toolbarFlags({ you, phase, candidates, comments, audioAvailable }: ToolbarInput): ToolbarFlags {
   // An ended presentation leaves the room: the owner may still switch to another case, close, or invite.
   const live = (phase === 'live' || phase === 'ended') && you !== null;
   const owner = live && you.isOwner;
@@ -31,6 +34,7 @@ export function toolbarFlags({ you, phase, candidates, comments }: ToolbarInput)
     invite: owner,
     close: owner,
     comments: live && comments !== null,
+    audio: live && audioAvailable === true,
   };
 }
 

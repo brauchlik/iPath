@@ -21,6 +21,7 @@ export interface RoomParticipant {
   guestNo: number | null;
   isOwner: boolean;
   isPresenter: boolean;
+  inAudio: boolean;
 }
 
 export interface RoomYou {
@@ -42,6 +43,9 @@ export interface RoomSnapshot {
   timeoutMinutes: number;
   you: RoomYou;
   participants: RoomParticipant[];
+  // AUDIO1: an ICE server is configured; the audio of the room already has the most members it may have
+  audioAvailable: boolean;
+  audioFull: boolean;
 }
 
 export interface RoomImage {
@@ -92,6 +96,27 @@ export interface RoomSyncBody {
   pointer?: RoomPointer;
 }
 
+// AUDIO1 (api-for-ui.md section 7g): the ICE servers of the room's audio (STUN as they are, TURN with short-lived credentials; expiresAt is null
+// when nothing needs any), the members already in the audio when this one joined, and the signalling message a member sends to another.
+export interface RoomIceServer {
+  urls: string[];
+  username: string | null;
+  credential: string | null;
+}
+
+export interface RoomAudioCredentials {
+  iceServers: RoomIceServer[];
+  expiresAt: string | null;
+}
+
+export type RoomSignalKind = 'offer' | 'answer' | 'candidate';
+
+export interface RoomSignal {
+  from: string;
+  kind: RoomSignalKind;
+  data: string;
+}
+
 export const startRoom = (caseId: string) => request<RoomJoined>('POST', '/api/rooms', { caseId });
 
 export const myRooms = () => request<MyRoom[]>('GET', '/api/rooms/mine');
@@ -119,3 +144,11 @@ export const inviteToRoom = (roomId: string) => request<{ link: string; timeoutM
 export const closeRoom = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/close`);
 
 export const roomStreamPath = (roomId: string) => `/api/rooms/${id(roomId)}/stream`;
+
+export const roomAudioCredentials = (roomId: string) => request<RoomAudioCredentials>('POST', `/api/rooms/${id(roomId)}/audio/credentials`);
+
+export const joinRoomAudio = (roomId: string) => request<{ peers: string[] }>('POST', `/api/rooms/${id(roomId)}/audio/join`);
+
+export const leaveRoomAudio = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/leave`);
+
+export const sendRoomSignal = (roomId: string, to: string, kind: RoomSignalKind, data: string) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/signal`, { to, kind, data });
