@@ -35,7 +35,7 @@ public abstract class SignInAuditTests(ApiFactory factory)
 
         var entry = (await EntriesAsync(account.Id)).Should().ContainSingle().Subject;
         (entry.Action, entry.ObjectType, entry.UserId).Should().Be((DomainEventMappings.SignedInAction, DomainEventMappings.SignInObjectType, account.Id.ToString()));
-        PayloadOf(entry).ToJsonString().Should().Be("""{"Method":"Password","TwoFactor":false}""");
+        PayloadOf(entry).ToJsonString().Should().Be("""{"Method":"Password"}""");
     }
 
     // A failed password of a known account: a reason code, no free text, whatever was typed stays out. An unknown identifier writes nothing at all.
@@ -46,18 +46,22 @@ public abstract class SignInAuditTests(ApiFactory factory)
         var account = await _factory.CreateAccountAsync("sifail", Ct);
         var banned = await _factory.CreateAccountAsync("sibanned", Ct);
         await _factory.MakeUnableToActAsync(banned.Id, UnableToAct.Banned);
+        var adminLocked = await _factory.CreateAccountAsync("silocked", Ct);
+        await _factory.MakeUnableToActAsync(adminLocked.Id, UnableToAct.Locked);
         const string typedPassword = "Typed-wrong-7Zq";
         var unknown = $"nobody-{Guid.NewGuid():N}@example.test";
         var before = await CountAsync();
 
         await LoginAsync(Peer(), account.Email, typedPassword);
         await LoginAsync(Peer(), banned.Email, banned.Password);
+        await LoginAsync(Peer(), adminLocked.Email, adminLocked.Password);
         await LoginAsync(Peer(), unknown, typedPassword);
         await LoginAsync(Peer(), unknown.ToUpperInvariant(), null);
 
         (await EntriesAsync(account.Id)).Select(e => (e.Action, PayloadOf(e).ToJsonString())).Should().Equal((DomainEventMappings.SignInFailedAction, """{"Reason":"WrongPassword"}"""));
         (await EntriesAsync(banned.Id)).Select(e => PayloadOf(e).ToJsonString()).Should().Equal("""{"Reason":"Banned"}""");
-        (await CountAsync()).Should().Be(before + 2, "the unknown identifier wrote nothing");
+        (await EntriesAsync(adminLocked.Id)).Select(e => PayloadOf(e).ToJsonString()).Should().Equal("""{"Reason":"LockedByAdmin"}""");
+        (await CountAsync()).Should().Be(before + 3, "the unknown identifier wrote nothing");
         var leaks = await _factory.WithDbContextAsync(db => db.AuditLog
             .Where(e => e.Payload.Contains(typedPassword) || e.Payload.Contains("nobody-") || e.ObjectId.Contains("nobody-") || e.Action.Contains("nobody-"))
             .CountAsync(Ct));
@@ -204,7 +208,8 @@ public abstract class SignInAuditTests(ApiFactory factory)
         var failed = items.Single(i => i!["action"]!.GetValue<string>() == DomainEventMappings.SignInFailedAction)!["signIn"]!;
         (failed["reason"]!.GetValue<string>(), failed["address"]!.GetValue<string>()).Should().Be(("WrongPassword", peer));
         var ok = items.Single(i => i!["action"]!.GetValue<string>() == DomainEventMappings.SignedInAction)!["signIn"]!;
-        (ok["method"]!.GetValue<string>(), ok["twoFactor"]!.GetValue<bool>()).Should().Be(("Password", false));
+        ok["method"]!.GetValue<string>().Should().Be("Password");
+        ok.AsObject().ContainsKey("twoFactor").Should().BeFalse("there is no second-factor flag any more");
         JsonNode.Parse(await counts.Content.ReadAsStringAsync(Ct))!["byObjectType"]![DomainEventMappings.SignInObjectType]!.GetValue<int>().Should().Be(2);
         await SetRecordAddressAsync(false, admin);
     }
@@ -229,6 +234,71 @@ public abstract class SignInAuditTests(ApiFactory factory)
         var rows = await EntriesAsync(account.Id);
         rows.Should().HaveCount(signedIn + 1);
         PayloadOf(rows.Single(e => e.Action == DomainEventMappings.SignInFailedAction)).ToJsonString().Should().Be("""{"Reason":"TwoFactor"}""");
+    }
+
+    // The automatic lockout after repeated wrong passwords is its own reason, not the administrator's lock.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Login_AfterTheLockout_ReasonIsLockedOut()
+    {
+        var account = await _factory.CreateAccountAsync("silockout", Ct);
+        for (var i = 0; i < 5; i++)
+        {
+            await LoginAsync(Peer(), account.Email, "Wrong-password-9");
+        }
+
+        _factory.Time.Advance(SignInAudit.CapWindow + TimeSpan.FromSeconds(1));
+        await LoginAsync(Peer(), account.Email, account.Password);
+
+        var reasons = (await EntriesAsync(account.Id)).Select(e => (string?)PayloadOf(e)["Reason"]).ToList();
+        reasons.Should().Contain("LockedOut").And.NotContain("LockedByAdmin");
+    }
+
+    // The cap's count must be able to use the audit table's index (ObjectType, ObjectId): without the object type it scans the whole table, and only for accounts that exist.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task FailureCount_Query_FiltersOnTheObjectTypeOfTheIndex()
+    {
+        var sql = await _factory.WithDbContextAsync(db =>
+            Task.FromResult(SignInAudit.FailuresSince(db.AuditLog, Guid.NewGuid().ToString(), DateTimeOffset.UnixEpoch).ToQueryString()));
+
+        sql.Should().MatchRegex("(?i)object_?type").And.MatchRegex("(?i)object_?id");
+    }
+
+    // A failed write of a failure entry never changes the answer: the second-step refusal and the redirect of a refused external sign-in are the ones they are
+    // without the entry, nothing is written, and the log line names the account only. (The password login writes its entry in the transaction of the failed count.)
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task FailureEntryWriteFails_AnswerUnchanged_OnlyTheAccountIdIsLogged()
+    {
+        var failer = ((Factory)_factory).Failer;
+        var (first, admin) = await _factory.SignedInClientAsync("sifailtfa", Ct, Roles.Admin);
+        var setup = (await (await first.PostAsJsonAsync("/api/account/two-factor/setup", new { password = TestAccounts.Password }, Ct)).Content.ReadFromJsonAsync<TwoFactorSetupDto>(Ct))!;
+        var step = Totp.StepOf(_factory.Time.GetUtcNow());
+        (await first.PostAsJsonAsync("/api/account/two-factor/confirm", new { code = Totp.CodeOf(setup.Secret, step) }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var second = await _factory.SignInAsync(admin, Ct);
+        var banned = await _factory.CreateAccountAsync("sifailbanned", Ct);
+        await _factory.MakeUnableToActAsync(banned.Id, UnableToAct.Banned);
+        var before = await CountAsync();
+        var logsBefore = _factory.Logs.Events.Count;
+
+        failer.On = true;
+        HttpResponseMessage wrong, external;
+        try
+        {
+            wrong = await second.PostAsJsonAsync("/api/account/two-factor/verify", new { code = Totp.CodeOf(setup.Secret, step + 10) }, Ct);
+            using var browser = _factory.CreateBrowser();
+            external = await browser.ExternalSignInAsync(FakeExternalIdentity.For(banned.Email), Ct);
+        }
+        finally
+        {
+            failer.On = false;
+        }
+
+        await AccountTests.AssertProblemAsync(wrong, HttpStatusCode.Forbidden, "Admin.TwoFactorCodeInvalid");
+        external.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        external.Headers.Location!.ToString().Should().Be($"/login?error={Uri.EscapeDataString(AccountErrors.Banned.Code)}");
+        (await CountAsync()).Should().Be(before, "the entries could not be written");
+        var warnings = _factory.Logs.Events.Skip(logsBefore).Select(Infrastructure.LogCapture.FullText).Where(t => t.Contains("failure entry", StringComparison.Ordinal)).ToList();
+        warnings.Should().HaveCount(2).And.OnlyContain(t => t.Contains("InvalidOperationException") && !t.Contains("Simulated") && !t.Contains(banned.Email));
+        warnings.Should().Contain(t => t.Contains(banned.Id.ToString()));
     }
 
     private static int _peers;
@@ -297,13 +367,34 @@ public abstract class SignInAuditTests(ApiFactory factory)
         return factory;
     }
 
+    // A test switches it on to make the write of a "SignInFailed" entry fail, as a locked database would.
+    public sealed class SignInEntryFailer : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        public volatile bool On;
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (On && eventData.Context!.ChangeTracker.Entries<AuditLogEntry>().Any(e => e.State == EntityState.Added && e.Entity.Action == DomainEventMappings.SignInFailedAction))
+            {
+                throw new InvalidOperationException("Simulated failure of the entry write");
+            }
+
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
     public abstract class Factory : ApiFactory
     {
+        public SignInEntryFailer Failer { get; } = new();
+
         protected Factory(TestBackend backend)
             : base(backend, ownsBackend: true)
         {
             TrustedProxy = Proxy;
-            EnforceAdminTwoFactor = true;
+            ExtraServices = services => services.AddSingleton<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor>(Failer);
         }
     }
 }

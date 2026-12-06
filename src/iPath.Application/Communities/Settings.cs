@@ -157,9 +157,11 @@ public static class SaveSystemSettingsHandler
         }
 
         // ADMIN2FA1: only the changes that weaken a guard need a verified session: letting administrators set the password of imported accounts, a
-        // shorter event log (the only trail of an admin's own changes), and (AI1a) letting case text go to a provider outside the organisation.
+        // shorter event log (the only trail of an admin's own changes), (AI1a) letting case text go to a provider outside the organisation, and (SIGNIN1)
+        // starting to record the network address of every sign-in (personal data). Switching those off needs nothing.
         var weakens = (data.Value.AdminSetsImportedPasswords && settings?.AdminSetsImportedPasswords != true)
             || (data.Value.AllowExternalAi && settings?.AllowExternalAi != true)
+            || (data.Value.RecordSignInAddress && settings?.RecordSignInAddress != true)
             || (data.Value.EventLogRetentionDays ?? SystemSettings.DefaultEventLogRetentionDays) < (settings?.EventLogRetentionDays ?? SystemSettings.DefaultEventLogRetentionDays);
         if (weakens && await stepUp.RequireAsync(actor.Value, ct) is { IsFailure: true } refused)
         {

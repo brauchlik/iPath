@@ -59,7 +59,7 @@ public static class TwoFactorEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         // The call that marks this session as verified (the sensitive functions then work without a further code, until the mark ends).
-        group.MapPost("/verify", async (TwoFactorCodeRequest request, HttpContext http, UserManager<User> users, SignInManager<User> signIn, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
+        group.MapPost("/verify", async (TwoFactorCodeRequest request, HttpContext http, UserManager<User> users, SignInManager<User> signIn, IMessageBus bus, AccountGate gate, ILoggerFactory loggers, CancellationToken ct) =>
             {
                 var session = await SessionStart.BeginAsync(http);
                 var result = await gate.RunAsync(
@@ -74,12 +74,7 @@ public static class TwoFactorEndpoints
                 {
                     // SIGNIN1: the second step of an admin's session failed: one entry for the account (reason code only), capped per minute. A code that
                     // works is not a sign-in (the cookie was issued at the password step), so it writes nothing.
-                    var accountId = Caller(http, users);
-                    await gate.RunAsync(AccountEndpoints.AccountKey(accountId), async () =>
-                    {
-                        await bus.InvokeAsync(new RecordSignInFailed(accountId, SignInFailureReasons.TwoFactor, SignInAddress.Key(http.Connection.RemoteIpAddress)), ct);
-                        return true;
-                    }, ct);
+                    await SignInEntries.TryRecordFailureAsync(bus, gate, loggers, Caller(http, users), SignInFailureReasons.TwoFactor, SignInAddress.Key(http.Connection.RemoteIpAddress), ct);
                 }
 
                 return Answer(result, TypedResults.Ok);

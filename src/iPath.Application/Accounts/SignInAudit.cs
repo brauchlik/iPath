@@ -1,6 +1,7 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Audit;
 using iPath.Domain.Accounts;
+using iPath.Domain.Audit;
 using iPath.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,13 +34,19 @@ public static class SignInFailureReasons
 {
     public const string WrongPassword = "WrongPassword";
 
-    public const string Locked = "Locked";
+    // The automatic lockout after repeated wrong passwords (an attack, or a person who forgot) and an administrator's lock (a decision) are different stories.
+    public const string LockedOut = "LockedOut";
+
+    public const string LockedByAdmin = "LockedByAdmin";
 
     public const string NotConfirmed = "NotConfirmed";
 
     public const string Banned = "Banned";
 
     public const string Disabled = "Disabled";
+
+    // A refusal this list does not know (kept so an entry never carries free text).
+    public const string Refused = "Refused";
 
     // The code of the second step (the authenticator app) was wrong or already used.
     public const string TwoFactor = "TwoFactor";
@@ -50,21 +57,21 @@ public static class SignInFailureReasons
         var code when code == AccountErrors.Banned.Code => Banned,
         var code when code == AccountErrors.Disabled.Code => Disabled,
         var code when code == AccountErrors.EmailNotConfirmed.Code => NotConfirmed,
-        var code when code == AccountErrors.LockedByAdmin.Code => Locked,
+        var code when code == AccountErrors.LockedByAdmin.Code => LockedByAdmin,
         _ => null,
     };
 }
 
 // Written by the endpoint after the use case that decided: a completed sign-in (just before the cookie or the device token is handed out), or a failed one
 // for an account that exists. Address: as SignInAddress.Key sees the remote end; it is stored only while the system setting is on.
-public sealed record RecordSignedIn(Guid UserId, string Method, string? Address, bool TwoFactor = false);
+public sealed record RecordSignedIn(Guid UserId, string Method, string? Address);
 
 public sealed record RecordSignInFailed(Guid UserId, string Reason, string? Address);
 
 public static class RecordSignedInHandler
 {
     public static async Task Handle(RecordSignedIn command, IAppDbContext db, IOperationClock clock, CancellationToken ct) =>
-        db.Record(new SignedIn(command.UserId, command.Method, command.TwoFactor, await SignInAudit.AddressToKeepAsync(db, command.Address, ct), clock.UtcNow));
+        db.Record(new SignedIn(command.UserId, command.Method, await SignInAudit.AddressToKeepAsync(db, command.Address, ct), clock.UtcNow));
 }
 
 public static class RecordSignInFailedHandler
@@ -88,13 +95,16 @@ public static class SignInAudit
             ? SignInAddress.Normalize(address)
             : null;
 
-    internal static async Task RecordFailureAsync(IAppDbContext db, Guid userId, string reason, string? address, DateTimeOffset now, CancellationToken ct)
+    // ObjectType must stay in the predicate: the audit table's only index is (ObjectType, ObjectId), so without it the count scans the whole table, and only
+    // for accounts that exist (a timing difference from an unknown identifier).
+    public static IQueryable<AuditLogEntry> FailuresSince(IQueryable<AuditLogEntry> entries, string accountId, DateTimeOffset since) =>
+        entries.Where(e => e.ObjectType == DomainEventMappings.SignInObjectType && e.ObjectId == accountId && e.Action == DomainEventMappings.SignInFailedAction && e.OccurredOn > since);
+
+    public static async Task RecordFailureAsync(IAppDbContext db, Guid userId, string reason, string? address, DateTimeOffset now, CancellationToken ct)
     {
         var objectId = userId.ToString();
         var since = now - CapWindow;
-        var listed = await db.AuditLog.CountAsync(
-            e => e.Action == DomainEventMappings.SignInFailedAction && e.ObjectId == objectId && e.OccurredOn > since,
-            ct);
+        var listed = await FailuresSince(db.AuditLog, objectId, since).CountAsync(ct);
         if (listed >= FailureRowsPerMinute)
         {
             return;

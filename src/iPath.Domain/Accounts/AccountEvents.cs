@@ -29,7 +29,7 @@ public enum PasswordChangeKind
 // SIGNIN1: a sign-in completed (the cookie or the device token is about to be issued) / failed for a known account. Method and Reason are the closed
 // code lists of SignInMethods and SignInFailureReasons (Application); never free text. Address: the network address as SignInAddress.Key sees it,
 // only while the system setting "Record the network address of sign-ins" is on (otherwise null). Never a user agent, never a typed identifier.
-public sealed record SignedIn(Guid UserId, string Method, bool TwoFactor, string? Address, DateTimeOffset OccurredOn) : IDomainEvent;
+public sealed record SignedIn(Guid UserId, string Method, string? Address, DateTimeOffset OccurredOn) : IDomainEvent;
 
 // Capped: the last row the per-minute cap allows for this account; the failures after it, within the minute, are not listed.
 public sealed record SignInFailed(Guid UserId, string Reason, string? Address, DateTimeOffset OccurredOn, bool Capped = false) : IDomainEvent;

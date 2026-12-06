@@ -188,7 +188,7 @@ public static class DomainEventMappings
         PasswordChanged e => [Audit(userId, e.OccurredOn, "PasswordChanged", UserObjectType, e.UserId, new { Kind = e.Kind.ToString(), e.Via, e.Operator })],
         // SIGNIN1: the account signing in is the entry's user and its object; the stored fields are exactly the keys below (the address only while the system
         // setting is on), nothing typed by the caller. The caller's own entry, not the (anonymous) acting user.
-        SignedIn e => [Audit(e.UserId.ToString(), e.OccurredOn, SignedInAction, SignInObjectType, e.UserId, Present(("Method", e.Method), ("TwoFactor", e.TwoFactor), ("Address", e.Address)))],
+        SignedIn e => [Audit(e.UserId.ToString(), e.OccurredOn, SignedInAction, SignInObjectType, e.UserId, Present(("Method", e.Method), ("Address", e.Address)))],
         SignInFailed e => [Audit(e.UserId.ToString(), e.OccurredOn, SignInFailedAction, SignInObjectType, e.UserId, Present(("Reason", e.Reason), ("Address", e.Address), ("Capped", e.Capped ? true : null)))],
         ExternalLoginLinked e => [Audit(userId, e.OccurredOn, "ExternalLoginLinked", UserObjectType, e.UserId, new { e.Provider })],
         LegacyAccountTakenOver e => [Audit(userId, e.OccurredOn, "TakenOver", UserObjectType, e.UserId, new { e.Method })],

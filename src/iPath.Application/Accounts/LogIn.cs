@@ -36,7 +36,8 @@ public static class CheckLoginHandler
 }
 
 // Only the login endpoint sends it, with what CheckLogin found for this account.
-public sealed record LogIn(Guid UserId, string? Password, string? CheckedStamp, LoginCredential Matched);
+// Address (SIGNIN1): the network address the endpoint saw; the entry of a failed sign-in of this account is written here, in the transaction of the failed-count update.
+public sealed record LogIn(Guid UserId, string? Password, string? CheckedStamp, LoginCredential Matched, string? Address = null);
 
 public static class LoginIdentifier
 {
@@ -98,6 +99,27 @@ public static class LogInHandler
         UserManager<User> users,
         IProvenAccount provenAccount,
         ILegacyTakeoverWindow takeoverWindow,
+        IAppDbContext db,
+        IOperationClock clock,
+        CancellationToken ct)
+    {
+        var result = await DecideAsync(command, users, provenAccount, takeoverWindow, clock);
+
+        // SIGNIN1: a refusal of a known account is one entry of the event log, committed with the failed count (same turn, same save), so the answer takes no
+        // further round trip and a write that fails fails like the count would.
+        if (result is { IsSuccess: true, Value.FailureReason: { } reason })
+        {
+            await SignInAudit.RecordFailureAsync(db, command.UserId, reason, command.Address, clock.UtcNow, ct);
+        }
+
+        return result;
+    }
+
+    private static async Task<Result<LoginOutcome, Error>> DecideAsync(
+        LogIn command,
+        UserManager<User> users,
+        IProvenAccount provenAccount,
+        ILegacyTakeoverWindow takeoverWindow,
         IOperationClock clock)
     {
         var password = command.Password ?? string.Empty;
@@ -118,7 +140,7 @@ public static class LogInHandler
 
         if (await users.IsLockedOutAsync(user))
         {
-            return LoginOutcome.Refused(AccountErrors.InvalidCredentials, SignInFailureReasons.Locked);
+            return LoginOutcome.Refused(AccountErrors.InvalidCredentials, user.IsLockedByAdmin ? SignInFailureReasons.LockedByAdmin : SignInFailureReasons.LockedOut);
         }
 
         if (password.Length == 0)

@@ -98,7 +98,7 @@ public static class AccountEndpoints
 
                 var result = await gate.RunAsync(
                     AccountKey(accountId),
-                    () => bus.InvokeAsync<Result<LoginOutcome, Error>>(new LogIn(accountId, request.Password, check.SecurityStamp, check.Matched), ct),
+                    () => bus.InvokeAsync<Result<LoginOutcome, Error>>(new LogIn(accountId, request.Password, check.SecurityStamp, check.Matched, address), ct),
                     ct);
                 if (result.IsFailure)
                 {
@@ -108,17 +108,6 @@ public static class AccountEndpoints
                 if (result.Value.Refusal == AccountErrors.InvalidCredentials && address is not null)
                 {
                     await bus.InvokeAsync(new RecordSignInFailure(address), ct);
-                }
-
-                // SIGNIN1: a refusal of a known account (wrong password, locked, banned, ...) is one entry of the event log, in the account's turn so the
-                // per-minute cap counts exactly. The answer to the caller does not change. An unknown identifier never gets here.
-                if (result.Value.FailureReason is { } failure)
-                {
-                    await gate.RunAsync(AccountKey(accountId), async () =>
-                    {
-                        await bus.InvokeAsync(new RecordSignInFailed(accountId, failure, address), ct);
-                        return true;
-                    }, ct);
                 }
 
                 if (result.Value.ChangeRequired is { } change)

@@ -72,6 +72,7 @@ public static class ExternalLoginEndpoints
                 HttpContext http,
                 IMessageBus bus,
                 AccountGate gate,
+                ILoggerFactory loggers,
                 UserManager<User> users,
                 SignInManager<User> signIn,
                 CancellationToken ct) =>
@@ -97,11 +98,7 @@ public static class ExternalLoginEndpoints
                 if (result.Value is { Refusal: { } refusal, RefusedUserId: { } refusedId })
                 {
                     // SIGNIN1: a known account that may not sign in: one entry (reason code only), the same redirect as before.
-                    await gate.RunAsync(AccountEndpoints.AccountKey(refusedId), async () =>
-                    {
-                        await bus.InvokeAsync(new RecordSignInFailed(refusedId, SignInFailureReasons.Of(refusal) ?? SignInFailureReasons.Locked, address), ct);
-                        return true;
-                    }, ct);
+                    await SignInEntries.TryRecordFailureAsync(bus, gate, loggers, refusedId, SignInFailureReasons.Of(refusal) ?? SignInFailureReasons.Refused, address, ct);
                     await http.SignOutAsync(IdentityConstants.ExternalScheme);
                     return TypedResults.Redirect(ErrorPage(refusal));
                 }

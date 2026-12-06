@@ -15,7 +15,7 @@ namespace iPath.Application.Admin;
 // A row of any other type has no SignIn member at all. Address is there only when the system setting "Record the network address of sign-ins" was on when the entry was written.
 public sealed record EventRow(Guid Id, DateTimeOffset OccurredOn, string ObjectType, string ObjectId, string Action, string? By, bool BySystem, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignInDetail? SignIn = null);
 
-public sealed record SignInDetail(string? Method, bool? TwoFactor, string? Reason, string? Address, bool Capped);
+public sealed record SignInDetail(string? Method, string? Reason, string? Address, bool Capped);
 
 public sealed record EventChipCounts(int All, IReadOnlyDictionary<string, int> ByObjectType);
 
@@ -113,7 +113,6 @@ public static class SearchEventsHandler
         string? Text(string key) => root.TryGetProperty(key, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
         return new SignInDetail(
             Text("Method"),
-            root.TryGetProperty("TwoFactor", out var two) && two.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? two.GetBoolean() : null,
             Text("Reason"),
             Text("Address"),
             root.TryGetProperty("Capped", out var capped) && capped.ValueKind == System.Text.Json.JsonValueKind.True);
