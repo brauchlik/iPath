@@ -1,5 +1,6 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Accounts;
+using iPath.Application.Devices;
 using iPath.Domain.Accounts;
 using iPath.Infrastructure.Accounts;
 using iPath.Infrastructure.Persistence;
@@ -26,6 +27,7 @@ public static class IdentitySetup
 
         // ADMIN2FA1: the step-up guard, the code check, the verified sessions (in memory) and the secret protector.
         services.AddSingleton(TwoFactorSettings.FromConfiguration(configuration));
+        services.AddSingleton(TwoFactorIssuer.From(configuration[EnvironmentLabel.Key]));
         services.AddSingleton<ITwoFactorSessions, TwoFactorSessions>();
         services.AddSingleton<ITwoFactorThrottle, TwoFactorThrottle>();
         services.AddSingleton<ITotpSecretProtector, TotpSecretProtector>();
