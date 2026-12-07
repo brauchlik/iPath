@@ -364,9 +364,9 @@ public sealed record EngineSet(string? Vips, string? VipsHeader, string? Java, s
 
     /// <summary>
     /// Developer overrides (SLIDECONV_VIPS, SLIDECONV_VIPSHEADER, SLIDECONV_JAVA, SLIDECONV_BFJAR) win. Then the
-    /// installed engines. On Linux and macOS the programs on the PATH are used (no download exists for libvips there).
+    /// installed engines. Java: the downloaded one, else one the user has (version 17 or newer, see LocalJava). On Linux and macOS the vips programs on the PATH are used (no download exists for libvips there).
     /// </summary>
-    public static EngineSet Locate(EngineManifest manifest, EngineStore store, Func<string, string?>? env = null, Func<string, string?>? onPath = null)
+    public static EngineSet Locate(EngineManifest manifest, EngineStore store, Func<string, string?>? env = null, Func<string, string?>? onPath = null, Func<string?>? localJava = null)
     {
         env ??= Environment.GetEnvironmentVariable;
         onPath ??= FindOnPath;
@@ -380,7 +380,7 @@ public sealed record EngineSet(string? Vips, string? VipsHeader, string? Java, s
         var header = Existing(env("SLIDECONV_VIPSHEADER"))
             ?? Sibling(vips, "vipsheader")
             ?? (OperatingSystem.IsWindows() ? null : onPath("vipsheader"));
-        var java = Existing(env("SLIDECONV_JAVA")) ?? Installed("jre") ?? (OperatingSystem.IsWindows() ? null : onPath("java"));
+        var java = Existing(env("SLIDECONV_JAVA")) ?? Installed("jre") ?? (localJava ?? LocalJava.Default.Find)();
         var jar = Existing(env("SLIDECONV_BFJAR")) ?? Installed("bioformats");
         return new EngineSet(vips, header, java, jar);
     }
