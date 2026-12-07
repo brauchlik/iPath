@@ -48,6 +48,7 @@
   "account.password.rule.other": "une autre règle du serveur",
   "account.register.title": "Créer votre compte",
   "account.register.subtitle": "Pour les professionnels de santé. Les administrateurs de la communauté confirment les nouveaux membres.",
+  "account.register.signUpWith": "S'inscrire avec {name}",
   "account.register.firstName": "Prénom",
   "account.register.familyName": "Nom de famille",
   "account.register.email": "E-mail",

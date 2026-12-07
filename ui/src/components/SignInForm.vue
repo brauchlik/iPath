@@ -3,18 +3,17 @@ import { nextTick, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { login, resendConfirmation } from '../api/account';
-import type { ExternalProvider } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import { legacyStepFrom, startLegacyStep, takeSignInNotice } from '../account/legacyStep';
 import { useRegistration } from '../account/useRegistration';
 import { useSession } from '../session/useSession';
+import ExternalSignIn from './ExternalSignIn.vue';
 import NoticeBox from './NoticeBox.vue';
 import PasswordField from './PasswordField.vue';
 import TextField from './TextField.vue';
 
 // landing: a part of the landing page, whose headline is the page's h1; elsewhere the form is the page.
-// providers: the external sign-ins to offer above the form (an empty list offers none).
-defineProps<{ landing?: boolean; providers?: ExternalProvider[] }>();
+defineProps<{ landing?: boolean }>();
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -45,16 +44,6 @@ onMounted(async () => {
     notice.value?.focus();
   }
 });
-
-// An external sign-in is a whole-page navigation to the provider and back; the form only carries the settings.
-function start(provider: ExternalProvider) {
-  const url = new URL(`/api/account/${provider.id}/`, window.location.href);
-  url.searchParams.set('returnUrl', '/');
-  if (remember.value) {
-    url.searchParams.set('rememberMe', 'true');
-  }
-  window.location.href = url.toString();
-}
 
 async function focusFirstError() {
   await nextTick();
@@ -125,12 +114,7 @@ async function resend() {
       <h1 tabindex="-1">{{ t('account.login.title') }}</h1>
       <p class="sub">{{ t('account.login.subtitle') }}</p>
     </template>
-    <template v-if="providers?.length">
-      <button v-for="provider in providers" :key="provider.id" type="button" class="btn ghost" @click="start(provider)">
-        {{ t('account.login.withProvider', { name: provider.displayName }) }}
-      </button>
-      <div class="or">{{ t('account.login.orEmail') }}</div>
-    </template>
+    <ExternalSignIn :remember="remember" />
     <NoticeBox ref="notice" :visible="failure !== null" :tone="['Account.EmailNotConfirmed', 'Account.EmailNotVerified', 'notice'].includes(failure?.code ?? '') ? 'warn' : 'bad'">
       <span>{{ failure ? t(failure.key) : '' }}</span>
       <button v-if="failure?.code === 'Account.EmailNotConfirmed'" type="button" class="linkbtn" :disabled="busy" @click="resend">

@@ -48,6 +48,7 @@
   "account.password.rule.other": "eine weitere Regel des Servers",
   "account.register.title": "Konto erstellen",
   "account.register.subtitle": "Für medizinische Fachpersonen. Die Admins der Community bestätigen neue Mitglieder.",
+  "account.register.signUpWith": "Registrieren mit {name}",
   "account.register.firstName": "Vorname",
   "account.register.familyName": "Nachname",
   "account.register.email": "E-Mail",

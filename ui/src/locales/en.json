@@ -46,6 +46,7 @@
   "account.password.rule.other": "a further rule of the server",
   "account.register.title": "Create your account",
   "account.register.subtitle": "For medical professionals. The community's admins confirm new members.",
+  "account.register.signUpWith": "Sign up with {name}",
   "account.register.firstName": "First name",
   "account.register.familyName": "Family name",
   "account.register.email": "Email",

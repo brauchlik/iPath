@@ -11,6 +11,7 @@ import { usePasswordRules } from '../account/usePasswordRules';
 import { useRegistration } from '../account/useRegistration';
 import { readingMinutes } from '../account/readingMinutes';
 import CommunityChip from '../components/CommunityChip.vue';
+import ExternalSignIn from '../components/ExternalSignIn.vue';
 import MarkdownView from '../components/MarkdownView.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
@@ -190,6 +191,7 @@ async function submit() {
       <h1 tabindex="-1">{{ t('account.register.title') }}</h1>
       <p class="sub">{{ t('account.register.subtitle') }}</p>
       <CommunityChip v-if="joining" :name="joining" />
+      <ExternalSignIn sign-up />
       <NoticeBox ref="notice" :visible="failureKey !== ''">
         <span>{{ failureKey ? t(failureKey) : '' }}</span>
       </NoticeBox>
