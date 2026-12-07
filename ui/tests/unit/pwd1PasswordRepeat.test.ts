@@ -39,7 +39,7 @@ describe('locale keys', () => {
   });
 
   it('keys_English_AreTheAgreedWording', () => {
-    expect(en['account.password.repeat']).toBe('Repeat password');
+    expect(en['account.password.repeat']).toBe('Confirm password');
     expect(en['account.password.mismatch']).toBe('The passwords do not match.');
   });
 });

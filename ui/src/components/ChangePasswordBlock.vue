@@ -5,6 +5,7 @@ import { mapFailure, validateChange, type PasswordFieldName } from '../account/c
 import { usePasswordRules } from '../account/usePasswordRules';
 import { changePassword } from '../api/account';
 import PasswordField from './PasswordField.vue';
+import PasswordRules from './PasswordRules.vue';
 
 // ACCT1: "Change password" for the signed-in person. The server needs the current password (a wrong one counts towards the sign-in lockout) and sends the same
 // answers as everywhere; the three fields live in this component only and are emptied after every attempt that reached the server. After a change this
@@ -55,8 +56,9 @@ async function submit() {
       <p class="sub">{{ t('security.password.intro') }}</p>
       <p v-if="errorFor('form')" class="err" role="alert" data-testid="security-password-error">{{ errorFor('form') }}</p>
       <PasswordField id="cp-current" v-model="current" :label="t('security.password.current')" autocomplete="current-password" :error="errorFor('current')" />
-      <PasswordField id="cp-new" v-model="next" :label="t('security.password.new')" autocomplete="new-password" :rules="rules" :error="errorFor('new')" />
+      <PasswordField id="cp-new" v-model="next" :label="t('security.password.new')" autocomplete="new-password" :rules="rules" rules-below :error="errorFor('new')" />
       <PasswordField id="cp-repeat" v-model="repeat" :label="t('security.password.repeat')" autocomplete="new-password" :error="errorFor('repeat')" />
+      <PasswordRules v-if="rules" id="cp-new-rules" :rules="rules" :value="next" />
       <p class="hint">{{ t('security.password.effect') }}</p>
       <p v-if="done" class="note ok" role="status" data-testid="security-password-done">{{ t('security.password.done') }}</p>
       <p class="actions">

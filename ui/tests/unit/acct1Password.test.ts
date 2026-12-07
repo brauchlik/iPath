@@ -94,6 +94,19 @@ async function submit(root: HTMLElement, current: string, next: string, repeat: 
 }
 
 describe('ChangePasswordBlock', () => {
+  it('layout_CurrentNewConfirm_ThenTheRulesUnderBoth_ThenTheNoteAndTheButton', async () => {
+    const root = await render();
+
+    const order = ['#cp-current', '#cp-new', '#cp-repeat', '#cp-new-rules', '.hint', '[data-testid="security-password-submit"]'].map((sel) => root.querySelector(sel)!);
+    expect(order.every(Boolean)).toBe(true);
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `element ${i} follows element ${i - 1}`).toBeTruthy();
+    }
+    expect(root.querySelectorAll('.rules')).toHaveLength(1);
+    expect(root.querySelector('#cp-new')!.getAttribute('aria-describedby')).toBe('cp-new-rules');
+    expect(root.querySelector('label[for="cp-repeat"]')!.textContent).toBe('Confirm password');
+  });
+
   it('submit_AllPartsGood_SendsBothPasswords_ClearsTheFields_AndSaysWhatHappensToOtherSessions', async () => {
     changePassword.mockResolvedValue({ ok: true, status: 204, data: undefined });
     const root = await render();

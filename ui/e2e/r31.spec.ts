@@ -58,7 +58,7 @@ test('forgot password: link on sign-in, neutral answer for known and unknown add
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByText('The password does not meet all the rules below.')).toBeVisible();
   await page.getByLabel('New password').fill(changed);
-  await page.getByLabel('Repeat password').fill(changed);
+  await page.getByLabel('Confirm password').fill(changed);
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByTestId('reset-done')).toBeVisible();
 
@@ -68,7 +68,7 @@ test('forgot password: link on sign-in, neutral answer for known and unknown add
 
   await page.goto(link);
   await page.getByLabel('New password').fill('Other-Slide-Pathology-3');
-  await page.getByLabel('Repeat password').fill('Other-Slide-Pathology-3');
+  await page.getByLabel('Confirm password').fill('Other-Slide-Pathology-3');
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByTestId('reset-invalid')).toContainText('expired or was used already');
 });

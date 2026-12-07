@@ -8,6 +8,7 @@ import { currentLegacyStep, endLegacyStep } from '../account/legacyStep';
 import { brokenRules } from '../account/passwordRules';
 import { repeatProblem } from '../account/passwordRepeat';
 import PasswordField from '../components/PasswordField.vue';
+import PasswordRules from '../components/PasswordRules.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
 import TextField from '../components/TextField.vue';
@@ -116,12 +117,13 @@ async function submit() {
       <TextField id="lp-account" v-model="account" :label="t('account.legacy.account')" autocomplete="username" readonly />
       <PasswordField
         id="lp-password" v-model="password" v-model:visible="showPassword" :label="t('account.legacy.newPassword')"
-        autocomplete="new-password" :rules="step?.rules ?? null" controls="lp-repeat" :error="fieldError ? t(fieldError) : ''"
+        autocomplete="new-password" :rules="step?.rules ?? null" rules-below controls="lp-repeat" :error="fieldError ? t(fieldError) : ''"
       />
       <PasswordField
         id="lp-repeat" v-model="repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
         autocomplete="new-password" no-toggle :error="repeatError ? t(repeatError) : ''"
       />
+      <PasswordRules v-if="step?.rules" id="lp-password-rules" :rules="step.rules" :value="password" />
       <p class="hintline">{{ t('account.legacy.shortTime') }}</p>
       <div class="grow" />
       <button class="btn legacy-submit" type="submit" :disabled="busy">
