@@ -1,5 +1,6 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Authorization;
+using iPath.Application.Devices;
 using iPath.Application.Mail;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
@@ -182,9 +183,14 @@ public sealed record RecoveryCodesDto(IReadOnlyList<string> RecoveryCodes);
 
 public sealed record TwoFactorVerifiedDto(DateTimeOffset VerifiedUntil);
 
-public static class TwoFactorIssuer
+// R34: the name the authenticator app lists the account under. "iPath (<environment name>)" when App:EnvironmentName is set (ENV1), else "iPath", so
+// several installations do not show up as one entry. Used for the label prefix and the issuer parameter of the otpauth address alike.
+public sealed record TwoFactorIssuer(string Name)
 {
-    public const string Name = "iPath";
+    public const string Default = "iPath";
+
+    public static TwoFactorIssuer From(string? environmentName) =>
+        new(EnvironmentLabel.From(environmentName) is { } label ? $"{Default} ({label})" : Default);
 }
 
 public sealed record GetTwoFactorStatus : IQuery<Result<TwoFactorStatusDto, Error>>;
@@ -234,6 +240,7 @@ public static class StartTwoFactorSetupHandler
         IAppDbContext db,
         ITotpSecretProtector protector,
         TwoFactorChecker checker,
+        TwoFactorIssuer issuer,
         IOperationClock clock,
         CancellationToken ct)
     {
@@ -270,7 +277,7 @@ public static class StartTwoFactorSetupHandler
         row.StartSetup(protector.Protect(secret), clock.UtcNow);
         return TwoFactorOutcome<TwoFactorSetupDto>.Done(new TwoFactorSetupDto(
             secret,
-            Totp.Uri(TwoFactorIssuer.Name, user.UserName!, secret),
+            Totp.Uri(issuer.Name, user.UserName!, secret),
             clock.UtcNow.AddMinutes(UserTwoFactor.PendingMinutes)));
     }
 }

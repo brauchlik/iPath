@@ -9,6 +9,7 @@ import { repeatProblem } from '../account/passwordRepeat';
 import { usePasswordRules } from '../account/usePasswordRules';
 import NoticeBox from '../components/NoticeBox.vue';
 import PasswordField from '../components/PasswordField.vue';
+import PasswordRules from '../components/PasswordRules.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import Icon from '../components/Icon.vue';
 
@@ -107,12 +108,13 @@ async function submit() {
       </NoticeBox>
       <PasswordField
         id="rp-password" v-model="password" v-model:visible="showPassword" :label="t('account.reset.newPassword')"
-        autocomplete="new-password" :rules="rules" controls="rp-repeat" :error="fieldError ? t(fieldError) : ''"
+        autocomplete="new-password" :rules="rules" rules-below controls="rp-repeat" :error="fieldError ? t(fieldError) : ''"
       />
       <PasswordField
         id="rp-repeat" v-model="repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
         autocomplete="new-password" no-toggle :error="repeatError ? t(repeatError) : ''"
       />
+      <PasswordRules v-if="rules" id="rp-password-rules" :rules="rules" :value="password" />
       <div class="grow" />
       <button class="btn" type="submit" :disabled="busy">{{ busy ? t('account.reset.saving') : t('account.reset.submit') }}</button>
     </form>

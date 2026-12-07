@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { ruleLabelKey, ruleMet } from '../account/passwordRules';
 import type { PasswordRule } from '../api/types';
+import PasswordRules from './PasswordRules.vue';
 
 const props = defineProps<{
   id: string;
@@ -9,6 +9,8 @@ const props = defineProps<{
   autocomplete: 'current-password' | 'new-password';
   // The server's rules, listed and checked live; none (null or left out) shows no list.
   rules?: readonly PasswordRule[] | null;
+  // R32: the page lists the rules itself (PasswordRules, id "<id>-rules") under this field and its confirm field; this field still points at that list.
+  rulesBelow?: boolean;
   error?: string;
   // PWD1: a "repeat" field shares the show/hide state of the new-password field above it: that field and this one use
   // v-model:visible together, and this one hides its own button (no-toggle). `controls` names the other input for the button.
@@ -41,11 +43,6 @@ const describedBy = () =>
       </button>
     </div>
     <p v-if="error" :id="`${id}-error`" class="err">{{ error }}</p>
-    <ul v-if="rules" :id="`${id}-rules`" class="rules" :aria-label="t('account.password.rulesTitle')">
-      <li v-for="rule in rules" :key="rule.rule" :class="{ ok: ruleMet(rule, model) }" :data-rule="rule.rule">
-        {{ t(ruleLabelKey(rule), { min: rule.min ?? 0 }) }}
-        <span class="sr-only">{{ ruleMet(rule, model) ? t('account.password.ruleMet') : t('account.password.ruleNotMet') }}</span>
-      </li>
-    </ul>
+    <PasswordRules v-if="rules && !rulesBelow" :id="`${id}-rules`" :rules="rules" :value="model" />
   </div>
 </template>

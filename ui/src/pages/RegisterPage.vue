@@ -15,6 +15,7 @@ import MarkdownView from '../components/MarkdownView.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
 import PasswordField from '../components/PasswordField.vue';
+import PasswordRules from '../components/PasswordRules.vue';
 import TextField from '../components/TextField.vue';
 
 type Field = 'firstName' | 'familyName' | 'email' | 'userName' | 'password' | 'repeat' | 'terms' | 'message';
@@ -213,12 +214,13 @@ async function submit() {
       />
       <PasswordField
         :id="fieldIds.password" v-model="form.password" v-model:visible="showPassword" :label="t('account.register.password')"
-        autocomplete="new-password" :rules="passwordRules" :controls="fieldIds.repeat" :error="errors.password ? t(errors.password) : ''"
+        autocomplete="new-password" :rules="passwordRules" rules-below :controls="fieldIds.repeat" :error="errors.password ? t(errors.password) : ''"
       />
       <PasswordField
         :id="fieldIds.repeat" v-model="form.repeat" v-model:visible="showPassword" :label="t('account.password.repeat')"
         autocomplete="new-password" no-toggle :error="errors.repeat ? t(errors.repeat) : ''"
       />
+      <PasswordRules v-if="passwordRules" :id="`${fieldIds.password}-rules`" :rules="passwordRules" :value="form.password" />
       <template v-if="general || community">
         <h2 class="secttl">{{ t('account.register.termsTitle') }}</h2>
         <details v-if="general" class="terms" data-testid="general-terms" open>

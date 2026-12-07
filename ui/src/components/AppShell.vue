@@ -268,8 +268,8 @@ onBeforeUnmount(() => {
       </nav>
       <div v-if="drawerOpen" class="scrim" aria-hidden="true" @click="closeDrawer" />
       <div class="shell-content">
-        <slot />
-        <!-- ENV1: the installation's name and version, one small muted line at the end of every signed-in page (in the flow, never fixed). -->
+        <div class="shell-page"><slot /></div>
+        <!-- ENV1: the installation's name and version, one small muted line at the very bottom of every signed-in page: after a short page at the bottom edge of the window, after a long one at the end of the content (R33; in the flow, never fixed). -->
         <div class="shell-env" data-testid="shell-env"><EnvLine /></div>
       </div>
     </div>

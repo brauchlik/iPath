@@ -12,12 +12,14 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly iPath.Application.Accounts.ITotpSecretProtector _totpSecretProtector;
         private readonly iPath.Application.Accounts.ITwoFactorThrottle _twoFactorThrottle;
+        private readonly iPath.Application.Accounts.TwoFactorIssuer _twoFactorIssuer;
 
-        public StartTwoFactorSetupHandler2022103148(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, iPath.Application.Accounts.ITotpSecretProtector totpSecretProtector, iPath.Application.Accounts.ITwoFactorThrottle twoFactorThrottle)
+        public StartTwoFactorSetupHandler2022103148(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, iPath.Application.Accounts.ITotpSecretProtector totpSecretProtector, iPath.Application.Accounts.ITwoFactorThrottle twoFactorThrottle, iPath.Application.Accounts.TwoFactorIssuer twoFactorIssuer)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _totpSecretProtector = totpSecretProtector;
             _twoFactorThrottle = twoFactorThrottle;
+            _twoFactorIssuer = twoFactorIssuer;
         }
 
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
@@ -41,7 +43,7 @@ namespace Internal.Generated.WolverineHandlers
             System.Diagnostics.Activity.Current?.SetTag("handler.type", "iPath.Application.Accounts.StartTwoFactorSetupHandler");
             
             // The actual message execution
-            var outgoing1 = await iPath.Application.Accounts.StartTwoFactorSetupHandler.Handle(startTwoFactorSetup, authorizer, userManagerOfUser, appDbContext, _totpSecretProtector, twoFactorChecker, operationClock, cancellation).ConfigureAwait(false);
+            var outgoing1 = await iPath.Application.Accounts.StartTwoFactorSetupHandler.Handle(startTwoFactorSetup, authorizer, userManagerOfUser, appDbContext, _totpSecretProtector, twoFactorChecker, _twoFactorIssuer, operationClock, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
