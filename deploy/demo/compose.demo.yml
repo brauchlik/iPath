@@ -20,5 +20,7 @@ services:
       # the declared-size bound small for uploads by the shared demo accounts (it applies to them too).
       Files__MaxUncompressedBytes: ${Files__MaxUncompressedBytes:-33554432}
       Demo__SlidesFolder: /slides
+      # ENV1: the name shown in the footer next to the version; set App__EnvironmentName in the .env to change it, or to empty for none.
+      App__EnvironmentName: ${App__EnvironmentName-demo}
     volumes:
       - ${IPATH_SLIDES_DIR:-/opt/ipath-demo/slides}:/slides:ro

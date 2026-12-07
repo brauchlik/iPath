@@ -135,9 +135,9 @@ public static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         // S1: what everyone may know before signing in (the read-only band, the offered languages).
-        routes.MapGet("/system/status", async (IMessageBus bus, IWebHostEnvironment environment, BuildInfo build, CancellationToken ct) =>
+        routes.MapGet("/system/status", async (IMessageBus bus, IWebHostEnvironment environment, BuildInfo build, IConfiguration configuration, CancellationToken ct) =>
                 (await bus.InvokeAsync<Result<SystemStatusDto, Error>>(new GetSystemStatus(), ct))
-                .ToHttpResult(status => TypedResults.Ok(status with { UiBuild = SpaHosting.ReadUiBuild(environment), Version = build.Version, Commit = build.Commit, BuiltOn = build.BuiltOn })))
+                .ToHttpResult(status => TypedResults.Ok(status with { UiBuild = SpaHosting.ReadUiBuild(environment), Version = build.Version, Commit = build.Commit, BuiltOn = build.BuiltOn, EnvironmentName = EnvironmentLabel.From(configuration[EnvironmentLabel.Key]) })))
             .WithTags("Admin")
             .AllowAnonymous()
             .RequireRateLimiting(RateLimits.SystemStatus)

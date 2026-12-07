@@ -53,6 +53,8 @@ services:
       Files__MaxBytesPerUserPerDay: ${Files__MaxBytesPerUserPerDay:-}
       Files__MaxUncompressedBytes: ${Files__MaxUncompressedBytes:-}
       Cases__NewWindowDays: ${Cases__NewWindowDays:-}
+      # ENV1: this installation's name, shown in the footer next to the version (optional, at most 40 characters; empty: no name).
+      App__EnvironmentName: ${App__EnvironmentName:-}
       App__PublicBaseUrl: ${App__PublicBaseUrl:?Set App__PublicBaseUrl, e.g. https://ipath.example.org/ (https, trailing slash)}
       AllowedHosts: ${AllowedHosts:?Set AllowedHosts, e.g. ipath.example.org;localhost;127.0.0.1}
       ConnectionStrings__Postgres: Host=db;Port=5432;Database=ipath;Username=ipathuser;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}

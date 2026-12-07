@@ -28,6 +28,7 @@ a.util:hover { text-decoration: underline; color: var(--text-2); }
 .card.wide { max-width: 600px; }
 .card.narrow { max-width: 440px; }
 .sitefoot { width: 100%; max-width: 1120px; margin: 0 auto; padding: 18px 40px 22px; color: var(--text-3); font-size: 12.5px; display: flex; gap: 18px; flex-wrap: wrap; flex: none; }
+.pubenv { text-align: center; padding: 0 16px 16px; flex: none; }
 .sitefoot a { color: var(--text-3); text-decoration: none; }
 .sitefoot a:hover { color: var(--accent); }
 .sitefoot .org { margin-left: auto; }
@@ -178,6 +179,12 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .hamb { display: none; }
 .shell-body { flex: 1; display: flex; min-height: 0; position: relative; }
 .shell-content { flex: 1; min-width: 0; }
+/* ENV1: the environment line at the end of a signed-in page; empty (no name set) it takes no room. */
+.shell-env { padding: 0 24px 16px; }
+.shell-env:has(.envline) { padding-top: 12px; }
+.shell-env:not(:has(.envline)) { display: none; }
+/* The fixed save bar (StickySaveBar) covers the bottom of the viewport, also when it wraps to two lines: keep the line clear of it. */
+.shell-content:has(.sb:not(.ghost)) .shell-env { padding-bottom: 104px; }
 /* The sidebar's background runs the full height of the page; its content stays in view with a scroll of its own. */
 .side { width: 264px; flex: none; background: var(--surface); border-right: 1px solid var(--line); }
 .side-in { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; position: sticky; top: 56px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overflow: hidden auto; }

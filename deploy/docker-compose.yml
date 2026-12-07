@@ -35,7 +35,7 @@ services:
         condition: service_healthy
       volume_owner:
         condition: service_completed_successfully
-    env_file: ipath.env
+    env_file: ipath.env      # carries App__EnvironmentName (ENV1) like every other App__ value; not repeated below, an empty ${...} here would override it
     environment:
       ASPNETCORE_URLS: http://+:8080
       Files__Root: /data/files
