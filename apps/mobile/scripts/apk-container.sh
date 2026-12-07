@@ -10,6 +10,8 @@
 #   mode 0600). It is checked on the host (valid JSON, a client entry; the content is never printed), mounted read-only into the container, copied to android/app/google-services.json after `npm ci` and just
 #   before Gradle, and removed again when the container ends (the host removes it too, should the container be killed). The default file missing means a build with push off (no error); a file named by the variable
 #   that is missing or invalid is an error. IPATH_NO_FIREBASE=1 builds without the file even when it exists. Debug and release builds both use it. The server's FCM key is not part of any build.
+#   IPATH_SYSTEMD_SCOPE=1: start the build container (and the image build) inside its own transient systemd user scope (`systemd-run --user --scope`). Needed on a machine where an agent's
+#   or a login session's end sends SIGTERM to everything it started (the build then survives the session); leave it unset elsewhere (no systemd, Windows, macOS). The scope names are ipath-apk-image-<time>-<pid> and ipath-apk-build-<time>-<pid>.
 # Environment: PODMAN (default podman), IPATH_ANDROID_IMAGE (default localhost/ipath-android-build:1). The container gets IPATH_BUILD_COMMIT (short commit, "-dirty" when the tree has changes) for the app build to show.
 #   IPATH_DEBUG_TRUST_CERT=<path of a PEM or DER certificate file>: "debug" only. Only its first certificate (extracted on the host with openssl, never a private key)
 #   is mounted read-only into the container and the debug APK additionally trusts that one certificate (android/app/build.gradle). "release" never passes it, even when it is set on the host.
@@ -19,12 +21,24 @@ kind="${1:-debug}"
 case "$kind" in debug | release | image) ;; *) echo "usage: $0 debug|release|image" >&2; exit 1 ;; esac
 
 podman="${PODMAN:-podman}"
+# Optional: run the container in its own systemd user scope (see the header). in_scope <label> <command...>: the label keeps the scope names of the image build and of the build run apart.
+in_scope() {
+  local label=$1; shift
+  if [ "${IPATH_SYSTEMD_SCOPE:-}" = 1 ]; then
+    systemd-run --user --scope --quiet --unit="ipath-apk-$label-$(date +%s)-$$" -- "$@"
+  else
+    "$@"
+  fi
+}
+if [ "${IPATH_SYSTEMD_SCOPE:-}" = 1 ]; then
+  command -v systemd-run > /dev/null || { echo "IPATH_SYSTEMD_SCOPE=1 needs systemd-run on the PATH." >&2; exit 1; }
+fi
 image="${IPATH_ANDROID_IMAGE:-localhost/ipath-android-build:1}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 root="$(git -C "$here" rev-parse --show-toplevel)"
 
 if ! "$podman" image exists "$image"; then
-  "$podman" build -t "$image" -f "$here/container/Containerfile" "$here/container"
+  in_scope image "$podman" build -t "$image" -f "$here/container/Containerfile" "$here/container"
 fi
 [ "$kind" = image ] && exit 0
 
@@ -78,7 +92,7 @@ sha="$(git -C "$root" rev-parse --short HEAD)"
 
 # --userns=keep-id: files made in the mounted worktree belong to the calling user. The caches share /cache. The debug signing key lives in the volume
 # $keydir (ANDROID_USER_HOME): one fixed key for all test APKs, so a new test APK installs over the previous one (a new key every build would force an uninstall).
-"$podman" run --rm --userns=keep-id --user "$(id -u):$(id -g)" -e HOME=/tmp \
+in_scope build "$podman" run --rm --userns=keep-id --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$root:/work" \
   -v ipath-android-gradle:/cache/gradle -v ipath-android-npm:/cache/npm \
   -v "$keydir:/cache/android" -e ANDROID_USER_HOME=/cache/android -e IPATH_BUILD_COMMIT="$sha" \
