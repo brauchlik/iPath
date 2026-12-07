@@ -65,6 +65,8 @@ export interface SystemStatus {
   version: string | null;
   commit: string | null;
   builtOn: string | null;
+  // ENV1: the installation's own name (App:EnvironmentName, not from the database); null or missing: none. The footer shows it with the version.
+  environmentName?: string | null;
 }
 
 export const getSystemStatus = () => request<SystemStatus>('GET', '/api/system/status');

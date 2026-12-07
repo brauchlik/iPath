@@ -10,6 +10,7 @@ import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
 import BrandWordmark from './BrandWordmark.vue';
+import EnvLine from './EnvLine.vue';
 import FeedbackDialog from './FeedbackDialog.vue';
 import Icon from './Icon.vue';
 import LanguageSwitcher from './LanguageSwitcher.vue';
@@ -266,7 +267,11 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div v-if="drawerOpen" class="scrim" aria-hidden="true" @click="closeDrawer" />
-      <div class="shell-content"><slot /></div>
+      <div class="shell-content">
+        <slot />
+        <!-- ENV1: the installation's name and version, one small muted line at the end of every signed-in page (in the flow, never fixed). -->
+        <div class="shell-env" data-testid="shell-env"><EnvLine /></div>
+      </div>
     </div>
     <PersonCardDialog />
     <FeedbackDialog v-if="feedbackOpen" :user-id="me.account.id" :name="fullName || me.account.userName" @close="feedbackOpen = false" />
