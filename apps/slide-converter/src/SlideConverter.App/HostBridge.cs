@@ -455,6 +455,7 @@ public sealed class HostBridge : IDisposable
                     c.Version,
                     sizeText = EngineSetupService.FormatBytes(c.Size),
                     c.Installed,
+                    c.UsesLocal,
                     c.Needed,
                     c.Licence,
                     c.Source,
@@ -526,6 +527,7 @@ public sealed class HostBridge : IDisposable
                     error = i.Error == ErrorKind.None ? null : new { title, action, detail = i.Detail, note = i.Note },
                     resultName = i.OutputPath is null ? null : Path.GetFileName(i.OutputPath),
                     resultSizeText = i.Status == SlideStatus.Done ? ConverterService.FormatBytes(i.OutputBytes) : null,
+                    sizeLine = i.Status == SlideStatus.Done ? ConverterService.SizeLine(i.SourceTotalBytes, i.OutputBytes) : null,
                     elapsedText = i.Status == SlideStatus.Done ? Elapsed(i.Elapsed) : null,
                     qualityText = i.Status == SlideStatus.Done && i.WebpQuality > 0 ? $"{TileFormats.Label(i.ResultFormat)} {i.WebpQuality}" : null,
                     // What the tiles will be, with the setting as it is now (a row that is not done yet), and why.

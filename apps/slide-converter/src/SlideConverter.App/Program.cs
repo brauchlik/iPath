@@ -14,10 +14,17 @@ internal static class Program
 
         var paths = AppPaths.Default();
         paths.EnsureCreated();
+        var adopted = paths.AdoptFrom(AppPaths.EarlierRoot());
         paths.CleanWork();
         var log = new AppLog(paths.Logs);
         log.PruneOldFiles();
+        if (adopted > 0)
+        {
+            log.Info($"took over {adopted} file(s) of an earlier version");
+        }
 
+        // Looking for the user's own Java starts programs: not while the first state is drawn.
+        _ = Task.Run(() => LocalJava.Default.Find());
         var baseDir = AppContext.BaseDirectory;
         var manifest = EngineManifest.Load(Path.Combine(baseDir, "engines.json")).WithUserOverrides(paths.UserEnginesFile);
         var setup = new EngineSetupService(manifest, new EngineStore(paths.Engines), log);

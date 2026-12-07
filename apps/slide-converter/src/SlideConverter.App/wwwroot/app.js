@@ -282,7 +282,7 @@ function drawSetup(s, needSetup) {
   parts.replaceChildren(...su.components.map((c) => h('div', { class: 'part' },
     h('div', { class: 't' },
       h('b', {}, c.title),
-      h('span', { class: 'pill ' + (c.installed ? 'ok' : '') }, c.installed ? 'Installed' : 'Not installed'),
+      h('span', { class: 'pill ' + (c.installed ? 'ok' : '') }, c.usesLocal ? 'Your own Java is used' : c.installed ? 'Installed' : 'Not installed'),
       c.phase ? h('span', { class: 'muted' }, c.phase + (c.percent != null ? ` ${Math.round(c.percent * 100)} %` : '')) : null),
     h('small', {}, `Version ${c.version}, ${c.sizeText}. Licence: ${c.licence}. Needed for: ${c.needed.map((n) => n.toUpperCase()).join(', ')}.`),
     h('small', {}, h('button', { class: 'linkbtn', type: 'button', onclick: () => send('openLink', { url: c.source }) }, 'Where it comes from')),
@@ -350,6 +350,7 @@ function buildRow(item) {
   r.sendErr = h('div', { class: 'err' });
   r.sendLine = h('div', { class: 'sendline' }, h('div', { class: 'sstat' }, r.sendPill, r.sendText), r.sendBar, r.sendErr);
   r.acts = h('div', { class: 'sact' });
+  r.sizeLine = h('div', { class: 'sizeline' });
   r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
   r.grip.addEventListener('dragstart', (e) => {
     dragId = item.id;
@@ -361,7 +362,7 @@ function buildRow(item) {
   r.chipCase = h('span', { class: 'chip' });
   r.tline = h('div', { class: 'tline' }, r.chipFolder, r.chipCase);
   r.menu = h('div', { class: 'menu', role: 'menu' });
-  r.root = h('div', { class: 'slide', role: 'listitem' }, h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow, r.stat, r.bar, r.note, r.err, r.sendLine, r.menu), r.acts);
+  r.root = h('div', { class: 'slide', role: 'listitem' }, h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow, r.stat, r.bar, r.note, r.err, r.sendLine, r.menu), h('div', { class: 'sright' }, r.acts, r.sizeLine));
   return r;
 }
 
@@ -457,15 +458,15 @@ function updateRow(r, i) {
   r.pill.className = 'pill ' + cls;
   r.pill.textContent = word;
   if (i.status === 'converting') r.text.textContent = `Step ${i.step} of ${i.steps}: ${i.stepName}` + (i.percent != null ? ` · ${Math.round(i.percent * 100)} %` : '') + (i.resultName ? ` · saving as ${i.resultName}` : '');
-  else if (i.status === 'done') r.text.textContent = `${i.resultName} · ${i.resultSizeText}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}` + (i.target.state === 'none' ? ' · kept on this PC. Use Send to… or drag it onto a case.' : '');
+  else if (i.status === 'done') r.text.textContent = `Converted: ${i.resultName}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}`;
   else if (i.status === 'waiting') r.text.textContent = 'starts when the Slide Scan before it is done' + (i.formatText ? ' · ' + i.formatText : '');
   else if (i.status === 'cancelled') r.text.textContent = 'nothing was saved';
   else r.text.textContent = i.formatText || '';
 
-  const showBar = i.status === 'converting' || i.status === 'done';
-  r.bar.hidden = !showBar;
-  r.bar.className = 'bar' + (i.status === 'done' ? ' ok' : i.status === 'converting' && i.percent == null ? ' indet' : '');
-  const pct = i.status === 'done' ? 100 : Math.round((i.percent || 0) * 100);
+  // One bar per row: converting has its bar, and when it is done the bar of the sending (if any) takes over.
+  r.bar.hidden = i.status !== 'converting';
+  r.bar.className = 'bar' + (i.status === 'converting' && i.percent == null ? ' indet' : '');
+  const pct = Math.round((i.percent || 0) * 100);
   r.barFill.style.width = pct + '%';
   r.bar.setAttribute('aria-valuenow', String(pct));
   r.bar.setAttribute('aria-label', i.fileName);
@@ -486,6 +487,8 @@ function updateRow(r, i) {
   }
 
   drawSend(r, i);
+  r.sizeLine.textContent = i.sizeLine || '';
+  r.sizeLine.hidden = !i.sizeLine;
 
   const act = [];
   if (canMove(i) && state.ipath.targets.length) act.push(h('button', { class: 'btn sm', type: 'button', 'aria-haspopup': 'menu', 'data-menu-btn': '', onclick: () => { menuFor = menuFor === i.id ? null : i.id; askMove = null; draw(); } }, 'Send to…'));

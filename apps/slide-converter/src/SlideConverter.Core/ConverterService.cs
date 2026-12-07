@@ -18,6 +18,8 @@ public sealed class SlideItem
     public required string SourcePath { get; init; }
     public required SlideFormat Format { get; init; }
     public long SourceBytes { get; init; }
+    /// <summary>The whole scanner file: for .mrxs and .vsi with the folder next to it. Read when the conversion is done (0 before, and for a file that came back from an earlier run).</summary>
+    public long SourceTotalBytes { get; set; }
     /// <summary>The output name without extension, as the user wants it (starts as the original name, decision of 4 Dec 2026; a neutral name is one click).</summary>
     public string OutputName { get; set; } = "";
     public SlideStatus Status { get; set; } = SlideStatus.Ready;
@@ -377,7 +379,7 @@ public sealed class ConverterService
 
     private static SlideItem Copy(SlideItem i) => new()
     {
-        Id = i.Id, SourcePath = i.SourcePath, Format = i.Format, SourceBytes = i.SourceBytes, OutputName = i.OutputName,
+        Id = i.Id, SourcePath = i.SourcePath, Format = i.Format, SourceBytes = i.SourceBytes, SourceTotalBytes = i.SourceTotalBytes, OutputName = i.OutputName,
         Status = i.Status, Step = i.Step, Steps = i.Steps, StepName = i.StepName, Percent = i.Percent, Error = i.Error,
         Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey,
     };
@@ -454,6 +456,7 @@ public sealed class ConverterService
                 }
                 Raise();
                 var result = await _pipeline.RunAsync(request, new Progress<StepInfo>(s => OnStep(item, s)), cts.Token).ConfigureAwait(false);
+                var sourceTotal = result.Outcome == Outcome.Done ? ScannerBytes(item) : 0;
                 lock (_gate)
                 {
                     item.Cancel = null;
@@ -463,6 +466,7 @@ public sealed class ConverterService
                         case Outcome.Done:
                             item.Status = SlideStatus.Done;
                             item.OutputBytes = result.OutputBytes;
+                            item.SourceTotalBytes = sourceTotal;
                             item.WebpQuality = result.Quality;
                             item.ResultFormat = result.TileFormat;
                             item.QualityNote = QualityNote(result);
@@ -527,6 +531,35 @@ public sealed class ConverterService
     }
 
     private void Raise() => Changed?.Invoke();
+
+    /// <summary>The size of the scanner file with its folder; the size of the file alone when the folder cannot be read.</summary>
+    private static long ScannerBytes(SlideItem item)
+    {
+        try
+        {
+            return SourceInspector.TotalBytes(item.Format, item.SourcePath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return item.SourceBytes;
+        }
+    }
+
+    /// <summary>
+    /// "1.86 GB → 1.27 GB (68 %)": the scanner file, the result, and the result as a share of the scanner file. A result that is
+    /// bigger says "+12 %" (more than the scanner file). Null when the size of the scanner file is not known.
+    /// </summary>
+    public static string? SizeLine(long scanner, long result)
+    {
+        if (scanner <= 0 || result < 0)
+        {
+            return null;
+        }
+        var share = result <= scanner
+            ? $"{Math.Round(100.0 * result / scanner, MidpointRounding.AwayFromZero):0} %"
+            : $"+{Math.Max(1, Math.Round(100.0 * (result - scanner) / scanner, MidpointRounding.AwayFromZero)):0} %";
+        return string.Create(CultureInfo.InvariantCulture, $"{FormatBytes(scanner)} → {FormatBytes(result)} ({share})");
+    }
 
     public static string FormatBytes(long bytes) => bytes switch
     {

@@ -4,7 +4,7 @@ namespace SlideConverter;
 
 public sealed record SetupComponent(
     string Id, string Title, string Version, long Size, bool Installed, string[] Needed, string Licence, string Source,
-    string? Phase, long BytesDone, long BytesTotal);
+    string? Phase, long BytesDone, long BytesTotal, bool UsesLocal = false);
 
 public sealed record SetupState(
     bool Busy, string? Error, bool SvsReady, bool VsiReady, bool CanDownload, string Platform, IReadOnlyList<SetupComponent> Components);
@@ -20,13 +20,15 @@ public sealed class EngineSetupService
     private readonly EngineStore _store;
     private readonly AppLog _log;
     private readonly Func<HttpClient> _http;
+    private readonly LocalJava _localJava;
     private bool _busy;
     private string? _error;
     private readonly Dictionary<string, InstallProgress> _progress = [];
     private CancellationTokenSource? _cancel;
 
-    public EngineSetupService(EngineManifest manifest, EngineStore store, AppLog log, Func<HttpClient>? http = null)
+    public EngineSetupService(EngineManifest manifest, EngineStore store, AppLog log, Func<HttpClient>? http = null, LocalJava? localJava = null)
     {
+        _localJava = localJava ?? LocalJava.Default;
         _manifest = manifest;
         _store = store;
         _log = log;
@@ -35,7 +37,10 @@ public sealed class EngineSetupService
 
     public event Action? Changed;
 
-    public EngineSet Current => EngineSet.Locate(_manifest, _store);
+    public EngineSet Current => EngineSet.Locate(_manifest, _store, localJava: _localJava.Find);
+
+    /// <summary>The Java download is not needed when the user has a suitable Java (and none was downloaded earlier).</summary>
+    private bool UsesLocalJava(EngineComponent c) => c.Id == "jre" && !_store.IsInstalled(c) && _localJava.Find() is not null;
 
     public SetupState Snapshot()
     {
@@ -45,8 +50,9 @@ public sealed class EngineSetupService
             var parts = _manifest.ForThisPlatform().Select(c =>
             {
                 _progress.TryGetValue(c.Id, out var p);
-                return new SetupComponent(c.Id, c.Title, c.Version, c.Size, _store.IsInstalled(c), c.Needed, c.Licence, c.Source,
-                    p?.Phase, p?.BytesDone ?? 0, p?.BytesTotal ?? 0);
+                var local = UsesLocalJava(c);
+                return new SetupComponent(c.Id, c.Title, c.Version, c.Size, _store.IsInstalled(c) || local, c.Needed, c.Licence, c.Source,
+                    p?.Phase, p?.BytesDone ?? 0, p?.BytesTotal ?? 0, local);
             }).ToList();
             return new SetupState(_busy, _error, engines.CanConvertSvs, engines.CanConvertVsi, parts.Count > 0, EngineManifest.CurrentPlatform(), parts);
         }
@@ -55,7 +61,8 @@ public sealed class EngineSetupService
     /// <summary>Downloads what is missing. <paramref name="includeVsi"/> false: only the standard scanners (Bio-Formats and Java are skipped).</summary>
     public async Task InstallAsync(bool includeVsi)
     {
-        var wanted = _manifest.ForThisPlatform().Where(c => includeVsi || c.Needed.Contains("svs")).ToList();
+        _localJava.Forget();
+        var wanted = _manifest.ForThisPlatform().Where(c => (includeVsi || c.Needed.Contains("svs")) && !UsesLocalJava(c)).ToList();
         await RunAsync(async (installer, progress, cancel) => await installer.InstallAsync(wanted, progress, cancel).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
