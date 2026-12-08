@@ -53,6 +53,27 @@ public static class Opener
         }
     }
 
+    /// <summary>Opens a file that exists with the system's default program (the licence list). The caller names the file; the page never does.</summary>
+    public static void OpenFile(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return;
+        }
+        if (OperatingSystem.IsWindows())
+        {
+            Start("explorer.exe", $"\"{path}\"");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Start("open", $"\"{path}\"");
+        }
+        else
+        {
+            Start("xdg-open", $"\"{path}\"");
+        }
+    }
+
     private static void Start(string file, string arguments)
     {
         try
