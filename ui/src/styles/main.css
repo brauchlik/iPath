@@ -343,8 +343,10 @@ dialog.mdialog[open] { display: flex; flex-direction: column; }
 .panel .later { color: var(--text-3); font-size: 12.5px; border-top: 1px dashed var(--line); padding-top: 10px; margin: 0 0 12px; }
 .pfoot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .ok-text { color: var(--ok); font-size: 12.5px; }
-.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 6px; }
-.seg button { border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+/* UIMOB1: a segment is for three or more options and never wraps vertically: on a narrow screen it gets tighter, and a still wider one scrolls inside its own box. */
+.seg { display: inline-flex; flex-wrap: nowrap; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; margin-top: 6px; }
+.seg button { flex: none; border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) { .seg button { padding: 6px 10px; font-size: 12.5px; } }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .seg button:disabled { cursor: default; opacity: .7; }
@@ -361,6 +363,9 @@ dialog.mdialog[open] { display: flex; flex-direction: column; }
 .panel .srow .sctl .hint { margin-top: 6px; }
 .panel .srow .err { grid-column: 1 / -1; margin: 0; }
 .panel .srow.stack { grid-template-columns: minmax(0, 1fr); }
+/* UIMOB1: a row with an on/off switch stays one line at every width: the text left, the switch right. */
+.panel .srow.swrow { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.panel .srow.swrow .slab { grid-column: 1; }
 @container settings (max-width: 620px) {
   .panel .srow { grid-template-columns: minmax(0, 1fr); }
 }

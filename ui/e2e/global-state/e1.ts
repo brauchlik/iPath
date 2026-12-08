@@ -28,12 +28,12 @@ test('email page: sending card, pause and resume, log, and the test mail arrives
   await expect(admin.getByRole('heading', { level: 1, name: 'Email' })).toBeVisible();
   await expect(admin.getByTestId('admin-email-tabs').getByRole('tab')).toHaveText(['Sending', 'Settings']);
   await expect(admin.getByTestId('mail-card')).toBeVisible();
-  await expect(admin.getByTestId('mail-on')).toHaveAttribute('aria-pressed', 'true');
+  await expect(admin.getByTestId('mail-switch')).toHaveAttribute('aria-checked', 'true');
 
   try {
-    await admin.getByTestId('mail-pause').click();
+    await admin.getByTestId('mail-switch').click();
     await expect(admin.getByTestId('mail-paused-band')).toContainText('Sending is paused');
-    await expect(admin.getByTestId('mail-pause')).toHaveAttribute('aria-pressed', 'true');
+    await expect(admin.getByTestId('mail-switch')).toHaveAttribute('aria-checked', 'false');
     await expect(admin.getByTestId('mail-send-now')).toBeDisabled();
 
     await admin.getByTestId('mail-part-test').click();
@@ -42,7 +42,7 @@ test('email page: sending card, pause and resume, log, and the test mail arrives
     await expect(admin.getByTestId('mail-test-result')).toContainText(seededAdmin().email);
     await expect.poll(async () => (await mailsTo(seededAdmin().email)).some((m) => m.Subject === 'iPath test mail'), { timeout: 20_000 }).toBe(true);
 
-    await admin.getByTestId('mail-on').click();
+    await admin.getByTestId('mail-switch').click();
     await expect(admin.getByTestId('mail-paused-band')).toHaveCount(0);
     await expect(admin.getByTestId('mail-send-now')).toBeEnabled();
     await admin.getByTestId('mail-send-now').click();
@@ -56,7 +56,7 @@ test('email page: sending card, pause and resume, log, and the test mail arrives
     await expect(admin.getByTestId('mail-suspended-none')).toBeVisible();
   } finally {
     await admin.goto('/admin/email/sending');
-    if ((await admin.getByTestId('mail-pause').getAttribute('aria-pressed')) === 'true') await admin.getByTestId('mail-on').click();
+    if ((await admin.getByTestId('mail-switch').getAttribute('aria-checked')) === 'false') await admin.getByTestId('mail-switch').click();
   }
 });
 

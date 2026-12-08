@@ -11,6 +11,7 @@ import AdminSetPassword from '../admin/AdminSetPassword.vue';
 import MembershipGrid from '../admin/MembershipGrid.vue';
 import QuickAddCommunities from '../admin/QuickAddCommunities.vue';
 import NotBuilt from '../admin/NotBuilt.vue';
+import SwitchControl from '../admin/SwitchControl.vue';
 import { failText } from '../admin/failText';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
@@ -156,9 +157,9 @@ onMounted(load);
               </div>
               <div class="roles">
                 <span>{{ t('admin.user.roles') }}</span>
-                <button type="button" class="tog" :class="{ on: hasRole('Admin') }" :aria-pressed="hasRole('Admin')" data-testid="role-Admin" @click="toggleRole('Admin')">Admin <Icon v-if="hasRole('Admin')" name="check" size="16" /></button>
-                <button type="button" class="tog" :class="{ on: hasRole('Developer') }" :aria-pressed="hasRole('Developer')" data-testid="role-Developer" @click="toggleRole('Developer')">Developer <Icon v-if="hasRole('Developer')" name="check" size="16" /></button>
-                <button type="button" class="tog" disabled>User <Icon name="check" size="16" /></button>
+                <label class="rrow">Admin <SwitchControl :model-value="hasRole('Admin')" label="Admin" testid="role-Admin" @update:model-value="toggleRole('Admin')" /></label>
+                <label class="rrow">Developer <SwitchControl :model-value="hasRole('Developer')" label="Developer" testid="role-Developer" @update:model-value="toggleRole('Developer')" /></label>
+                <label class="rrow">User <SwitchControl :model-value="true" locked label="User" /></label>
               </div>
             </div>
           </section>

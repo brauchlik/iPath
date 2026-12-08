@@ -8,8 +8,9 @@ import EmailLogGrid from './EmailLogGrid.vue';
 import EmailSuspendedList from './EmailSuspendedList.vue';
 import EmailTestCard from './EmailTestCard.vue';
 import Icon from '../components/Icon.vue';
+import SwitchControl from './SwitchControl.vue';
 
-// Mockup 19, Sending tab: the paused band, the Outgoing mail card (On / Paused, send the queue now), and below it Log, Suspended alerts and
+// Mockup 19, Sending tab: the paused band, the Outgoing mail card (an On / Paused switch, send the queue now), and below it Log, Suspended alerts and
 // Test. The server holds the pause: it is the sender's own gate, not this page's.
 // Pausing and resuming move the settings version: the page re-reads the settings, so the Settings tab does not save with a stale one.
 const emit = defineEmits<{ switched: [] }>();
@@ -74,10 +75,10 @@ onMounted(load);
           <b>{{ t('admin.email.sending.card') }}</b>
           <small data-testid="mail-source">{{ sourceText }}</small>
         </div>
-        <div class="seg" role="group" :aria-label="t('admin.email.sending.card')">
-          <button type="button" :class="{ on: !status.paused }" :aria-pressed="!status.paused" :disabled="busy" data-testid="mail-on" @click="setPaused(false)">{{ t('admin.email.sending.on') }}</button>
-          <button type="button" :class="{ on: status.paused }" :aria-pressed="status.paused" :disabled="busy" data-testid="mail-pause" @click="setPaused(true)">{{ t('admin.email.sending.paused') }}</button>
-        </div>
+        <SwitchControl
+          :model-value="!status.paused" :label="t('admin.email.sending.card')" :disabled="busy" :on-text="t('admin.email.sending.on')" :off-text="t('admin.email.sending.paused')"
+          testid="mail-switch" @update:model-value="setPaused(!$event)"
+        />
       </div>
       <div class="meta">
         <span data-testid="mail-meta">
@@ -107,10 +108,6 @@ onMounted(load);
 .pausedband { border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); color: var(--text); border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.5; }
 .mbox .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .mbox .top small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { border: 0; background: var(--surface); color: var(--text-2); padding: 5px 14px; font: inherit; font-size: 13px; cursor: pointer; }
-.seg button.on { background: var(--accent); color: #fff; }
-.seg button:disabled { cursor: default; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; color: var(--text-2); font-size: 13px; }
 .msg { margin: 0; padding: 0 18px 12px; color: var(--text-3); font-size: 12.5px; }
 .msg.bad { color: var(--bad); }
