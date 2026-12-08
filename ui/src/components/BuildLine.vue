@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Locale } from '../i18n/locale';
 import { formatDate, formatTime } from '../i18n/formatDate';
+import { SOURCE_CODE_URL } from '../content/sourceCode';
 import { newVersionAvailable, useSystemStatus } from '../session/useSystemStatus';
 
 // VERSION2: which build runs. "Version 0.1.0 · build e74e608e · built 4 Dec 2026 12:30 UTC" from the server's status answer (the commit and the time are
@@ -28,6 +29,9 @@ const reload = () => window.location.reload();
   <div class="buildline" :class="{ tight }" data-testid="build-line">
     <p class="appver" data-testid="app-version">
       {{ t('shell.info.version', { version }) }}<template v-if="commit"> · {{ t('shell.info.build', { commit }) }}</template><template v-if="builtOn"> · {{ t('shell.info.built', { when: builtOn }) }}</template>
+    </p>
+    <p v-if="!tight" class="appver" data-testid="source-code">
+      <a class="link" :href="SOURCE_CODE_URL" target="_blank" rel="noopener noreferrer">{{ t('shell.info.sourceCode') }}</a>
     </p>
     <p v-if="stale" class="appver" data-testid="ui-build">
       {{ t('shell.info.uiBuild', { id: ownBuild }) }} · {{ t('shell.info.uiOlder') }}

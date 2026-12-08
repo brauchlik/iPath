@@ -19,6 +19,12 @@ public sealed class HostBridge : IDisposable
         false;
 #endif
 
+    /// <summary>The public source code repository (ABOUT1): the one place the converter knows the address. The About dialog's button opens exactly this, chosen here, never by the page.</summary>
+    public const string SourceCodeUrl = "https://github.com/brauchlik/iPath";
+
+    /// <summary>The licence list that ships next to the program (ABOUT1); the About dialog's button opens exactly this file, never a path from the page.</summary>
+    public static readonly string LicenceListPath = Path.Combine(AppContext.BaseDirectory, "third-party.txt");
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -32,6 +38,8 @@ public sealed class HostBridge : IDisposable
     private readonly string _version;
     private readonly bool _dev;
     private readonly Action<string> _send;
+    private readonly Action<string> _openLink;
+    private readonly Action<string> _openFile;
     private readonly Timer _timer;
     private readonly object _gate = new();
     private readonly HashSet<string> _links;
@@ -45,7 +53,7 @@ public sealed class HostBridge : IDisposable
     /// <summary>The page has loaded and said "ready": from then on the window may be sent a state.</summary>
     private bool _pageReady;
 
-    public HostBridge(ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, IDialogs dialogs, string version, bool dev, Action<string> send)
+    public HostBridge(ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, IDialogs dialogs, string version, bool dev, Action<string> send, Action<string>? openLink = null, Action<string>? openFile = null)
     {
         _service = service;
         _uploads = uploads;
@@ -55,6 +63,8 @@ public sealed class HostBridge : IDisposable
         _version = version;
         _dev = dev;
         _send = send;
+        _openLink = openLink ?? Opener.OpenLink;
+        _openFile = openFile ?? Opener.OpenFile;
         _links = [.. manifest.Components.Select(c => c.Source)];
         _timer = new Timer(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
         _service.Changed += MarkDirty;
@@ -297,6 +307,17 @@ public sealed class HostBridge : IDisposable
             case "setupCancel":
                 _setup.Cancel();
                 break;
+            case "openSourceCode":
+                // The message carries nothing: the host opens its own constant in the system browser.
+                _openLink(SourceCodeUrl);
+                break;
+            case "openLicences":
+                // Same here: the licence list next to the program, if it is there.
+                if (File.Exists(LicenceListPath))
+                {
+                    _openFile(LicenceListPath);
+                }
+                break;
             case "openLink":
                 if (m.GetProperty("url").GetString() is { } url && _links.Contains(url))
                 {
@@ -440,6 +461,7 @@ public sealed class HostBridge : IDisposable
         {
             version = _version,
             dev = _dev,
+            about = new { sourceCode = SourceCodeUrl, hasLicences = File.Exists(LicenceListPath) },
             setup = new
             {
                 setup.Busy,

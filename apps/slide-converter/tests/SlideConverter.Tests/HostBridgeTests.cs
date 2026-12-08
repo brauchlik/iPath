@@ -31,6 +31,24 @@ public class HostBridgeTests
     }
 
     [Fact]
+    public void About_opens_only_the_fixed_repository_and_licence_file_whatever_the_page_sends()
+    {
+        using var u = new UploadFixture();
+        var manifest = EngineManifest.Load(Path.Combine(AppContext.BaseDirectory, "engines.json"));
+        var setup = new EngineSetupService(manifest, new EngineStore(u.F.Paths.Engines), u.F.Log);
+        var links = new List<string>();
+        var files = new List<string>();
+        using var bridge = new HostBridge(u.Converter, u.Uploads, new LinkClipboard(new FakeClipboard(), allowLoopbackHttp: true), setup, manifest, new NoDialogs(), "0.0.0", dev: false, _ => { }, links.Add, files.Add);
+
+        bridge.OnMessage("""{"type":"openSourceCode","url":"https://example.org/evil","link":"https://example.org/evil"}""");
+        bridge.OnMessage("""{"type":"openLicences","path":"/etc/passwd","file":"/etc/passwd","url":"https://example.org/evil"}""");
+
+        links.Should().Equal("https://github.com/brauchlik/iPath");
+        files.Should().AllBeEquivalentTo(HostBridge.LicenceListPath, "the file is the one next to the program; there may be none in a test run");
+        JsonDocument.Parse(bridge.BuildState()).RootElement.GetProperty("about").GetProperty("sourceCode").GetString().Should().Be(HostBridge.SourceCodeUrl);
+    }
+
+    [Fact]
     public async Task The_clipboard_is_offered_never_used_silently_and_cleared_after_use()
     {
         using var u = new UploadFixture();

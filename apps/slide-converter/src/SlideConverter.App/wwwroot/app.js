@@ -95,7 +95,11 @@ function openPaste() { $('dTarget').close(); showLink = true; draw(); $('linkInp
 $('pasteCase').onclick = openPaste;
 $('editTarget').onclick = () => $('dTarget').showModal();
 $('editSettings').onclick = () => $('dSettings').showModal();
-for (const [dlg, ids] of [['dTarget', ['dTargetX', 'dTargetDone']], ['dSettings', ['dSettingsX', 'dSettingsDone']]]) {
+// About (ABOUT1): the version comes from the host's state; the two buttons send no address and no path, the host opens its own fixed ones.
+$('aboutBtn').onclick = () => $('dAbout').showModal();
+$('aboutSource').onclick = () => send('openSourceCode');
+$('aboutLicences').onclick = () => send('openLicences');
+for (const [dlg, ids] of [['dTarget', ['dTargetX', 'dTargetDone']], ['dSettings', ['dSettingsX', 'dSettingsDone']], ['dAbout', ['dAboutX', 'dAboutDone']]]) {
   for (const id of ids) $(id).onclick = () => $(dlg).close();
   // A click on the dimmed area outside the box closes it too.
   $(dlg).addEventListener('click', (e) => { if (e.target === $(dlg)) $(dlg).close(); });
@@ -131,6 +135,9 @@ function toast(text) {
 function draw() {
   if (!state) return;
   const s = state;
+  $('aboutVersion').textContent = `Version ${s.version}`;
+  $('aboutUrl').textContent = s.about.sourceCode;
+  $('aboutLicences').hidden = !s.about.hasLicences;
   const needSetup = !s.setup.svsReady;
   const ip = s.ipath;
   if (ip.linkOk !== lastLinkOk) { lastLinkOk = ip.linkOk; if (showLink) { showLink = false; $('linkInput').value = ''; } }
