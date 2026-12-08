@@ -21,39 +21,14 @@
 
 <main class="work">
   <div class="side">
-    <section class="card" aria-labelledby="tgh" id="targetsCard">
-      <h3 id="tgh">Targets</h3>
-      <p class="sub" id="tgSub">Where the Slide Scans go. A converted file always stays on this PC; a case in iPath gets a copy.</p>
-      <div class="tgt" aria-label="This PC">
-        <div class="tt"><b>This PC</b></div>
-        <small id="outputText"></small>
-        <div class="ta"><button class="btn sm" id="chooseOutput" type="button">Choose a folder&hellip;</button><button class="btn sm" id="nextToOriginal" type="button" hidden>Next to the original</button></div>
-      </div>
-      <div id="boxes"></div>
-      <div class="info" id="ipForeign" hidden><span id="ipForeignText"></span> <button class="linkbtn" id="ipForgetOpen" type="button">Forget them</button></div>
-      <div class="row wrap"><button class="btn sm" id="pasteCase" type="button">Paste case link&hellip;</button><span class="hint" id="pasteHint">Copy the upload link on the case page in iPath.</span></div>
-      <p class="hint" id="ipStore" hidden></p>
+    <section class="card sumcard" aria-labelledby="tgh" id="targetsCard">
+      <div class="bh"><h3 id="tgh">Target</h3><button class="gear" id="editTarget" type="button" aria-label="Change the target" title="Change the target"></button></div>
+      <div class="sumlist" id="tgSummary"></div>
     </section>
 
-    <section class="card">
-      <details id="howCard" class="how">
-        <summary>How to convert <span class="sum" id="howSum"></span></summary>
-        <p class="sub mt8">Applies to Slide Scans that have not started yet.</p>
-        <div class="field"><span class="lbl" id="ql">Quality</span>
-          <div class="seg" role="group" aria-labelledby="ql" id="qualitySeg">
-            <button type="button" data-q="smaller">Smaller</button><button type="button" data-q="same">Same as the source</button>
-          </div>
-          <span class="hint" id="qualityHint"></span></div>
-        <div class="field"><span class="lbl" id="fl">Picture format</span>
-          <div class="seg" role="group" aria-labelledby="fl" id="formatSeg">
-            <button type="button" data-f="automatic">Automatic</button><button type="button" data-f="jpeg">JPEG</button><button type="button" data-f="webp">WebP</button>
-          </div>
-          <span class="hint" id="formatHint"></span></div>
-        <div class="field"><span class="lbl">File names</span>
-          <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
-          <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
-        <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles: it does <b>not</b> carry the pixel size or the magnification, so iPath shows no scale bar for it, and the scanner's colour profile is not carried (the colours are treated as standard sRGB).</p></details>
-      </details>
+    <section class="card sumcard" aria-labelledby="sth" id="settingsCard">
+      <div class="bh"><h3 id="sth">Settings</h3><button class="gear" id="editSettings" type="button" aria-label="Change the settings" title="Change the settings"></button></div>
+      <div class="sumlist" id="stSummary"></div>
     </section>
 
     <section class="card" id="devCard" hidden>
@@ -106,6 +81,45 @@
   <button class="btn danger" id="stopAll" type="button" hidden>Stop all</button>
   <button class="btn primary" id="convert" type="button" disabled>Convert</button>
 </footer>
+
+<dialog id="dTarget" aria-labelledby="dth">
+  <div class="dh"><h2 id="dth">Target</h2><button class="dx" id="dTargetX" type="button" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+    <p class="sub" id="tgSub">Where the Slide Scans go. A converted file always stays on this PC; a case in iPath gets a copy.</p>
+    <div class="tgt" aria-label="This PC">
+      <div class="tt"><b>This PC</b></div>
+      <small id="outputText"></small>
+      <div class="ta"><button class="btn sm" id="chooseOutput" type="button">Choose a folder&hellip;</button><button class="btn sm" id="nextToOriginal" type="button" hidden>Next to the original</button></div>
+    </div>
+    <div id="boxes"></div>
+    <div class="info" id="ipForeign" hidden><span id="ipForeignText"></span> <button class="linkbtn" id="ipForgetOpen" type="button">Forget them</button></div>
+    <div class="row wrap"><button class="btn sm" id="pasteCase" type="button">Paste case link&hellip;</button><span class="hint" id="pasteHint">Copy the upload link on the case page in iPath.</span></div>
+    <p class="hint" id="ipStore" hidden></p>
+  </div>
+  <div class="df"><button class="btn primary" id="dTargetDone" type="button">Done</button></div>
+</dialog>
+
+<dialog id="dSettings" aria-labelledby="dsh">
+  <div class="dh"><h2 id="dsh">Settings</h2><button class="dx" id="dSettingsX" type="button" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+    <p class="sub">Applies to Slide Scans that have not started yet.</p>
+    <div class="field"><span class="lbl" id="ql">Quality</span>
+      <div class="seg" role="group" aria-labelledby="ql" id="qualitySeg">
+        <button type="button" data-q="smaller">Smaller</button><button type="button" data-q="same">Same as the source</button>
+      </div>
+      <span class="hint" id="qualityHint"></span></div>
+    <div class="field"><span class="lbl" id="fl">Picture format</span>
+      <div class="seg" role="group" aria-labelledby="fl" id="formatSeg">
+        <button type="button" data-f="automatic">Automatic</button><button type="button" data-f="jpeg">JPEG</button><button type="button" data-f="webp">WebP</button>
+      </div>
+      <span class="hint" id="formatHint"></span></div>
+    <div class="field"><span class="lbl">File names</span>
+      <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
+      <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
+    <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles: it does <b>not</b> carry the pixel size or the magnification, so iPath shows no scale bar for it, and the scanner's colour profile is not carried (the colours are treated as standard sRGB).</p></details>
+  </div>
+  <div class="df"><button class="btn primary" id="dSettingsDone" type="button">Done</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 </body>

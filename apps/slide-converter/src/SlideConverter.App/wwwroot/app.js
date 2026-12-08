@@ -49,7 +49,6 @@ let lastMessageSeq = 0;
 let dragId = null;            // the row being dragged by its grip
 let menuFor = null;           // row id whose "Send to..." menu is open
 let askMove = null;           // { id, key }: waiting for "yes" before an open upload is stopped
-let lastBoxCount = -1;
 let lastLinkOk = 0;
 const boxEls = new Map();
 const rowEls = new Map();
@@ -92,7 +91,15 @@ $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('qualitySeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) send('setQuality', { quality: b.dataset.q }); });
-$('pasteCase').onclick = () => { showLink = true; draw(); $('linkInput').focus(); };
+function openPaste() { $('dTarget').close(); showLink = true; draw(); $('linkInput').focus(); }
+$('pasteCase').onclick = openPaste;
+$('editTarget').onclick = () => $('dTarget').showModal();
+$('editSettings').onclick = () => $('dSettings').showModal();
+for (const [dlg, ids] of [['dTarget', ['dTargetX', 'dTargetDone']], ['dSettings', ['dSettingsX', 'dSettingsDone']]]) {
+  for (const id of ids) $(id).onclick = () => $(dlg).close();
+  // A click on the dimmed area outside the box closes it too.
+  $(dlg).addEventListener('click', (e) => { if (e.target === $(dlg)) $(dlg).close(); });
+}
 $('linkClose').onclick = () => { showLink = false; $('linkInput').value = ''; draw(); };
 $('linkCheck').onclick = () => send('linkCheck', { link: $('linkInput').value });
 $('linkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') send('linkCheck', { link: $('linkInput').value }); });
@@ -144,7 +151,7 @@ function draw() {
 
   drawIpath(s);
   drawRows(s);
-  $('howSum').textContent = `${{ smaller: 'Smaller files', same: 'Same quality as the source' }[s.quality] || ''}, ${{ automatic: 'automatic format', jpeg: 'JPEG', webp: 'WebP' }[s.pictureFormat] || ''}`;
+  drawSummaries(s);
 
   const c = s.counts;
   $('listCount').textContent = c.total ? `${c.total} Slide Scan${c.total === 1 ? '' : 's'}` : '';
@@ -177,6 +184,79 @@ function draw() {
   if (s.message && s.message.seq !== lastMessageSeq) { lastMessageSeq = s.message.seq; toast(s.message.text); }
 }
 
+
+// ---------- icons (built from path data: the page's policy has no inline styles, and file names never go near markup) ----------
+const ICONS = {
+  gear: [['circle', { cx: 12, cy: 12, r: 3 }], ['path', { d: 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }]],
+  folder: [['path', { d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }]],
+  cloud: [['path', { d: 'M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17 18z' }]],
+  quality: [['circle', { cx: 12, cy: 12, r: 8 }], ['path', { d: 'M12 4a8 8 0 0 1 0 16z', fill: 'currentColor' }]],
+  picture: [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['circle', { cx: 9, cy: 10, r: 1.5 }], ['path', { d: 'm21 16-5-5-8 8' }]],
+  text: [['path', { d: 'M4 7h16M4 12h16M4 17h10' }]],
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const [tag, attrs] of ICONS[name]) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.append(el);
+  }
+  return svg;
+}
+
+// ---------- the two summary boxes: read only, the gear opens the dialog that changes the values ----------
+const QUALITY_NAME = { smaller: 'Smaller', same: 'Same as the source' };
+const FORMAT_NAME = { automatic: 'Automatic', jpeg: 'JPEG', webp: 'WebP' };
+const FORMAT_SUB = { automatic: 'JPEG like the scanner file, otherwise WebP', jpeg: 'Fast; about the size of a JPEG scanner file', webp: 'A quarter to a half smaller, slower' };
+const QUALITY_SUB = { smaller: 'A little below the scanner file: smaller uploads', same: 'As good as the scanner file, never better' };
+const MAX_CASES_SHOWN = 4;
+let tgSig = '';
+let stSig = '';
+
+function sumItem(iconName, title, sub, extra) {
+  return h('div', { class: 'it' }, h('span', { class: 'ic' }, icon(iconName)), h('div', { class: 'tx' }, h('div', { class: 't' }, title), sub == null ? null : h('div', { class: 's' }, sub), extra));
+}
+
+function drawSummaries(s) {
+  const ip = s.ipath;
+  const cases = ip.targets.map((t) => [t.key, t.title, t.active, t.state, t.paused, t.pending, t.slideUploadOff]);
+  const sig = JSON.stringify([s.outputFolder, cases, ip.foreignOpen]);
+  if (sig !== tgSig) {
+    tgSig = sig;
+    const items = [sumItem('folder', 'This PC', s.outputFolder || 'Next to the original file')];
+    for (const t of ip.targets.slice(0, MAX_CASES_SHOWN)) {
+      const bits = [];
+      if (t.active) bits.push('New Slide Scans');
+      bits.push(t.state === 'ended' ? 'link ended' : t.slideUploadOff ? 'slide upload is off' : t.paused ? 'paused' : 'ready');
+      if (t.pending) bits.push(`${t.pending} waiting`);
+      const bad = t.state === 'ended' || t.slideUploadOff;
+      const el = sumItem('cloud', t.title, [h('span', { class: 'dot' + (bad ? ' bad' : t.paused ? ' off' : '') }), bits.join(' · ')],
+        t.state === 'ended' ? h('button', { class: 'linkbtn', type: 'button', onclick: openPaste }, 'Paste a new link…') : null);
+      el.classList.add('case');
+      el.dataset.key = t.key;
+      // A converted Slide Scan can be dropped on a case here as well (the drag starts at the grip of a row).
+      el.addEventListener('dragover', (e) => { if (dragId != null) { e.preventDefault(); el.classList.add('over'); } });
+      el.addEventListener('dragleave', () => el.classList.remove('over'));
+      el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('over'); if (dragId != null) requestMove(dragId, t.key); dragId = null; });
+      items.push(el);
+    }
+    if (ip.targets.length > MAX_CASES_SHOWN) items.push(h('div', { class: 'more' }, `+ ${ip.targets.length - MAX_CASES_SHOWN} more cases: open the settings of the target`));
+    if (!ip.targets.length) items.push(h('div', { class: 'it none' }, h('span', { class: 'ic' }, icon('cloud')), h('div', { class: 'tx' }, h('div', { class: 't' }, 'No iPath case yet'),
+      h('div', { class: 's' }, 'Slide Scans are only saved on this PC. ', h('button', { class: 'linkbtn', type: 'button', onclick: openPaste }, 'Paste a case link…')))));
+    if (ip.foreignOpen) items.push(h('div', { class: 'more' }, ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`));
+    $('tgSummary').replaceChildren(...items);
+  }
+  const ssig = s.quality + '|' + s.pictureFormat;
+  if (ssig !== stSig) {
+    stSig = ssig;
+    $('stSummary').replaceChildren(
+      sumItem('quality', QUALITY_NAME[s.quality] || '', QUALITY_SUB[s.quality] || ''),
+      sumItem('picture', FORMAT_NAME[s.pictureFormat] || '', FORMAT_SUB[s.pictureFormat] || ''),
+      sumItem('text', 'Original file names', 'Changeable per Slide Scan. Label and overview are always removed.'));
+  }
+}
+
 function drawIpath(s) {
   const ip = s.ipath;
   const boxes = ip.targets;
@@ -196,10 +276,6 @@ function drawIpath(s) {
   $('ipForeignText').textContent = ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`;
   $('ipStore').hidden = !boxes.length;
   $('ipStore').textContent = `The links are kept on this PC (${ip.storeKind}) while they can be used: for the case marked "New Slide Scans" and for cases with an open upload.`;
-
-  // The first start shows "How to convert" open; with a case in the list it folds to one line (the person may still open it).
-  if (lastBoxCount < 0 || (lastBoxCount === 0) !== (boxes.length === 0)) $('howCard').open = boxes.length === 0;
-  lastBoxCount = boxes.length;
 
   const seen = new Set();
   let previous = null;
@@ -254,7 +330,7 @@ function updateBox(b, t) {
     b.errSig = esig;
     if (esig === 'ended') {
       b.err.replaceChildren(h('b', {}, 'The link has ended. '), 'What was already sent stays in iPath for 48 hours: paste a new link for this case to continue. ',
-        h('button', { class: 'linkbtn', type: 'button', onclick: () => { showLink = true; draw(); $('linkInput').focus(); } }, 'Paste a new link…'));
+        h('button', { class: 'linkbtn', type: 'button', onclick: openPaste }, 'Paste a new link…'));
     } else if (esig === 'off') {
       b.err.replaceChildren(h('b', {}, 'Slide upload is not switched on for this group. '), 'Ask your administrator, then press Send again on a Slide Scan.');
     }
@@ -511,6 +587,8 @@ function updateRow(r, i) {
   if (r.actSig !== sig) { r.actSig = sig; r.acts.replaceChildren(...act); }
 }
 
+$('editTarget').append(icon('gear'));
+$('editSettings').append(icon('gear'));
 host.listen((s) => { state = s; draw(); });
 send('ready');
 send('windowFocus');
