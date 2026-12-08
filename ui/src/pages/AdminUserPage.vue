@@ -9,14 +9,17 @@ import AdminDetailPage from '../admin/AdminDetailPage.vue';
 import AdminDetailTabs from '../admin/AdminDetailTabs.vue';
 import AdminSetPassword from '../admin/AdminSetPassword.vue';
 import MembershipGrid from '../admin/MembershipGrid.vue';
+import QuickAddCommunities from '../admin/QuickAddCommunities.vue';
 import NotBuilt from '../admin/NotBuilt.vue';
 import { failText } from '../admin/failText';
+import { formatDateTime } from '../i18n/formatDate';
+import type { Locale } from '../i18n/locale';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import ProfilePanel from '../components/ProfilePanel.vue';
 import Icon from '../components/Icon.vue';
 
 // One page for one user, after the Blazor admin (UserProfileAdmin): Account, Profile (the shared ProfilePanel), then the memberships.
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const userId = String(route.params.id);
@@ -39,6 +42,8 @@ const activeTab = computed(() => String(route.params.tab ?? 'account'));
 const goTab = (key: string) => router.push(`/admin/users/${userId}/${key}`);
 const fullName = computed(() => [user.value?.firstName, user.value?.familyName].filter(Boolean).join(' '));
 const date = (value: string | null) => (value ? new Date(value).toLocaleDateString() : '-');
+// The latest SignedIn audit entry; none means it is not recorded (older sign-ins are not in the log), not that the user never signed in.
+const lastSignIn = computed(() => (detail.value?.lastSignInOn ? formatDateTime(detail.value.lastSignInOn, locale.value as Locale) : t('admin.user.notRecorded')));
 
 async function load() {
   const result = await getUser(userId);
@@ -136,18 +141,18 @@ onMounted(load);
                     <span v-if="user.emailConfirmed" class="bd imp">{{ t('admin.user.confirmed') }}</span>
                     <span v-else class="bd lock">{{ t('admin.user.unconfirmed') }}</span>
                     <span v-if="user.pendingRegistration" class="bd lock" data-testid="user-pending-registration">{{ t('admin.user.pendingRegistration') }}</span>
-                    <span class="sub">{{ t('admin.user.lastSignIn') }}: {{ t('admin.user.notRecorded') }}</span>
+                    <QuickAddCommunities v-if="user.pendingRegistration" :user-id="userId" :member-of="detail.memberships" @result="done" @added="load" />
+                    <span class="sub" data-testid="user-last-sign-in">{{ t('admin.user.lastSignIn') }}: {{ lastSignIn }}</span>
                   </div>
                   <p v-if="detail.banReason" class="sub">{{ t('admin.user.banReason') }}: {{ detail.banReason }}</p>
                 </div>
-                <div class="acts">
+                <AdminSetPassword :user-id="userId" :name="fullName || user.userName" :target="user" @result="done">
                   <button v-if="!user.lockedByAdmin" type="button" class="abtn adm" data-testid="user-lock" @click="confirming = 'lock'">{{ t('admin.user.lock') }}</button>
                   <button v-else type="button" class="abtn adm" data-testid="user-unlock" @click="toggle('unlock')">{{ t('admin.user.unlock') }}</button>
                   <button v-if="user.status !== 'Banned'" type="button" class="abtn adm" data-testid="user-ban" @click="confirming = 'ban'">{{ t('admin.user.ban') }}</button>
                   <button v-else type="button" class="abtn adm" data-testid="user-unban" @click="toggle('unban')">{{ t('admin.user.unban') }}</button>
                   <button type="button" class="abtn adm" data-testid="user-reset" @click="run(() => sendPasswordReset(user!.email), t('admin.user.resetSent'))">{{ t('admin.user.sendReset') }}</button>
-                </div>
-                <AdminSetPassword :user-id="userId" :name="fullName || user.userName" :target="user" @result="done" />
+                </AdminSetPassword>
               </div>
               <div class="roles">
                 <span>{{ t('admin.user.roles') }}</span>

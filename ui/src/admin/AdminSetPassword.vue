@@ -66,22 +66,25 @@ async function save() {
 </script>
 
 <template>
-  <div v-if="available" class="setpw" data-testid="set-password">
-    <button v-if="!open" type="button" class="abtn adm" data-testid="set-password-open" @click="openForm">{{ t('admin.user.setPw.open') }}</button>
-    <form v-else novalidate @submit.prevent="ask">
-      <h3>{{ t('admin.user.setPw.open') }}</h3>
-      <p class="sub">{{ t('admin.user.setPw.hint') }}</p>
-      <PasswordField id="sp-password" v-model="password" :label="t('admin.user.setPw.new')" autocomplete="new-password" :rules="rules" />
-      <PasswordField id="sp-repeat" v-model="repeat" :label="t('admin.user.setPw.repeat')" autocomplete="new-password" />
-      <p v-if="error" class="err" role="alert" data-testid="set-password-error">{{ error }}</p>
-      <div class="acts">
-        <button type="submit" class="abtn primary" :disabled="busy" data-testid="set-password-submit">{{ t('admin.user.setPw.submit') }}</button>
-        <button type="button" class="abtn" data-testid="set-password-cancel" @click="close">{{ t('common.cancel') }}</button>
-      </div>
-    </form>
-    <ConfirmDialog
-      v-if="confirming" :title="t('admin.user.setPw.open')" :message="t('admin.user.setPw.confirm', { name })"
-      :confirm-label="t('admin.user.setPw.submit')" @confirm="save" @cancel="confirming = false"
-    />
+  <!-- ADMUSER1: the row of account actions is one line; the default slot holds the page's other buttons, "Set password" ends the row and the form opens below it. -->
+  <div class="setpw" :data-testid="available ? 'set-password' : undefined">
+    <div class="acts acts1"><slot /><button v-if="available && !open" type="button" class="abtn adm" data-testid="set-password-open" @click="openForm">{{ t('admin.user.setPw.open') }}</button></div>
+    <template v-if="available">
+      <form v-if="open" novalidate @submit.prevent="ask">
+        <h3>{{ t('admin.user.setPw.open') }}</h3>
+        <p class="sub">{{ t('admin.user.setPw.hint') }}</p>
+        <PasswordField id="sp-password" v-model="password" :label="t('admin.user.setPw.new')" autocomplete="new-password" :rules="rules" />
+        <PasswordField id="sp-repeat" v-model="repeat" :label="t('admin.user.setPw.repeat')" autocomplete="new-password" />
+        <p v-if="error" class="err" role="alert" data-testid="set-password-error">{{ error }}</p>
+        <div class="acts">
+          <button type="submit" class="abtn primary" :disabled="busy" data-testid="set-password-submit">{{ t('admin.user.setPw.submit') }}</button>
+          <button type="button" class="abtn" data-testid="set-password-cancel" @click="close">{{ t('common.cancel') }}</button>
+        </div>
+      </form>
+      <ConfirmDialog
+        v-if="confirming" :title="t('admin.user.setPw.open')" :message="t('admin.user.setPw.confirm', { name })"
+        :confirm-label="t('admin.user.setPw.submit')" @confirm="save" @cancel="confirming = false"
+      />
+    </template>
   </div>
 </template>
