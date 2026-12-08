@@ -43,14 +43,15 @@ public sealed record RegistrationAttemptMail(string UserName) : IMailModel
 }
 
 // To the new address an admin gave the account: confirm it to sign in again. Not under the per-address cap below,
-// which guards against strangers, not admins.
-public sealed record EmailChangedConfirmMail(string UserName, string Link) : IMailModel
+// which guards against strangers, not admins. EMAIL3: ByOwner: the owner asked for it (the account keeps its old address until the link is used);
+// that mail is under the cap, because anyone with an account can name any address.
+public sealed record EmailChangedConfirmMail(string UserName, string Link, bool ByOwner = false) : IMailModel
 {
     public static string TemplateName => "EmailChangedConfirm";
 }
 
-// To the old address: a short notice only; it does not name the new address.
-public sealed record EmailChangedNoticeMail(string UserName) : IMailModel
+// To the old address: a short notice only; it does not name the new address. ByOwner (EMAIL3): the owner confirmed the change, not an administrator.
+public sealed record EmailChangedNoticeMail(string UserName, bool ByOwner = false) : IMailModel
 {
     public static string TemplateName => "EmailChangedNotice";
 }
@@ -62,7 +63,7 @@ internal static class AccountMailLimit
     public const int PerHour = 3;
 
     private static readonly string[] Templates =
-        [ConfirmAddressMail.TemplateName, PasswordLinkMail.TemplateName, RegistrationAttemptMail.TemplateName];
+        [ConfirmAddressMail.TemplateName, PasswordLinkMail.TemplateName, RegistrationAttemptMail.TemplateName, EmailChangedConfirmMail.TemplateName];
 
     public static async Task<bool> AllowsAsync(IAppDbContext db, string recipient, DateTimeOffset now, CancellationToken ct)
     {

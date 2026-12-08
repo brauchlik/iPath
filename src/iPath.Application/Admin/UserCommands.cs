@@ -224,6 +224,8 @@ public static class ChangeUserNameHandler
     }
 }
 
+// EMAIL3: an admin's own address is not changed here (it would be switched at once and lock the admin out until it is confirmed); the profile's Security page
+// takes the current password, the code for a system admin, and keeps the old address until the new one is confirmed.
 // Default (A5 brief): the new address is unconfirmed. A confirmation link goes to it and a short notice to the old one;
 // until the link is used the account cannot sign in (Identity also renews the security stamp, which ends its sessions).
 public sealed record ChangeEmail(Guid UserId, string? Email);
@@ -236,6 +238,7 @@ public static class ChangeEmailHandler
         UserManager<User> users,
         IMailQueue mail,
         AccountSettings settings,
+        ICurrentUser currentUser,
         IOperationClock clock,
         CancellationToken ct)
     {
@@ -243,6 +246,11 @@ public static class ChangeEmailHandler
         if (target.IsFailure)
         {
             return target.Error;
+        }
+
+        if (command.UserId == currentUser.AccountId)
+        {
+            return AccountErrors.OwnEmailViaProfile;
         }
 
         var email = AccountRules.ValidEmail(command.Email?.Normalize(NormalizationForm.FormC));

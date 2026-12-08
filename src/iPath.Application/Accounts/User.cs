@@ -379,6 +379,8 @@ public sealed class User : IdentityUser<Guid>, IAuditable, IHasDomainEvents
         _domainEvents.Add(new EmailChanged(Id, oldEmail, Email!, now));
     }
 
+    public void EmailChangeWasRequested(DateTimeOffset now) => _domainEvents.Add(new EmailChangeRequested(Id, now));
+
     public void ReactivationWasStarted(string? oldEmail, DateTimeOffset now)
     {
         ChangedByAdmin();

@@ -9,16 +9,35 @@
         <html>
         <body>
             <p>Hello @Model.UserName</p>
-            <p>An iPath administrator changed the email address of your account. Mails from iPath no longer go to this address.</p>
-            <p>If this was not expected, tell an administrator.</p>
+            @if (Model.ByOwner)
+            {
+                <p>The email address of your account was changed to a new one; the change was confirmed from the new address. Mails from iPath no longer go to this address.</p>
+                <p>If this was not you, tell an administrator at once.</p>
+            }
+            else
+            {
+                <p>An iPath administrator changed the email address of your account. Mails from iPath no longer go to this address.</p>
+                <p>If this was not expected, tell an administrator.</p>
+            }
         </body>
         </html>
         break;
     default:
-        <text>Hello @Model.UserName
+        if (Model.ByOwner)
+        {
+            <text>Hello @Model.UserName
+
+The email address of your account was changed to a new one; the change was confirmed from the new address. Mails from iPath no longer go to this address.
+
+If this was not you, tell an administrator at once.</text>
+        }
+        else
+        {
+            <text>Hello @Model.UserName
 
 An iPath administrator changed the email address of your account. Mails from iPath no longer go to this address.
 
 If this was not expected, tell an administrator.</text>
+        }
         break;
 }

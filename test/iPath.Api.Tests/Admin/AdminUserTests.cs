@@ -393,6 +393,21 @@ public abstract class AdminUserTests(ApiFactory factory)
         });
     }
 
+    // EMAIL3: an admin's own address does not change here (it would switch at once and lock the admin out); the profile's flow is the way. Another person's address
+    // keeps working as above.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task ChangeEmail_OwnAccount_IsRefusedAndPointsToTheProfile()
+    {
+        var (admin, adminAccount) = await AdminAsync();
+        var other = await _factory.CreateAccountAsync("also-admin", Ct, roles: Roles.Admin);
+
+        var response = await admin.PutAsJsonAsync($"/api/admin/users/{adminAccount.Id}/email", new { email = Mailpit.Recipient("own-via-admin") }, Ct);
+
+        await AccountTests.AssertProblemAsync(response, HttpStatusCode.Conflict, "Account.OwnEmailViaProfile");
+        (await _factory.FindUserAsync(adminAccount.Id, Ct)).Email.Should().Be(adminAccount.Email);
+        await admin.PutAsJsonAsync($"/api/admin/users/{other.Id}/email", new { email = Mailpit.Recipient("other-via-admin") }, Ct).ShouldBeAsync(HttpStatusCode.NoContent);
+    }
+
     // Attacker variation: another account's address in any case or Unicode form is taken.
     [Theory(Timeout = TestTimeouts.Flow)]
     [InlineData("same")]

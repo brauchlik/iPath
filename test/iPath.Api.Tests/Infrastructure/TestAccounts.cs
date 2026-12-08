@@ -13,7 +13,8 @@ namespace iPath.Api.Tests.Infrastructure;
 
 public sealed record TestAccount(Guid Id, string Email, string UserName, string? Password);
 
-public sealed record MailLink(string Page, Guid UserId, string Token, string Url);
+// Email: the new address of an own-address change link (EMAIL3), else null.
+public sealed record MailLink(string Page, Guid UserId, string Token, string Url, string? Email = null);
 
 public enum UnableToAct
 {
@@ -205,9 +206,10 @@ public static partial class TestAccounts
             match.Groups["page"].Value,
             Guid.Parse(match.Groups["id"].Value),
             Uri.UnescapeDataString(match.Groups["token"].Value),
-            match.Value);
+            match.Value,
+            match.Groups["email"].Success ? Uri.UnescapeDataString(match.Groups["email"].Value) : null);
     }
 
-    [GeneratedRegex(@"https://ipath\.example\.test/account/(?<page>[a-z-]+)#userId=(?<id>[0-9a-f-]{36})&token=(?<token>\S+)")]
+    [GeneratedRegex(@"https://ipath\.example\.test/account/(?<page>[a-z-]+)#userId=(?<id>[0-9a-f-]{36})(?:&email=(?<email>[^&\s]+))?&token=(?<token>\S+)")]
     private static partial Regex LinkPattern();
 }

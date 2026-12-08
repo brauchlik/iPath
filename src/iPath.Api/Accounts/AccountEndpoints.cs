@@ -294,6 +294,51 @@ public static class AccountEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem();
 
+        // EMAIL3: the signed-in person asks for a new address: the current password (a system admin also the code of the sensitive-function gate). 202 whether
+        // or not the address is free: the old address stays the account's until the link to the new one is used. The change renewed the account's security stamp (it
+        // ends the older links and the other sessions); this session gets a cookie that carries the new one.
+        group.MapPost("/email/change", async (
+                RequestEmailChange command,
+                HttpContext http,
+                IMessageBus bus,
+                AccountGate gate,
+                UserManager<User> users,
+                SignInManager<User> signIn,
+                CancellationToken ct) =>
+            {
+                var result = await gate.RunAsync(
+                    $"account:{users.GetUserId(http.User)}",
+                    () => bus.InvokeAsync<Result<EmailChangeOutcome, Error>>(command, ct),
+                    ct);
+                if (result.IsFailure)
+                {
+                    return ResultHttpMapping.ToProblem(result.Error);
+                }
+
+                if (result.Value is not { UserId: { } userId })
+                {
+                    return ResultHttpMapping.ToProblem(result.Value.Refusal!);
+                }
+
+                await signIn.RefreshSignInAsync(await FindAsync(users, userId));
+                return (IResult)TypedResults.Accepted((string?)null);
+            })
+            .RequireRateLimiting(RateLimits.OwnEmail)
+            .Produces(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        // EMAIL3: the link to the new address. Signed in or not (the person may open it on a phone); it never signs anyone in. Takes the turn of the account and
+        // the one of the registrations, so the address cannot be taken between the check and the change.
+        group.MapPost("/email/confirm", async (ConfirmEmailChange command, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
+                (await gate.RunAsync([AccountKey(command.UserId), "register"], () => bus.InvokeAsync<Result<Unit, Error>>(command, ct), ct))
+                    .ToHttpResult(_ => TypedResults.NoContent()))
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimits.Account)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem();
+
         group.MapGet("/password-rules", async (IMessageBus bus, CancellationToken ct) =>
                 TypedResults.Ok(await bus.InvokeAsync<IReadOnlyList<PasswordRuleDto>>(new GetPasswordRules(), ct)))
             .AllowAnonymous()

@@ -152,6 +152,29 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
         (await CallAsync(unverified, route)).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, "the verified session needs no further code");
     }
 
+    // EMAIL3: a system admin's change of their own address goes through the same guard (the other accounts need no code). The change renews the security
+    // stamp, which ends the verified mark of the session (as a password change does), so the next request asks for a code again.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task OwnEmailChange_SystemAdmin_NeedsTheCodeOfTheSession_OthersNeedNone()
+    {
+        var (admin, account) = await AdminAsync("tfa-own");
+        var newEmail = Mailpit.Recipient("tfa-own-new");
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(admin, newEmail, account.Password), HttpStatusCode.Forbidden, "Admin.TwoFactorRequired");
+
+        var secret = await EnrolAsync(admin);
+        NextStep();
+        using var unverified = await SignedInAsync(account);
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(unverified, newEmail, account.Password), HttpStatusCode.Forbidden, StepUp);
+        (await VerifyAsync(unverified, Code(secret))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await ChangeOwnEmailAsync(unverified, newEmail, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await _factory.ReceivedMailAsync(newEmail, 1, Ct)).Subject.Should().Be("Confirm the new email address of your iPath account");
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(unverified, newEmail, account.Password), HttpStatusCode.Forbidden, StepUp);
+
+        var (plain, plainAccount) = await _factory.SignedInClientAsync("tfa-plain", Ct);
+        (await ChangeOwnEmailAsync(plain, Mailpit.Recipient("tfa-plain-new"), plainAccount.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+    }
+
     // Only what weakens a guard needs the code: the other settings, the Developer role, revoking a token.
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task OtherAdminFunctions_NeedNoCode_RevokingATokenIsFree()
@@ -414,6 +437,9 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
     }
 
     private Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/confirm", new { code }, Ct);
+
+    private Task<HttpResponseMessage> ChangeOwnEmailAsync(HttpClient client, string newEmail, string? password) =>
+        client.PostAsJsonAsync("/api/account/email/change", new { newEmail, currentPassword = password }, Ct);
 
     private Task<HttpResponseMessage> VerifyAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/verify", new { code }, Ct);
 

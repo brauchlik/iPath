@@ -85,6 +85,10 @@ public sealed record AlertsRestored(Guid UserId, DateTimeOffset OccurredOn) : ID
 
 public sealed record UserNameChanged(Guid UserId, string OldUserName, string NewUserName, DateTimeOffset OccurredOn) : IDomainEvent;
 
+// EMAIL3: the owner asked for a new address (a link went, or silently did not go, to it). No address in the event: the requested one may belong to
+// someone else, and the old one stays the account's until the link is used (then EmailChanged).
+public sealed record EmailChangeRequested(Guid UserId, DateTimeOffset OccurredOn) : IDomainEvent;
+
 public sealed record EmailChanged(Guid UserId, string? OldEmail, string NewEmail, DateTimeOffset OccurredOn) : IDomainEvent;
 
 // An admin sent the reactivation link of a disabled account to a (new) address.
