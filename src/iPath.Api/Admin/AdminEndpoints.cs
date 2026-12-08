@@ -101,8 +101,8 @@ public static class AdminEndpoints
         MapAccountCommand<ReasonRequest>(users, HttpMethods.Post, "/{id:guid}/ban", guard: true, (id, r) => new BanUser(id, r?.Reason));
         MapAccountCommand<ReasonRequest>(users, HttpMethods.Post, "/{id:guid}/unban", guard: false, (id, r) => new UnbanUser(id, r?.Reason));
         MapAccountCommand<UserNameRequest>(users, HttpMethods.Put, "/{id:guid}/username", guard: false, (id, r) => new ChangeUserName(id, r?.UserName));
-        MapAccountCommand<EmailRequest>(users, HttpMethods.Put, "/{id:guid}/email", guard: true, (id, r) => new ChangeEmail(id, r?.Email));
-        MapAccountCommand<PasswordRequest>(users, HttpMethods.Put, "/{id:guid}/password", guard: false, (id, r) => new SetUserPassword(id, r?.Password), sensitive: true);
+        MapAccountCommand<EmailRequest>(users, HttpMethods.Put, "/{id:guid}/email", guard: true, (id, r) => new ChangeEmail(id, r?.Email), sensitive: "users.email");
+        MapAccountCommand<PasswordRequest>(users, HttpMethods.Put, "/{id:guid}/password", guard: false, (id, r) => new SetUserPassword(id, r?.Password), sensitive: "users.password");
         MapAccountCommand<EmailRequest>(users, HttpMethods.Post, "/{id:guid}/reactivate", guard: false, (id, r) => new ReactivateWithEmail(id, r?.Email));
 
         users.MapPut("/{id:guid}/roles/{role}", (Guid id, string role, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
@@ -209,7 +209,7 @@ public static class AdminEndpoints
         string pattern,
         bool guard,
         Func<Guid, TBody?, object> toCommand,
-        bool sensitive = false)
+        string? sensitive = null)
         where TBody : class =>
         Described(
             group.MapMethods(
@@ -217,7 +217,7 @@ public static class AdminEndpoints
                 [method],
                 (Guid id, TBody? body, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
                     RunAsync(gate, id, guard, () => bus.InvokeAsync<Result<Unit, Error>>(toCommand(id, body), ct), ct)),
-            sensitive ? "users.password" : null);
+            sensitive);
 
     private static void Described(RouteHandlerBuilder builder, string? sensitive) => (sensitive is null ? builder : builder.SensitiveAdminFunction(sensitive))
         .Produces(StatusCodes.Status204NoContent)

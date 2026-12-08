@@ -3,13 +3,18 @@
 @switch (Part)
 {
     case MailPart.Subject:
-        <text>Your iPath email address was changed</text>
+        <text>@(Model.Requested ? "Someone asked to change the email address of your iPath account" : "Your iPath email address was changed")</text>
         break;
     case MailPart.Html:
         <html>
         <body>
             <p>Hello @Model.UserName</p>
-            @if (Model.ByOwner)
+            @if (Model.Requested)
+            {
+                <p>Someone asked to change the email address of your iPath account. Nothing has changed yet: this address stays the account's address until a link sent to the new address is opened.</p>
+                <p>If this was you, there is nothing to do. If it was not you, change your password now and tell an administrator.</p>
+            }
+            else if (Model.ByOwner)
             {
                 <p>The email address of your account was changed to a new one; the change was confirmed from the new address. Mails from iPath no longer go to this address.</p>
                 <p>If this was not you, tell an administrator at once.</p>
@@ -23,7 +28,15 @@
         </html>
         break;
     default:
-        if (Model.ByOwner)
+        if (Model.Requested)
+        {
+            <text>Hello @Model.UserName
+
+Someone asked to change the email address of your iPath account. Nothing has changed yet: this address stays the account's address until a link sent to the new address is opened.
+
+If this was you, there is nothing to do. If it was not you, change your password now and tell an administrator.</text>
+        }
+        else if (Model.ByOwner)
         {
             <text>Hello @Model.UserName
 

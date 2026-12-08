@@ -13,12 +13,14 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly iPath.Application.Abstractions.ICurrentUser _currentUser;
         private readonly iPath.Application.Accounts.AccountSettings _accountSettings;
+        private readonly iPath.Application.Accounts.IAdminStepUp _adminStepUp;
 
-        public ChangeEmailHandler1586785785(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, iPath.Application.Abstractions.ICurrentUser currentUser, iPath.Application.Accounts.AccountSettings accountSettings)
+        public ChangeEmailHandler1586785785(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, iPath.Application.Abstractions.ICurrentUser currentUser, iPath.Application.Accounts.AccountSettings accountSettings, iPath.Application.Accounts.IAdminStepUp adminStepUp)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _currentUser = currentUser;
             _accountSettings = accountSettings;
+            _adminStepUp = adminStepUp;
         }
 
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
@@ -42,7 +44,7 @@ namespace Internal.Generated.WolverineHandlers
             System.Diagnostics.Activity.Current?.SetTag("handler.type", "iPath.Application.Admin.ChangeEmailHandler");
             
             // The actual message execution
-            var outgoing1 = await iPath.Application.Admin.ChangeEmailHandler.Handle(changeEmail, authorizer, userManagerOfUser, mailQueue, _accountSettings, _currentUser, operationClock, cancellation).ConfigureAwait(false);
+            var outgoing1 = await iPath.Application.Admin.ChangeEmailHandler.Handle(changeEmail, authorizer, _adminStepUp, userManagerOfUser, mailQueue, _accountSettings, _currentUser, operationClock, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

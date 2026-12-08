@@ -29,7 +29,7 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public enum Route { Password, GrantAdmin, RevokeAdmin, CreateToken, WeakenSettings, MailSettings, SignInGoogle, SignInOidc, PushSave, StorageSave, StorageRemove, StorageDefault, StorageCheck, MailboxSave, MailboxRemove }
+    public enum Route { Password, GrantAdmin, RevokeAdmin, CreateToken, WeakenSettings, MailSettings, SignInGoogle, SignInOidc, PushSave, StorageSave, StorageRemove, StorageDefault, StorageCheck, MailboxSave, MailboxRemove, Email }
 
     private const string StepUp = "Admin.TwoFactorStepUpRequired";
 
@@ -135,6 +135,7 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
     [InlineData(Route.StorageCheck)]
     [InlineData(Route.MailboxSave)]
     [InlineData(Route.MailboxRemove)]
+    [InlineData(Route.Email)]
     public async Task SensitiveRoutes_NoTwoFactor_UnverifiedSession_VerifiedSession(Route route)
     {
         var (admin, account) = await AdminAsync($"tfa-{route}");
@@ -541,6 +542,10 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
             case Route.Password:
                 var target = await _factory.CreateAccountAsync("tfa-pw", Ct);
                 return await client.PutAsJsonAsync($"/api/admin/users/{target.Id}/password", new { password = "Fresh-Pw-4Qz!x" }, Ct);
+            case Route.Email:
+                // EMAIL3 fix round: another person's address (any target) is as sensitive as their password.
+                var moved = await _factory.CreateAccountAsync("tfa-em", Ct);
+                return await client.PutAsJsonAsync($"/api/admin/users/{moved.Id}/email", new { email = Mailpit.Recipient("tfa-em-new") }, Ct);
             case Route.GrantAdmin:
                 var plain = await _factory.CreateAccountAsync("tfa-gr", Ct);
                 return await client.PutAsync($"/api/admin/users/{plain.Id}/roles/Admin", null, Ct);

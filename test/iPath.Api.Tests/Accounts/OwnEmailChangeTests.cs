@@ -26,6 +26,9 @@ public abstract class OwnEmailChangeTests(ApiFactory factory)
 
         (await RequestAsync(session, newEmail, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
 
+        // The old address hears of the request at once: no new address, no link, nothing changed yet.
+        var requested = await _factory.ReceivedMailAsync(account.Email, 1, RequestedSubject, Ct);
+        (requested.Text + requested.HTML).Should().NotContain(newEmail).And.NotContain("#userId=");
         var confirm = await _factory.ReceivedMailAsync(newEmail, 1, Ct);
         confirm.Subject.Should().Be("Confirm the new email address of your iPath account");
         var link = TestAccounts.LinkIn(confirm);
@@ -47,8 +50,7 @@ public abstract class OwnEmailChangeTests(ApiFactory factory)
         var stored = await _factory.FindUserAsync(account.Id, Ct);
         stored.Email.Should().Be(newEmail);
         stored.EmailConfirmed.Should().BeTrue();
-        var notice = await _factory.ReceivedMailAsync(account.Email, 1, Ct);
-        notice.Subject.Should().Be("Your iPath email address was changed");
+        var notice = await _factory.ReceivedMailAsync(account.Email, 2, "Your iPath email address was changed", Ct);
         notice.Text.Should().NotContain(newEmail, "the notice does not name the new address");
         (await browser.LoginAsync(newEmail, account.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await browser.LoginAsync(account.Email, account.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -116,6 +118,9 @@ public abstract class OwnEmailChangeTests(ApiFactory factory)
         (await RequestAsync(session, owner.Email, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
         (await RequestAsync(session, owner.Email.ToUpperInvariant(), account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
         (await _factory.WithDbContextAsync(db => db.MailMessages.CountAsync(m => m.Recipient == owner.Email && m.TemplateName == "EmailChangedConfirm", Ct))).Should().Be(0);
+
+        // The requester's old address got the same notice for both (so the notice tells nothing about the address asked for).
+        _ = await _factory.ReceivedMailAsync(account.Email, 2, RequestedSubject, Ct);
         (await _factory.FindUserAsync(account.Id, Ct)).Email.Should().Be(account.Email);
 
         await AccountTests.AssertProblemAsync(await RequestAsync(session, "not an address", account.Password), HttpStatusCode.BadRequest, "Account.InvalidEmail");
@@ -150,6 +155,57 @@ public abstract class OwnEmailChangeTests(ApiFactory factory)
         var third = TestAccounts.LinkIn(await _factory.ReceivedMailAsync(second, 2, Ct));
         (await ConfirmAsync(anonymous, third)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await _factory.FindUserAsync(account.Id, Ct)).Email.Should().Be(second);
+    }
+
+    // Opening the link in a browser that is signed in as somebody else changes only the account the link names, and signs nobody in or out of the other one.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task ConfirmingWhileSignedInAsAnotherAccount_ChangesOnlyTheAccountInTheLink()
+    {
+        var (session, account) = await _factory.SignedInClientAsync("own-s", Ct);
+        var (bystander, other) = await _factory.SignedInClientAsync("own-s-other", Ct);
+        var newEmail = Mailpit.Recipient("own-s-new");
+        (await RequestAsync(session, newEmail, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var link = TestAccounts.LinkIn(await _factory.ReceivedMailAsync(newEmail, 1, Ct));
+
+        (await ConfirmAsync(bystander, link)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await _factory.FindUserAsync(account.Id, Ct)).Email.Should().Be(newEmail);
+        (await _factory.FindUserAsync(other.Id, Ct)).Email.Should().Be(other.Email);
+        _factory.Time.Advance(AccountTests.AuthenticationIntervalPlus());
+        var me = await bystander.GetAsync("/api/account/me", Ct);
+        me.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await me.Content.ReadAsStringAsync(Ct)).Should().Contain(other.Email).And.NotContain(newEmail);
+    }
+
+    // Asking renews the security stamp: the account's other browsers end within the revalidation interval, the one that asked stays.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Request_EndsTheOtherSessionsOfTheAccount_ButNotTheOneThatAsked()
+    {
+        var (session, account) = await _factory.SignedInClientAsync("own-o", Ct);
+        using var other = _factory.CreateBrowser();
+        (await other.LoginAsync(account.Email, account.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await RequestAsync(session, Mailpit.Recipient("own-o-new"), account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+        _factory.Time.Advance(AccountTests.AuthenticationIntervalPlus());
+        (await other.GetAsync("/api/account/me", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await session.GetAsync("/api/account/me", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    // The per-address mail cap treats spellings of one address as one address.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task TheMailCap_CountsSpellingsOfOneAddressTogether()
+    {
+        var (session, account) = await _factory.SignedInClientAsync("own-c", Ct);
+        var target = Mailpit.Recipient("own-c-new");
+
+        foreach (var spelling in new[] { target, target.ToUpperInvariant(), $" {target}", target.ToUpperInvariant() })
+        {
+            (await RequestAsync(session, spelling, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        }
+
+        (await _factory.WithDbContextAsync(db => db.MailMessages.CountAsync(m => m.Recipient.ToUpper() == target.ToUpper() && m.TemplateName == "EmailChangedConfirm", Ct)))
+            .Should().Be(3, "the fourth try within the hour is over the cap of three");
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]
@@ -197,6 +253,8 @@ public abstract class OwnEmailChangeTests(ApiFactory factory)
 
         tokens.ChangeEmailTokenProvider.Should().Be(tokens.EmailConfirmationTokenProvider).And.Be(tokens.PasswordResetTokenProvider);
     }
+
+    private const string RequestedSubject = "Someone asked to change the email address of your iPath account";
 
     private Task<HttpResponseMessage> RequestAsync(HttpClient client, string? newEmail, string? currentPassword) =>
         client.PostAsJsonAsync("/api/account/email/change", new { newEmail, currentPassword }, Ct);

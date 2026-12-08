@@ -13,3 +13,4 @@ PUT /api/admin/storage/default storage.default
 POST /api/admin/storage/check storage.check
 PUT /api/admin/email-import/mailboxes/{id} emailimport.mailbox.save
 DELETE /api/admin/email-import/mailboxes/{id} emailimport.mailbox.remove
+PUT /api/admin/users/{id:guid}/email users.email

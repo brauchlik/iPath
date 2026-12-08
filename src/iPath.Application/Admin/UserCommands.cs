@@ -235,6 +235,7 @@ public static class ChangeEmailHandler
     public static async Task<Result<Unit, Error>> Handle(
         ChangeEmail command,
         IAuthorizer authorizer,
+        IAdminStepUp stepUp,
         UserManager<User> users,
         IMailQueue mail,
         AccountSettings settings,
@@ -242,7 +243,9 @@ public static class ChangeEmailHandler
         IOperationClock clock,
         CancellationToken ct)
     {
-        var target = await AdminTarget.FindAsync(authorizer, users, command.UserId, ct);
+        // EMAIL3 fix round: changing a person's address is as good as taking the account over (the reset mail goes to the new address), so it needs the
+        // verified session of the admin like setting a password does, for every target.
+        var target = await AdminTarget.FindAsync(authorizer, users, command.UserId, ct, stepUp);
         if (target.IsFailure)
         {
             return target.Error;

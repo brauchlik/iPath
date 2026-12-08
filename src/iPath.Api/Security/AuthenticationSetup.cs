@@ -217,8 +217,8 @@ public static class AuthenticationSetup
         var passwordForgotLimit = passwordForgot.GetValue("PermitLimit", 5);
         var passwordForgotWindow = passwordForgot.GetValue("Window", TimeSpan.FromMinutes(10));
         var ownEmail = configuration.GetSection("RateLimiting:OwnEmail");
-        var ownEmailLimit = ownEmail.GetValue("PermitLimit", 10);
-        var ownEmailWindow = ownEmail.GetValue("Window", TimeSpan.FromMinutes(10));
+        var ownEmailLimit = ownEmail.GetValue("PermitLimit", 5);
+        var ownEmailWindow = ownEmail.GetValue("Window", TimeSpan.FromHours(1));
         var memberLookup = configuration.GetSection("RateLimiting:MemberLookup");
         var memberLookupLimit = memberLookup.GetValue("PermitLimit", 30);
         var memberLookupWindow = memberLookup.GetValue("Window", TimeSpan.FromMinutes(1));

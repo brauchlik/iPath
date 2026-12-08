@@ -99,7 +99,14 @@ public static class RequestEmailChangeHandler
         var token = await users.GenerateChangeEmailTokenAsync(user, email.Value);
         user.EmailChangeWasRequested(clock.UtcNow);
 
-        if (!taken && await AccountMailLimit.AllowsAsync(db, email.Value, clock.UtcNow, ct))
+        // The cap is asked in both cases, so the two paths differ only by the insert of the link mail.
+        var mayMail = await AccountMailLimit.AllowsAsync(db, email.Value, clock.UtcNow, ct);
+
+        // The old address always hears of the request, taken or free (identical, so it tells nothing), without the new address or a link: it is the owner's own
+        // mailbox, so it is not under the per-address cap; the per-account limit of the route bounds it.
+        _ = mail.Enqueue(user.Email, new EmailChangedNoticeMail(user.UserName!, ByOwner: true, Requested: true));
+
+        if (!taken && mayMail)
         {
             // An address the mail queue refuses gets no mail; the answer stays the same.
             _ = mail.Enqueue(email.Value, new EmailChangedConfirmMail(user.UserName!, settings.ChangeEmailLink(user.Id, email.Value, token), ByOwner: true));
