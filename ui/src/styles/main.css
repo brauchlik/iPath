@@ -210,7 +210,12 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .me { margin-left: 0; position: relative; }
 .sec.adm { color: var(--warn); }
 .nav.adm.on { background: var(--warn-soft); color: var(--warn); }
-.sec.devhead { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); opacity: .8; text-align: left; }
+.sec.devhead, .sec.admhead { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); opacity: .8; text-align: left; }
+/* UIMOB2: the folding ADMINISTRATION heading (phones): a real button in the admin colour; the entries are in .adm-group, hidden while folded and the drawer is open (in the rail they stay as icons). */
+.sec.admhead { color: var(--warn); opacity: 1; align-items: center; }
+.adm-group { display: flex; flex-direction: column; gap: 2px; }
+.shell-body.drawer .adm-group.closed { display: none; }
+@media (pointer: coarse) { .sec.admhead { min-height: 44px; } }
 .shell-util { margin-left: auto; margin-top: 0; margin-right: 14px; align-self: flex-start; }
 .utilbtn { border: 0; background: none; font: inherit; font-size: 13px; cursor: pointer; }
 .utilbtn:hover { text-decoration: underline; color: var(--text-2); }

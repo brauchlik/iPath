@@ -9,6 +9,7 @@ import { useNewFeedback } from '../feedback/useNewFeedback';
 import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
+import { adminSectionOpen, isAdminPath, narrowQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
 import BrandWordmark from './BrandWordmark.vue';
 import EnvLine from './EnvLine.vue';
 import FeedbackDialog from './FeedbackDialog.vue';
@@ -51,6 +52,21 @@ watch(
 watch(() => route.fullPath, () => {
   drawerOpen.value = false;
 });
+
+// UIMOB2: under 760 px the ADMINISTRATION section folds: closed by default, open on an admin page, the choice kept in the browser. Wider, it is always open and has no toggle.
+const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
+const narrowMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(narrowQuery) : null;
+const narrow = ref(narrowMedia?.matches ?? false);
+// The state is the phone's: wide, the section is open whatever it holds (the template).
+const adminOpen = ref(adminSectionOpen(true, isAdminPath(route.path), readAdminOpen(storage)));
+const onNarrowChange = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
+watch(() => route.path, (path) => {
+  if (isAdminPath(path)) adminOpen.value = true;
+});
+function toggleAdmin() {
+  adminOpen.value = !adminOpen.value;
+  storeAdminOpen(storage, adminOpen.value);
+}
 
 async function toggleDrawer() {
   drawerOpen.value = !drawerOpen.value;
@@ -127,10 +143,12 @@ async function closeOnEscape(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('click', closeOnOutside);
   document.addEventListener('keydown', closeOnEscape);
+  narrowMedia?.addEventListener('change', onNarrowChange);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', closeOnOutside);
   document.removeEventListener('keydown', closeOnEscape);
+  narrowMedia?.removeEventListener('change', onNarrowChange);
 });
 </script>
 
@@ -215,32 +233,40 @@ onBeforeUnmount(() => {
           </RouterLink>
 
           <template v-if="isAnyAdmin(me) || isDeveloper(me)">
-            <p class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
-              <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
-              <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
-              <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
-              <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
-              <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
-              <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
-              <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
-              <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
-              <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
-            </RouterLink>
+            <button
+              v-if="narrow" type="button" class="sec admhead" :aria-expanded="adminOpen" aria-controls="drawer-admin"
+              data-testid="nav-heading-admin" @click="toggleAdmin"
+            >
+              {{ t('admin.title') }} <Icon :name="adminOpen ? 'expand_more' : 'chevron_right'" size="16" />
+            </button>
+            <p v-else class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
+            <div id="drawer-admin" class="adm-group" :class="{ closed: narrow && !adminOpen }">
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
+                <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
+                <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
+                <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
+                <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
+                <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
+                <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
+                <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
+                <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
+                <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
+              </RouterLink>
+            </div>
           </template>
 
           <template v-if="isDeveloper(me)">
