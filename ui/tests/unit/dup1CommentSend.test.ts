@@ -93,4 +93,27 @@ describe('DUP1 send', () => {
     finish({ ok: true, status: 201, data: { id: 'x' } });
     await flush();
   });
+
+  it('retryAfterAFailedSend_CarriesTheSameId_AndTheNextCommentANewOne', async () => {
+    postComment.mockResolvedValueOnce({ ok: false, status: 500, code: null }).mockResolvedValue({ ok: true, status: 201, data: { id: 'x' } });
+    const root = mount();
+    const box = root.querySelector('textarea')!;
+    const send = async (text: string) => {
+      box.dispatchEvent(new Event('focus'));
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      await flush();
+      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await flush();
+    };
+
+    await send('First words');
+    await send('First words');
+    await send('Next words');
+
+    const ids = postComment.mock.calls.map((call) => call[6] as string);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
 });

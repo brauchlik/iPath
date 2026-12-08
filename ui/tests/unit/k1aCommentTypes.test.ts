@@ -114,7 +114,7 @@ describe('comment box type select', () => {
     root.querySelector<HTMLFormElement>('[data-testid="comment-box"]')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
 
-    expect(postComment).toHaveBeenCalledWith('case-k', 'A note', 'img-1', null, null, null);
+    expect(postComment).toHaveBeenCalledWith('case-k', 'A note', 'img-1', null, null, null, expect.any(String));
   });
 
   it('send_ChosenType_IsSentWithTheComment', async () => {
@@ -132,7 +132,7 @@ describe('comment box type select', () => {
     root.querySelector<HTMLFormElement>('[data-testid="comment-box"]')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
 
-    expect(postComment).toHaveBeenCalledWith('case-k', 'My assessment', null, 'FinalAssessment', null, null);
+    expect(postComment).toHaveBeenCalledWith('case-k', 'My assessment', null, 'FinalAssessment', null, null, expect.any(String));
   });
 });
 
@@ -159,7 +159,7 @@ describe('K1c morphology picker in the box', () => {
     root.querySelector<HTMLFormElement>('[data-testid="comment-box"]')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
 
-    expect(postComment).toHaveBeenCalledWith('case-k', 'Squamous.', null, 'Comment', '9902/0', null);
+    expect(postComment).toHaveBeenCalledWith('case-k', 'Squamous.', null, 'Comment', '9902/0', null, expect.any(String));
   });
 
   it('picker_TypeWithTheFieldOff_IsHidden_AndChangingTheTypeHidesIt', async () => {

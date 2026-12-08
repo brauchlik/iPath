@@ -228,7 +228,7 @@ describe('the comment box: Save view with comment', () => {
     root.querySelector<HTMLButtonElement>('[data-testid="comment-send"]')!.click();
     await flush();
 
-    expect(postComment.mock.calls[0]!.length).toBe(6);
+    expect(postComment.mock.calls[0]!.length).toBe(7);
   });
 
   it('viewerNotReady_BoxTicked_ShowsAHintAndSendsNothing', async () => {
@@ -255,7 +255,7 @@ describe('the comment box: Save view with comment', () => {
     await flush();
 
     expect(postComment).toHaveBeenCalledTimes(1);
-    expect(postComment.mock.calls[0]!.length).toBe(6);
+    expect(postComment.mock.calls[0]!.length).toBe(7);
   });
 
   it('afterASend_TheBoxIsTickedAgain_EvenWhenItWasUnticked', async () => {
@@ -295,7 +295,7 @@ describe('the comment box: Save view with comment', () => {
     root.querySelector<HTMLButtonElement>('[data-testid="comment-send"]')!.click();
     await flush();
 
-    expect(postComment.mock.calls[0]!.length).toBe(6);
+    expect(postComment.mock.calls[0]!.length).toBe(7);
   });
 });
 
