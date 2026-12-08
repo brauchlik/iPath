@@ -18,6 +18,12 @@ public abstract class AdminGuardTests(ApiFactory factory)
 
     public static TheoryData<string> RemovingActions => ["revoke", "ban", "lock", "email"];
 
+    // EMAIL3: an admin's OWN address no longer changes on the admin route at all (409 Account.OwnEmailViaProfile: the profile's flow keeps the old address until
+    // the new one is confirmed, and asks the password and the code), so on the own id that refusal comes before the last-admin guard. The assertions that
+    // matter stay the same for "email": still an admin, address and confirmation unchanged, the admin can still act. The last-admin guard stays in the handler for
+    // the other actions, and for the address of ANOTHER admin (OnAnother_... below).
+    private static string RefusalOnOwnAccount(string action) => action == "email" ? "Account.OwnEmailViaProfile" : "Account.LastAdmin";
+
     [Theory(Timeout = TestTimeouts.Flow)]
     [MemberData(nameof(RemovingActions))]
     public async Task OnItself_LastActiveAdmin_Refused409AndStillAdmin(string action)
@@ -27,7 +33,7 @@ public abstract class AdminGuardTests(ApiFactory factory)
 
         var response = await ActAsync(admin, action, account.Id);
 
-        await AccountTests.AssertProblemAsync(response, HttpStatusCode.Conflict, "Account.LastAdmin");
+        await AccountTests.AssertProblemAsync(response, HttpStatusCode.Conflict, RefusalOnOwnAccount(action));
         (await _factory.RolesOfAsync(account.Id, Ct)).Should().Contain(Roles.Admin);
         (await _factory.FindUserAsync(account.Id, Ct)).Should().BeEquivalentTo(new
         {
@@ -89,7 +95,8 @@ public abstract class AdminGuardTests(ApiFactory factory)
 
         var response = await ActAsync(admin, action, account.Id);
 
-        await AccountTests.AssertProblemAsync(response, HttpStatusCode.Conflict, "Account.LastAdmin");
+        await AccountTests.AssertProblemAsync(response, HttpStatusCode.Conflict, RefusalOnOwnAccount(action));
+        (await _factory.FindUserAsync(account.Id, Ct)).Should().BeEquivalentTo(new { account.Email, EmailConfirmed = true, Status = AccountStatus.Active });
         other.Dispose();
     }
 

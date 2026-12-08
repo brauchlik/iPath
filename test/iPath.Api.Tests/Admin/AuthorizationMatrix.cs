@@ -547,6 +547,10 @@ public static class AuthorizationMatrix
         "POST /api/account/register",
         "POST /api/account/confirm-email",
         "POST /api/account/confirm-email/resend",
+
+        // EMAIL3: the link to a new address must work in a browser that is not signed in (the phone). The token (bound to the address and the security stamp) is the
+        // proof; the route is under the per-address `Account` rate limit, never signs anyone in, and answers every failure the same (OwnEmailChangeTests).
+        "POST /api/account/email/confirm",
         "POST /api/account/login",
         "POST /api/account/logout",
         "POST /api/account/password/forgot",
@@ -601,6 +605,9 @@ public static class AuthorizationMatrix
         "PUT /api/account/profile",
         "GET /api/cases/counts",
         "POST /api/account/password/change",
+
+        // EMAIL3: asking for a new address of one's own account (current password; a system admin also the verified code). OwnEmailChangeTests, AdminTwoFactorTests.
+        "POST /api/account/email/change",
         "POST /api/account/terms",
 
         // ADMIN2FA1: a system admin's own authenticator app and the code of the session; any other signed-in caller gets 403 Authorization.Forbidden
