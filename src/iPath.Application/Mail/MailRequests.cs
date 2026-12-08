@@ -11,6 +11,9 @@ public interface IMailModel
 public static class MailLanguages
 {
     public const string English = "en";
+
+    // NOTIF2: the languages a person can choose for the mails that have templates in them; every other mail is English.
+    public static readonly IReadOnlyList<string> Supported = ["en", "de", "fr"];
 }
 
 // The one way a command handler asks for a mail. The mail row is added to the handler's unit of work, so it is saved

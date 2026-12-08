@@ -29,7 +29,7 @@ const sourcesText = (item: GroupSubscription) => {
 };
 const filterText = (item: GroupSubscription) => {
   const kind = filterKind(item);
-  return kind === 'own' ? t('notif.filter.own', { n: item.filterCodes.length }) : kind === 'default' ? t('notif.filter.default') : t('notif.filter.none');
+  return kind === 'own' ? t('notif.filter.own', { n: item.filterCodes.length + item.caseTypes.length }) : kind === 'default' ? t('notif.filter.default') : t('notif.filter.none');
 };
 const summaryText = (item: GroupSubscription) => (item.dailySummary ? t('notif.yes') : t('notif.no'));
 // The phone shows the group name and one line: sources · filter · summary.

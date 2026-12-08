@@ -265,6 +265,21 @@ public sealed class Community : AuditableEntity
         Version++;
     }
 
+    // NOTIF2: whether the new-case mail's subject names the body site and the case type; default ON (an absent property reads as on), OFF gives "New case in <group>".
+    public bool CaseDetailsInMailSubject => Settings.CaseDetailsInMailSubject ?? true;
+
+    public void SetCaseDetailsInMailSubject(bool on, DateTimeOffset occurredOn)
+    {
+        if (on == CaseDetailsInMailSubject)
+        {
+            return;
+        }
+
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(CaseDetailsInMailSubject), CaseDetailsInMailSubject ? "On" : "Off", on ? "On" : "Off")], occurredOn));
+        Settings = Settings with { CaseDetailsInMailSubject = on };
+        Version++;
+    }
+
     public string? StorageProfile => Settings.StorageProfile;
 
     // The caller has checked that the id is a configured storage profile; null: the server default. New uploads only, files stay.
@@ -463,6 +478,9 @@ public sealed record CommunitySettingsData
 
     // WSI1: whether Slide Scan files (kind Wsi) may be uploaded into the community's groups; a group may override it. An absent property (every row stored before) reads as off.
     public bool SlideScanUpload { get; init; }
+
+    // NOTIF2: null (absent, every row stored before) and true: the new-case mail's subject names body site and case type; false: it does not.
+    public bool? CaseDetailsInMailSubject { get; init; }
 
     public CommunitySettingsData WithActive(CommentType type, bool? active) => type switch
     {

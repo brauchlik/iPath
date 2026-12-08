@@ -35,6 +35,10 @@ internal sealed class GroupSubscriptionConfiguration : IEntityTypeConfiguration<
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Sources).HasConversion<int>();
+
+        // NOTIF2: FilterCodes holds both filters; these two are views of it.
+        builder.Ignore(s => s.BodySiteCodes);
+        builder.Ignore(s => s.CaseTypeCodes);
         builder.HasIndex(s => new { s.UserId, s.GroupId }).IsUnique();
 
         // The case events read a group's rows at once.

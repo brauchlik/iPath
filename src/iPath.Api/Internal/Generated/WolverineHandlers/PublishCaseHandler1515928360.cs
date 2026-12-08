@@ -2,6 +2,7 @@
 #pragma warning disable
 using iPath.Application.Accounts;
 using iPath.Application.Mail;
+using iPath.Application.ValueSets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System;
@@ -13,18 +14,26 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class PublishCaseHandler1515928360 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Logging.ILogger<iPath.Application.Notifications.NewCaseMailer> _loggerOfNewCaseMailer;
         private readonly Microsoft.Extensions.Logging.ILogger<iPath.Application.TaskAssignments.AutoAssignment> _loggerOfAutoAssignment;
         private readonly System.TimeProvider _timeProvider;
-        private readonly iPath.Application.Accounts.AccountSettings _accountSettings;
-        private readonly iPath.Application.Mail.IMailConfiguration _mailConfiguration;
+        private readonly iPath.Application.Accounts.AccountSettings _accountSettings1;
+        private readonly iPath.Application.Accounts.AccountSettings _accountSettings2;
+        private readonly iPath.Application.Mail.IMailConfiguration _mailConfiguration1;
+        private readonly iPath.Application.Mail.IMailConfiguration _mailConfiguration2;
+        private readonly iPath.Application.ValueSets.IValueSetCatalog _valueSetCatalog;
 
-        public PublishCaseHandler1515928360(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<iPath.Application.TaskAssignments.AutoAssignment> loggerOfAutoAssignment, System.TimeProvider timeProvider, iPath.Application.Accounts.AccountSettings accountSettings, iPath.Application.Mail.IMailConfiguration mailConfiguration)
+        public PublishCaseHandler1515928360(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<iPath.Application.Notifications.NewCaseMailer> loggerOfNewCaseMailer, Microsoft.Extensions.Logging.ILogger<iPath.Application.TaskAssignments.AutoAssignment> loggerOfAutoAssignment, System.TimeProvider timeProvider, iPath.Application.Accounts.AccountSettings __accountSettings1, iPath.Application.Accounts.AccountSettings __accountSettings2, iPath.Application.Mail.IMailConfiguration __mailConfiguration1, iPath.Application.Mail.IMailConfiguration __mailConfiguration2, iPath.Application.ValueSets.IValueSetCatalog valueSetCatalog)
         {
             _serviceScopeFactory = serviceScopeFactory;
+            _loggerOfNewCaseMailer = loggerOfNewCaseMailer;
             _loggerOfAutoAssignment = loggerOfAutoAssignment;
             _timeProvider = timeProvider;
-            _accountSettings = accountSettings;
-            _mailConfiguration = mailConfiguration;
+            _accountSettings1 = __accountSettings1;
+            _accountSettings2 = __accountSettings2;
+            _mailConfiguration1 = __mailConfiguration1;
+            _mailConfiguration2 = __mailConfiguration2;
+            _valueSetCatalog = valueSetCatalog;
         }
 
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
@@ -37,7 +46,8 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var operationClock = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<iPath.Application.Abstractions.IOperationClock>(serviceScope.ServiceProvider);
             var mailQueue = new iPath.Infrastructure.Mail.MailQueue(concreteAppDbContext, operationClock);
-            var taskMailer = new iPath.Application.TaskAssignments.TaskMailer(mailQueue, _mailConfiguration, _accountSettings, _timeProvider);
+            var newCaseMailer = new iPath.Application.Notifications.NewCaseMailer(mailQueue, _mailConfiguration2, _accountSettings2, _valueSetCatalog, _loggerOfNewCaseMailer);
+            var taskMailer = new iPath.Application.TaskAssignments.TaskMailer(mailQueue, _mailConfiguration1, _accountSettings1, _timeProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var userManagerOfUser = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<iPath.Application.Accounts.User>>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -49,7 +59,7 @@ namespace Internal.Generated.WolverineHandlers
             System.Diagnostics.Activity.Current?.SetTag("handler.type", "iPath.Application.Cases.PublishCaseHandler");
             
             // The actual message execution
-            var outgoing1 = await iPath.Application.Cases.PublishCaseHandler.Handle(publishCase, authorizer, userManagerOfUser, taskMailer, appDbContext, operationClock, _loggerOfAutoAssignment, cancellation).ConfigureAwait(false);
+            var outgoing1 = await iPath.Application.Cases.PublishCaseHandler.Handle(publishCase, authorizer, userManagerOfUser, taskMailer, newCaseMailer, appDbContext, operationClock, _loggerOfAutoAssignment, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

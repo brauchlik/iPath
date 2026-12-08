@@ -37,6 +37,7 @@ function draftOf(settings: SystemSettings) {
     allowExternalAi: settings.allowExternalAi ?? false,
     openSignUp: settings.openSignUp ?? false,
     recordSignInAddress: settings.recordSignInAddress ?? false,
+    mailPerNewCase: settings.mailPerNewCase ?? true,
   };
 }
 
@@ -70,6 +71,7 @@ async function save() {
     allowExternalAi: f.allowExternalAi,
     openSignUp: f.openSignUp,
     recordSignInAddress: f.recordSignInAddress,
+    mailPerNewCase: f.mailPerNewCase,
   });
   saving.value = false;
   bad.value = !result.ok;
@@ -170,6 +172,13 @@ onMounted(async () => {
       <div class="srow" data-setting="recordSignInAddress">
         <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" @update:model-value="guardedAddress" /></div>
+      </div>
+    </div>
+    <div class="sset" data-testid="system-notifications">
+      <h3>{{ t('admin.system.notifications') }}</h3>
+      <div class="srow" data-setting="mailPerNewCase">
+        <div class="slab"><b>{{ t('admin.system.mailPerNewCase') }}</b><small>{{ t('admin.system.mailPerNewCaseHint') }}</small></div>
+        <div class="ctl"><SwitchControl v-model="form.mailPerNewCase" :label="t('admin.system.mailPerNewCase')" testid="system-mail-per-new-case" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">

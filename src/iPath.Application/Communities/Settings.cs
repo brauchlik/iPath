@@ -29,7 +29,8 @@ public sealed record SystemSettingsDto(
     IReadOnlyList<AssistProviderStatus>? CaseAssistProviders = null,
     bool OpenSignUp = false,
     int ErrorLogRetentionDays = SystemSettings.DefaultErrorLogRetentionDays,
-    bool RecordSignInAddress = false)
+    bool RecordSignInAddress = false,
+    bool MailPerNewCase = true)
 {
     public static SystemSettingsDto Of(SystemSettings? settings)
     {
@@ -49,7 +50,8 @@ public sealed record SystemSettingsDto(
             settings.AllowExternalAi,
             OpenSignUp: settings.OpenSignUp,
             ErrorLogRetentionDays: settings.ErrorLogRetentionDays,
-            RecordSignInAddress: settings.RecordSignInAddress);
+            RecordSignInAddress: settings.RecordSignInAddress,
+            MailPerNewCase: settings.MailPerNewCase);
     }
 
     // AI1a: what the model drop-down and the "today" line of the settings page need (the usable providers, the cap usage).
@@ -144,6 +146,7 @@ public static class SaveSystemSettingsHandler
             OpenSignUp = command.Values.OpenSignUp ?? settings?.OpenSignUp ?? false,
             ErrorLogRetentionDays = command.Values.ErrorLogRetentionDays ?? settings?.Settings.ErrorLogRetentionDays,
             RecordSignInAddress = command.Values.RecordSignInAddress ?? settings?.RecordSignInAddress ?? false,
+            MailPerNewCase = command.Values.MailPerNewCase ?? settings?.MailPerNewCase ?? true,
         };
         var data = SystemSettings.Validate(values);
         if (data.IsFailure)

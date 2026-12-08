@@ -90,6 +90,18 @@ public sealed class UserProfile : AuditableEntity
     public void SetNotificationBodySites(string[] codes) =>
         Data = Data with { NotificationBodySites = codes.Length == 0 ? null : codes };
 
+    // NOTIF2: the default case-type ("method") filter for case notifications; empty means no filter. The same pattern as the body-site list.
+    public IReadOnlyList<string> NotificationCaseTypes => Data.NotificationCaseTypes ?? [];
+
+    // The values are already checked (CaseTypeFilter.Clean).
+    public void SetNotificationCaseTypes(string[] values) =>
+        Data = Data with { NotificationCaseTypes = values.Length == 0 ? null : values };
+
+    // NOTIF2: the language of the mails that have templates in it (en, de or fr); null: English, as every other mail.
+    public string? MailLanguage => Data.MailLanguage;
+
+    public void SetMailLanguage(string? language) => Data = Data with { MailLanguage = language };
+
     // TASKMAIL1: opt-in mail for every task event that concerns this person; default off.
     public bool EmailTaskAlerts => Data.EmailTaskAlerts;
 
@@ -155,6 +167,8 @@ public sealed class UserProfile : AuditableEntity
             InAppMessagesBlocked = values.InAppMessagesBlocked ?? Data.InAppMessagesBlocked,
             NotificationBodySites = Data.NotificationBodySites,
             EmailTaskAlerts = Data.EmailTaskAlerts,
+            NotificationCaseTypes = Data.NotificationCaseTypes,
+            MailLanguage = Data.MailLanguage,
         };
         return this;
     }
@@ -253,4 +267,10 @@ public sealed record ProfileData
 
     // TASKMAIL1: "Email me about tasks"; off by default, an absent property reads as false. iPath-owned, kept by Update; the import never writes it.
     public bool EmailTaskAlerts { get; init; }
+
+    // NOTIF2: the default case-type filter (null or absent reads as empty) and the language of the mails that exist in more than English (null or absent: English).
+    // iPath-owned, kept by Update; the import never writes them.
+    public string[]? NotificationCaseTypes { get; init; }
+
+    public string? MailLanguage { get; init; }
 }

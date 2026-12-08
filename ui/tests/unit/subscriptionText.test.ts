@@ -7,6 +7,10 @@ describe('filterKind', () => {
     [{ useProfileFilter: true, filterCodes: ['C18'], effectiveFilterCodes: [] }, 'none'],
     [{ useProfileFilter: false, filterCodes: ['C18', 'C50'], effectiveFilterCodes: ['C18', 'C50'] }, 'own'],
     [{ useProfileFilter: false, filterCodes: [], effectiveFilterCodes: [] }, 'none'],
+    // NOTIF2: a case-type list counts like a body-site list.
+    [{ useProfileFilter: true, filterCodes: [], effectiveFilterCodes: [], caseTypes: [], effectiveCaseTypes: ['biopsy'] }, 'default'],
+    [{ useProfileFilter: false, filterCodes: [], effectiveFilterCodes: [], caseTypes: ['cytology'], effectiveCaseTypes: ['cytology'] }, 'own'],
+    [{ useProfileFilter: false, filterCodes: [], effectiveFilterCodes: [], caseTypes: [], effectiveCaseTypes: ['biopsy'] }, 'none'],
   ])('filterKind_%j_is%s', (item, expected) => {
     expect(filterKind(item)).toBe(expected);
   });
