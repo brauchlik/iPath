@@ -43,22 +43,23 @@ public static class RequestEmailChangeHandler
             return actor.Error;
         }
 
-        // ADMIN2FA1: a system admin shows the code of this session first (the one shared guard, before anything is checked or changed).
-        if (actor.Value.IsSystemAdmin && await stepUp.RequireAsync(actor.Value, ct) is { IsFailure: true } refused)
-        {
-            return refused.Error;
-        }
-
         var user = await users.FindByIdAsync(actor.Value.UserId.ToString());
         if (user is null)
         {
             return AccountErrors.NotSignedIn;
         }
 
-        // No stored password (a Google-only account): there is nothing to compare, and a "wrong" try would count towards a lockout.
+        // No stored password (a Google-only account): there is nothing to compare, and a "wrong" try would count towards a lockout. Asked before the code of
+        // the gate: such an admin cannot have a second factor (setting it up needs the password), so "set a password first" is the useful answer.
         if (!await users.HasPasswordAsync(user))
         {
             return AccountErrors.NoPassword;
+        }
+
+        // ADMIN2FA1: a system admin shows the code of this session next (the one shared guard), before the password is tried or anything is changed.
+        if (actor.Value.IsSystemAdmin && await stepUp.RequireAsync(actor.Value, ct) is { IsFailure: true } refused)
+        {
+            return refused.Error;
         }
 
         var email = AccountRules.ValidEmail(command.NewEmail?.Normalize(NormalizationForm.FormC));
