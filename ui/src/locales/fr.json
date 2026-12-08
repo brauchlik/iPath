@@ -89,7 +89,7 @@
   "account.confirm.invalidTitle": "Ce lien a expiré ou a déjà été utilisé",
   "account.confirm.invalidText": "Si vous avez déjà confirmé votre adresse, connectez-vous simplement. Sinon, demandez un nouveau lien.",
   "account.confirm.changedTitle": "Votre nouvelle adresse est confirmée",
-  "account.confirm.changedText": "Votre compte utilise maintenant la nouvelle adresse. Connectez-vous désormais avec elle ; les connexions de votre compte dans d'autres navigateurs ont pris fin.",
+  "account.confirm.changedText": "Votre compte utilise maintenant la nouvelle adresse. Toutes les connexions de votre compte prennent fin en quelques minutes, dans ce navigateur aussi. Reconnectez-vous avec la nouvelle adresse.",
   "account.confirm.changeInvalidText": "Ce lien a expiré, a déjà été utilisé ou a été remplacé par une demande plus récente. Demandez un nouveau lien sur votre page Sécurité.",
   "account.confirm.newLink": "Envoyer un nouveau lien",
   "account.confirm.incompleteTitle": "Ce lien est incomplet",

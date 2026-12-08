@@ -89,7 +89,7 @@
   "account.confirm.invalidTitle": "Dieser Link ist abgelaufen oder wurde schon benutzt",
   "account.confirm.invalidText": "Wenn Sie Ihre Adresse schon bestätigt haben, melden Sie sich einfach an. Sonst fordern Sie einen neuen Link an.",
   "account.confirm.changedTitle": "Ihre neue Adresse ist bestätigt",
-  "account.confirm.changedText": "Ihr Konto verwendet jetzt die neue Adresse. Melden Sie sich ab jetzt damit an; die Anmeldungen Ihres Kontos in anderen Browsern sind beendet.",
+  "account.confirm.changedText": "Ihr Konto verwendet jetzt die neue Adresse. Alle Anmeldungen Ihres Kontos enden innerhalb weniger Minuten, auch in diesem Browser. Melden Sie sich mit der neuen Adresse neu an.",
   "account.confirm.changeInvalidText": "Dieser Link ist abgelaufen, wurde schon verwendet oder wurde durch eine neuere Anfrage ersetzt. Fordern Sie auf Ihrer Sicherheitsseite einen neuen Link an.",
   "account.confirm.newLink": "Neuen Link senden",
   "account.confirm.incompleteTitle": "Dieser Link ist unvollständig",

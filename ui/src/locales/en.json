@@ -87,7 +87,7 @@
   "account.confirm.invalidTitle": "This link has expired or was used already",
   "account.confirm.invalidText": "If you confirmed your address already, just sign in. Otherwise ask for a new link.",
   "account.confirm.changedTitle": "Your new address is confirmed",
-  "account.confirm.changedText": "Your account now uses the new address. Sign in with it from now on; the sign-ins of your account in other browsers have ended.",
+  "account.confirm.changedText": "Your account now uses the new address. Every sign-in of your account ends within a few minutes, in this browser too. Sign in again with the new address.",
   "account.confirm.changeInvalidText": "This link has expired, was used already, or a newer request replaced it. Ask for a new link on your Security page.",
   "account.confirm.newLink": "Send a new link",
   "account.confirm.incompleteTitle": "This link is incomplete",
