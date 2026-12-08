@@ -755,6 +755,7 @@
   "shell.info.version": "Version {version}",
   "shell.info.build": "Build {commit}",
   "shell.info.built": "erstellt {when}",
+  "shell.info.sourceCode": "Quellcode",
   "shell.info.uiBuild": "Web-UI-Build {id}",
   "shell.info.uiOlder": "Laden Sie die Seite neu: Sie zeigt noch eine ältere Web-Oberfläche.",
   "shell.info.help.title": "Hilfe und News",

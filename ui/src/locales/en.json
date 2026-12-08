@@ -903,6 +903,7 @@
   "shell.across.empty": "Nothing here at the moment.",
   "shell.info.about.title": "About iPath",
   "shell.info.version": "Version {version}",
+  "shell.info.sourceCode": "Source code",
   "shell.info.build": "build {commit}",
   "shell.info.built": "built {when}",
   "shell.info.uiBuild": "Web UI build {id}",

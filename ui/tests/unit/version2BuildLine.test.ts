@@ -9,6 +9,7 @@ import en from '../../src/locales/en.json';
 import { unflatten } from '../../src/i18n/locale';
 import BuildLine from '../../src/components/BuildLine.vue';
 import type { SystemStatus } from '../../src/api/system';
+import { SOURCE_CODE_URL } from '../../src/content/sourceCode';
 import { useSystemStatus } from '../../src/session/useSystemStatus';
 
 // VERSION2: the build line of the About page and Admin > System: "Version X · build <commit> · built <date time> UTC", and the web UI line only when it differs.
@@ -42,6 +43,17 @@ describe('BuildLine', () => {
     const { text } = render({ version: '0.1.0', commit: 'unknown', builtOn: null });
 
     expect(text('app-version')).toBe('Version 0.1.0');
+  });
+
+  it('ABOUT1: links to the public source code in a new tab, from the one constant (not in the tight Admin variant)', () => {
+    const { root } = render({ version: '0.1.0' });
+    const a = root.querySelector('[data-testid="source-code"] a');
+
+    expect(SOURCE_CODE_URL).toBe('https://github.com/brauchlik/iPath');
+    expect(a?.getAttribute('href')).toBe(SOURCE_CODE_URL);
+    expect(a?.getAttribute('target')).toBe('_blank');
+    expect(a?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(a?.textContent).toBe('Source code');
   });
 
   it('shows the web UI line with a reload button only when the served UI build differs', () => {

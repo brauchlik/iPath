@@ -755,6 +755,7 @@
   "shell.info.version": "Version {version}",
   "shell.info.build": "build {commit}",
   "shell.info.built": "construit le {when}",
+  "shell.info.sourceCode": "Code source",
   "shell.info.uiBuild": "Build de l'interface web {id}",
   "shell.info.uiOlder": "Rechargez la page : elle affiche encore une ancienne interface web.",
   "shell.info.help.title": "Aide et actualités",
