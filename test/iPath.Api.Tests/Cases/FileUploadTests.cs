@@ -147,6 +147,36 @@ public abstract class FileUploadTests(ApiFactory factory)
         uploaded.Kind.Should().Be(CaseDocumentKind.File);
     }
 
+    // CONV10: a converter may add slide.json (pixel size) at the root of a .dzi.zip. The server neither reads nor strips it: the slide
+    // is accepted, the stored zip is the uploaded one byte for byte, and the file is not reachable as a tile. Any other root file
+    // (here notes.txt) is treated the same, as before; a stray file inside a level folder still makes it a plain File (NotSlides).
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("slide.json")]
+    [InlineData("notes.txt")]
+    public async Task Upload_DziZipWithAFileAtTheRoot_IsAWsiAndTheStoredZipIsUntouched(string rootFile)
+    {
+        var scene = await SceneAsync();
+        var draft = await StartAsync(scene.Owner, scene.Group);
+        var bytes = DziZip(new DziOptions(RootFile: rootFile, RootFileBytes: SlideJson));
+
+        var uploaded = await UploadOkAsync(scene.Owner, draft, bytes, "slide.dzi.zip");
+
+        uploaded.Kind.Should().Be(CaseDocumentKind.Wsi);
+        var stored = await _factory.WithDbContextAsync(db => db.CaseImages.AsNoTracking().SingleAsync(i => i.Id == uploaded.Id, Ct));
+        var blobs = _factory.Services.GetRequiredService<iPath.Application.Files.IBlobStorage>();
+        await using var content = await blobs.OpenReadAsync(stored.StorageProfileId, stored.BlobKey, Ct);
+        using var copy = new MemoryStream();
+        await content!.CopyToAsync(copy, Ct);
+        copy.ToArray().Should().Equal(bytes);
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(copy.ToArray()), System.IO.Compression.ZipArchiveMode.Read);
+        using var entry = zip.GetEntry(rootFile)!.Open();
+        using var entryBytes = new MemoryStream();
+        await entry.CopyToAsync(entryBytes, Ct);
+        entryBytes.ToArray().Should().Equal(SlideJson);
+        (await scene.Owner.GetAsync($"/api/files/{uploaded.Id}/dzi_files/{rootFile}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await scene.Owner.GetAsync($"/api/files/{uploaded.Id}/dzi_files/10/0_0.jpeg", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Theory(Timeout = TestTimeouts.Flow)]
     [MemberData(nameof(NonImages))]
     public async Task Download_EveryNonImage_IsAnAttachmentWithASafeName(string content, string fileName)

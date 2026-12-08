@@ -114,7 +114,12 @@ public static class WsiContent
         int ManyEntries = 0,
         bool DeflateTiles = false,
         byte[]? TileBytes = null,
-        string? BesideTheLevels = null);
+        string? BesideTheLevels = null,
+        string? RootFile = null,
+        byte[]? RootFileBytes = null);
+
+    // CONV10: the tiny slide.json (pixel size, synthetic numbers) a converter may put at the root of a .dzi.zip.
+    public static readonly byte[] SlideJson = Text("{\"mppX\":0.25,\"mppY\":0.25,\"magnification\":40}");
 
     // A .dzi.zip as vips dzsave writes it: name.dzi and name_files/{level}/{column}_{row}.{format}, tiles stored.
     public static byte[] DziZip(DziOptions? options = null)
@@ -188,6 +193,11 @@ public static class WsiContent
             if (o.BesideTheLevels is not null)
             {
                 Add(zip, $"{o.Name}_files/{o.BesideTheLevels}", Text("<metadata/>"), CompressionLevel.Optimal);
+            }
+
+            if (o.RootFile is not null)
+            {
+                Add(zip, o.RootFile, o.RootFileBytes ?? Text("x"), CompressionLevel.Optimal);
             }
 
             if (o.EvilEntry is not null)

@@ -53,6 +53,24 @@ public abstract class FileReclassifierTests(ApiFactory factory)
         File.Exists(Path.Combine(thumbnailRoot, $"{rows.Png:N}-160.jpg")).Should().BeTrue("an unchanged document keeps its cache");
     }
 
+    // CONV10: reclassifying a stored .dzi.zip changes the row, never the stored zip: slide.json stays inside it, byte for byte.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Apply_DziZipWithSlideJson_BecomesWsiAndTheBlobIsUntouched()
+    {
+        var rows = await SeedAsync();
+        var zip = DziZip(new DziOptions(RootFile: "slide.json", RootFileBytes: SlideJson));
+        var id = await AddRowAsync(rows.CaseId, CaseDocumentKind.File, "converted.dzi.zip", "application/zip", zip);
+
+        await RunAsync(apply: true);
+
+        (await KindAsync(id)).Should().Be(CaseDocumentKind.Wsi);
+        var stored = await _factory.WithDbContextAsync(db => db.CaseImages.AsNoTracking().SingleAsync(i => i.Id == id, Ct));
+        await using var content = await _factory.Services.GetRequiredService<IBlobStorage>().OpenReadAsync(stored.StorageProfileId, stored.BlobKey, Ct);
+        using var copy = new MemoryStream();
+        await content!.CopyToAsync(copy, Ct);
+        copy.ToArray().Should().Equal(zip);
+    }
+
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Apply_IsAuditedViaTheCliWithoutFileNames()
     {
