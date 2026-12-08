@@ -1334,3 +1334,16 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
   .filters, .pfoot, .md-foot { gap: 8px; }
   .composer .row.end { gap: 8px; }
 }
+
+/* UIMOB1 (5a): the footer of every dialog (ModalDialog). On a touch screen its buttons are 44 px high; on a phone width two buttons share the footer in two equal halves (the primary on the right),
+   three or more stack at the full width, in order, the primary last (at the bottom). */
+@media (pointer: coarse) {
+  .md-foot > button, .md-foot > a { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .md-foot { gap: 8px; }
+  .md-foot > .grow { display: none; }
+  .md-foot > button, .md-foot > a { flex: 1 1 0; min-width: 0; margin: 0; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+  .md-foot:has(> button:nth-of-type(3)) { flex-direction: column; }
+  .md-foot:has(> button:nth-of-type(3)) > button, .md-foot:has(> button:nth-of-type(3)) > a { flex: none; width: 100%; }
+}
