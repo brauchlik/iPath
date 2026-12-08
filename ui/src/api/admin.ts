@@ -81,6 +81,8 @@ export interface CommunityDetails {
   tasks?: TaskSettings;
   // WSI1: Slide Scan upload is on for the community (default off); only for those who may edit the community.
   slideScanUpload?: boolean;
+  // NOTIF2: the new-case mail's subject names the body site and the case type (default on); only for those who may edit the community.
+  caseDetailsInMailSubject?: boolean;
 }
 
 export interface CommunityApplication {
@@ -203,6 +205,8 @@ export type CommunityEdit = Pick<CommunityDetails, 'version' | 'name' | 'descrip
   slideScanUpload?: boolean;
   // REG1: '' returns to the community admins; left out is untouched.
   applicationAlertAddress?: string;
+  // NOTIF2: on or off; left out is untouched.
+  caseDetailsInMailSubject?: boolean;
 };
 export const editCommunity = (communityId: string, body: CommunityEdit) =>
   request<CommunityDetails>('PUT', `/api/communities/${id(communityId)}`, body);

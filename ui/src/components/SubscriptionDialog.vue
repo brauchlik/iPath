@@ -5,6 +5,7 @@ import { deleteGroupSubscription, getGroupSubscriptions, putGroupSubscription } 
 import type { GroupSubscription } from '../api/types';
 import { defaultValueSet, ensureTitles, labelOf } from '../content/valueSets';
 import BodySiteChips from '../questionnaires/BodySiteChips.vue';
+import CaseTypeChecks from './CaseTypeChecks.vue';
 import ModalDialog from './ModalDialog.vue';
 
 // NOTIF1: what one group tells me: the sources, the body-site filter (my default or an own list) and the daily summary. Save saves at once and closes
@@ -19,6 +20,7 @@ const anyComment = ref(false);
 const myComment = ref(true);
 const useProfile = ref(true);
 const codes = ref<string[]>([]);
+const caseTypes = ref<string[]>([]);
 const summary = ref(false);
 const saving = ref(false);
 const failed = ref(false);
@@ -38,6 +40,7 @@ async function load() {
   myComment.value = found.sources.commentOnMyCase;
   useProfile.value = found.useProfileFilter;
   codes.value = [...found.filterCodes];
+  caseTypes.value = [...found.caseTypes];
   summary.value = found.dailySummary;
   status.value = 'ready';
 }
@@ -53,6 +56,7 @@ async function save(close: () => void) {
     sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value },
     useProfileFilter: useProfile.value,
     filterCodes: codes.value,
+    caseTypes: caseTypes.value,
     dailySummary: summary.value,
   });
   saving.value = false;
@@ -104,6 +108,12 @@ onMounted(load);
         <label class="check"><input v-model="useProfile" type="radio" :value="false" name="sub-filter" data-testid="sub-use-own"> {{ t('notif.useOwn') }}</label>
         <BodySiteChips v-if="!useProfile" v-model="codes" input-id="sub-sites" />
         <p class="hint" data-testid="sub-filter-hint">{{ shownCodes().length > 0 ? t('notif.hint.filterSet') : t('notif.hint.noFilter') }}</p>
+      </fieldset>
+      <fieldset>
+        <legend>{{ t('notif.caseType') }}</legend>
+        <CaseTypeChecks v-if="useProfile" :model-value="item.effectiveCaseTypes" :group-types="item.groupCaseTypes" readonly testid="sub-default-case-types" />
+        <CaseTypeChecks v-else v-model="caseTypes" :group-types="item.groupCaseTypes" testid="sub-case-types" />
+        <p class="hint" data-testid="sub-case-type-hint">{{ (useProfile ? item.effectiveCaseTypes : caseTypes).length > 0 ? t('notif.hint.caseTypeSet') : t('notif.hint.noCaseTypeFilter') }}</p>
       </fieldset>
       <fieldset>
         <legend>{{ t('notif.summaryTitle') }}</legend>

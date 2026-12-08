@@ -277,6 +277,9 @@ export interface NotificationSettings {
   bodySiteCodes: string[];
   profileVersion: string;
   emailTaskAlerts: boolean;
+  // NOTIF2: the default case-type filter (empty: every case type) and the language of the new-case mail (null: English).
+  caseTypes: string[];
+  mailLanguage: string | null;
 }
 
 export interface NotificationSources {
@@ -295,9 +298,13 @@ export interface GroupSubscription {
   effectiveFilterCodes: string[];
   dailySummary: boolean;
   isDefault: boolean;
+  // NOTIF2: the group's own case-type filter, the one that counts, and the group's own case-type list (extra choices beside the built-in types).
+  caseTypes: string[];
+  effectiveCaseTypes: string[];
+  groupCaseTypes: string[];
 }
 
-export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary'>;
+export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary' | 'caseTypes'>;
 
 export interface UnreadCount {
   total: number;
