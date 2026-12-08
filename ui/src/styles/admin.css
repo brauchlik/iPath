@@ -300,6 +300,7 @@
   .sset .srow .ctl.signin, .sset .srow .ctl.keyctl { justify-content: flex-start; }
   .sset .srow .ctl .pw { flex-wrap: wrap; max-width: 100%; }
   .sset .srow .ctl .pw input { width: 100%; }
+  .sset .srow:not(:has(> .ctl .sw)) .ctl > input:not([type=number]), .sset .srow:not(:has(> .ctl .sw)) .ctl > .pw { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
 }
 
 /* UIMOB1 (3): a row that opens its target on a click anywhere in the row (useRowLink, rowClick.ts): the pointer, a light hover, a darker press. The row's own link stays a link. */

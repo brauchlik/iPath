@@ -259,7 +259,7 @@ defineExpose({ reload: load });
   </template>
   <template v-else-if="cases && range">
     <div v-if="phone" class="filters fcompact" data-testid="case-filters-compact">
-      <div class="fbar">
+      <div class="cbar">
         <button
           type="button" class="ibtn2" :class="{ on: searchShown || active.includes('search') }" :aria-expanded="searchShown" :aria-label="t('shell.caseList.searchOpen')"
           data-testid="case-search-toggle" @click="toggleSearch"
