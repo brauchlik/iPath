@@ -8,6 +8,7 @@ import type { ViewCapture } from '../content/viewRegion';
 import { errorMessageKey } from '../account/errorMessages';
 import { draftKey, draftSavedAt, getDraft, setDraft } from '../content/commentDrafts';
 import { commentTypeKeys, defaultType, labelledType, morphologyOn, offeredTypes, showsTypeSelect } from '../content/commentTypes';
+import { newId } from '../content/newId';
 import { commentFormRows } from '../content/commentForms';
 import { ensureTitles, labelOf } from '../content/valueSets';
 import MorphologyPicker from '../questionnaires/MorphologyPicker.vue';
@@ -105,6 +106,10 @@ watch(() => props.documentId, () => {
   expanded.value = text.value !== '';
 });
 const busy = ref(false);
+// DUP1: one id per compose action. It stays while the text is not sent (a retry after a failed or lost answer carries the same id, and the server
+// answers the comment it already has) and changes when the box is emptied by a send or a discard, or the box is another one (case, image).
+let commentId = newId();
+watch(draft, () => (commentId = newId()));
 const fieldError = ref('');
 const failureKey = ref('');
 const posted = ref('');
@@ -201,6 +206,7 @@ function cancel() {
 
 function discard() {
   text.value = '';
+  commentId = newId();
   fieldError.value = '';
   expanded.value = false;
   box.value?.blur();
@@ -224,10 +230,16 @@ async function fail(result: { status: number; code: string | null }) {
 }
 
 async function send() {
+  // A second tap while a send is in flight does nothing (the button is disabled too).
+  if (busy.value) return;
   fieldError.value = '';
   failureKey.value = '';
   posted.value = '';
-  const trimmed = text.value.trim();
+  // DUP1: what is in the box, not what the bound draft holds. A phone keyboard keeps the last word "composing", and Vue's v-model ignores the
+  // box until the composition ends (the Send button keeps the focus, so it never does): the draft then lacks that word.
+  const typed = box.value?.value ?? text.value;
+  if (typed !== text.value) text.value = typed;
+  const trimmed = typed.trim();
   const answers = chosenForm.value ? sanitizeResponse(lhc.value?.response() ?? null) : null;
   const withForm = chosenForm.value !== null && hasAnswers(answers);
   if (!trimmed && !withForm) {
@@ -253,14 +265,19 @@ async function send() {
   busy.value = true;
   const form = withForm && chosenForm.value ? { questionnaireId: chosenForm.value.questionnaireId, versionId: chosenForm.value.versionId, response: JSON.stringify(answers) } : null;
   const sender = props.post ?? postComment;
-  // The comment id (the app's) and the view are passed only when there is a view: a plain comment is sent exactly as before.
+  // The web UI sends its own comment id; the app's data layer (props.post) makes its own.
+  const id = props.post ? null : commentId;
   const result = await (view
-    ? sender(props.caseId, trimmed, props.documentId, chosen.value, chosenCode.value || null, form, null, view)
-    : sender(props.caseId, trimmed, props.documentId, chosen.value, chosenCode.value || null, form));
+    ? sender(props.caseId, trimmed, props.documentId, chosen.value, chosenCode.value || null, form, id, view)
+    : id ? sender(props.caseId, trimmed, props.documentId, chosen.value, chosenCode.value || null, form, id)
+      : sender(props.caseId, trimmed, props.documentId, chosen.value, chosenCode.value || null, form));
   busy.value = false;
   if (result.ok) {
     emit('posted', result.data);
     text.value = '';
+    commentId = newId();
+    // v-model does not rewrite a box that is still composing, so the sent text would stay in it and go out a second time.
+    if (box.value) box.value.value = '';
     saveView.value = true;
     chosenCode.value = '';
     void loadForms();
