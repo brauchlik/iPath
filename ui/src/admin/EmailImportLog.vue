@@ -5,10 +5,12 @@ import { countEmailImportLog, searchEmailImportLog, type EmailImportLogCounts, t
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { statusText } from './emailImportText';
+import { useRowLink } from '../content/useRowLink';
 
 // EMAILIN1: the import log: a status per message and the counts per status. Ids, codes and counts only; never a subject, a text or a file name.
 const props = defineProps<{ mailboxIds: string[]; refresh: number }>();
 const { t, locale } = useI18n();
+const rowLink = useRowLink();
 const pageSize = 25;
 const counts = ref<EmailImportLogCounts | null>(null);
 const rows = ref<EmailImportLogRow[]>([]);
@@ -73,7 +75,7 @@ onMounted(() => load());
         </thead>
         <tbody>
           <tr v-if="rows.length === 0"><td colspan="6">{{ t('admin.mailimport.logEmpty') }}</td></tr>
-          <tr v-for="r in rows" :key="r.id" data-testid="mailimport-log-row">
+          <tr v-for="r in rows" :key="r.id" data-testid="mailimport-log-row" v-bind="r.caseId ? rowLink(`/cases/${r.caseId}`) : {}">
             <td>{{ when(r.createdOn) }}</td>
             <td>{{ r.mailboxId }}</td>
             <td>{{ r.sender ?? '–' }}</td>

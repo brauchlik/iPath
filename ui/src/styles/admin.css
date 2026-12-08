@@ -237,6 +237,7 @@
    of the primary cell (`.pline`, hidden above 600 px). The list scrolls on instead of paging (AdminGrid, `.gmore`). */
 .pline, .pfirst { display: none; }
 .dt-row.rowlink { cursor: pointer; }
+.dt-row.rowlink:active .dt-td { background: var(--accent-soft); }
 .gmore { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; color: var(--text-3); font-size: 13px; }
 .gmore .note { flex-basis: 100%; text-align: center; }
 .gretry { padding: 0 14px 14px; margin: 0; }
@@ -300,3 +301,10 @@
   .sset .srow .ctl .pw { flex-wrap: wrap; max-width: 100%; }
   .sset .srow .ctl .pw input { width: 100%; }
 }
+
+/* UIMOB1 (3): a row that opens its target on a click anywhere in the row (useRowLink, rowClick.ts): the pointer, a light hover, a darker press. The row's own link stays a link. */
+tr.rowlink, li.rowlink { cursor: pointer; }
+tr.rowlink:hover > td { background: var(--surface-2); }
+tr.rowlink:active > td { background: var(--accent-soft); }
+li.rowlink:hover { background: var(--surface-2); }
+li.rowlink:active { background: var(--accent-soft); }
