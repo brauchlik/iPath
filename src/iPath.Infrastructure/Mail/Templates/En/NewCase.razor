@@ -1,0 +1,36 @@
+@inherits MailTemplate<NewCaseMail>
+@preservewhitespace true
+@{
+    // NOTIF2: the subject names the case's body site and case type (the two values the maintainer allowed) when the community setting is on; otherwise only the group.
+    // Nothing else of the case is ever in a subject or body: no title, subtitle, accession number, text, form answer or person.
+    var details = new[] { Model.BodySite, Model.Material }.Where(d => !string.IsNullOrEmpty(d)).ToList();
+}
+@switch (Part)
+{
+    case MailPart.Subject:
+        if (details.Count > 0)
+        {
+            <text>New case: @string.Join(" · ", details)</text>
+        }
+        else
+        {
+            <text>New case in @Model.GroupName</text>
+        }
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>A new case was published in the group @Model.GroupName (@Model.CommunityName).</p>
+            <p><a href="@Model.Link">Open the case</a></p>
+            <p>You get this mail because you follow new cases of this group. You can change that, or choose a daily summary instead, in your <a href="@Model.SettingsLink">notification settings</a>.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>A new case was published in the group @Model.GroupName (@Model.CommunityName).
+
+Open the case: @Model.Link
+
+You get this mail because you follow new cases of this group. You can change that, or choose a daily summary instead, in your notification settings: @Model.SettingsLink</text>
+        break;
+}

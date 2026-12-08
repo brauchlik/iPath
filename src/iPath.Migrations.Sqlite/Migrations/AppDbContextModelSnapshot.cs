@@ -366,7 +366,11 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<long?>("LegacyRegisteredOn");
 
+                            b1.Property<string>("MailLanguage");
+
                             b1.PrimitiveCollection<string>("NotificationBodySites");
+
+                            b1.PrimitiveCollection<string>("NotificationCaseTypes");
 
                             b1.Property<string>("Organisation");
 
@@ -1190,6 +1194,8 @@ namespace iPath.Migrations.Sqlite.Migrations
                             b1.Property<bool>("AcceptsRegistrations");
 
                             b1.Property<string>("ApplicationAlertAddress");
+
+                            b1.Property<bool?>("CaseDetailsInMailSubject");
 
                             b1.Property<bool?>("CommentActive");
 

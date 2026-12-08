@@ -68,10 +68,59 @@ public sealed class BodySiteFilterTests
     [Fact(Timeout = 60_000)]
     public void IsDefault_OnlyTheDefaultSourcesWithTheProfileFilterAndNoSummary()
     {
-        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], false).Should().BeTrue();
-        GroupSubscription.IsDefault(NotificationSources.NewCase, true, [], false).Should().BeFalse();
-        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, false, [], false).Should().BeFalse();
-        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, ["C34"], false).Should().BeFalse();
-        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], true).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], [], false).Should().BeTrue();
+        GroupSubscription.IsDefault(NotificationSources.NewCase, true, [], [], false).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, false, [], [], false).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, ["C34"], [], false).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], [], true).Should().BeFalse();
+    }
+}
+
+// NOTIF2: the case-type filter is the same kind of list, and the group row stores it in the one list it already has.
+public sealed class CaseTypeFilterTests
+{
+    [Theory(Timeout = 60_000)]
+    [InlineData("biopsy", "biopsy", true)]
+    [InlineData("Biopsy", "biopsy", true)]
+    [InlineData("biopsy", " BIOPSY ", true)]
+    [InlineData("biopsy", "cytology", false)]
+    [InlineData("biopsy", null, false)]
+    [InlineData("biopsy", "", false)]
+    public void Passes_AFilterNeedsACaseTypeThatIsOneOfItsEntries(string entry, string? caseType, bool expected) =>
+        CaseTypeFilter.Passes([entry], caseType).Should().Be(expected);
+
+    [Theory(Timeout = 60_000)]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("biopsy")]
+    public void Passes_NoFilter_EverythingPasses(string? caseType) => CaseTypeFilter.Passes([], caseType).Should().BeTrue();
+
+    [Fact(Timeout = 60_000)]
+    public void Clean_TrimsDropsBlanksAndDuplicatesInAnyCase_KeepsTheOrder()
+    {
+        CaseTypeFilter.Clean(["  biopsy ", "", null, "Biopsy", "cytology"]).Value.Should().Equal("biopsy", "cytology");
+        CaseTypeFilter.Clean(null).Value.Should().BeEmpty();
+    }
+
+    [Fact(Timeout = 60_000)]
+    public void Clean_TooLongControlCharactersAndTooMany_AreRefused()
+    {
+        CaseTypeFilter.Clean([new string('x', 51)]).Error.Should().Be(NotificationFilterErrors.CaseTypesInvalid);
+        CaseTypeFilter.Clean(["a\nb"]).Error.Should().Be(NotificationFilterErrors.CaseTypesInvalid);
+        CaseTypeFilter.Clean(Enumerable.Range(0, CaseTypeFilter.MaxCodes + 1).Select(i => $"type{i}")).Error.Should().Be(NotificationFilterErrors.TooManyCaseTypes);
+        CaseTypeFilter.Clean(Enumerable.Range(0, CaseTypeFilter.MaxCodes).Select(i => $"type{i}")).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(Timeout = 60_000)]
+    public void Subscription_StoresBothFiltersInOneList_AndReadsThemApart()
+    {
+        var row = GroupSubscription.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        row.Apply(NotificationSources.NewCase, false, ["C34", "C92.1"], ["biopsy"], false, DateTimeOffset.UnixEpoch);
+
+        row.BodySiteCodes.Should().Equal("C34", "C92.1");
+        row.CaseTypeCodes.Should().Equal("biopsy");
+        row.FilterCodes.Should().HaveCount(3);
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], ["biopsy"], false).Should().BeFalse();
     }
 }

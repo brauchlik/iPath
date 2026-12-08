@@ -1,6 +1,7 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Authorization;
 using iPath.Application.Groups;
+using iPath.Application.Mail;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
 using iPath.Domain.Groups;
@@ -26,7 +27,8 @@ public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase,
 
 // ProfileVersion: the profile's version token after this call (a save moves it), so the profile form needs no reload.
 // EmailTaskAlerts (TASKMAIL1): "Email me about tasks", off by default.
-public sealed record NotificationSettingsDto(IReadOnlyList<string> BodySiteCodes, string ProfileVersion, bool EmailTaskAlerts = false);
+// NOTIF2: CaseTypes is the default case-type filter; MailLanguage the language of the mails that exist in it (null: English).
+public sealed record NotificationSettingsDto(IReadOnlyList<string> BodySiteCodes, string ProfileVersion, bool EmailTaskAlerts = false, IReadOnlyList<string>? CaseTypes = null, string? MailLanguage = null);
 
 public sealed record GetMyNotificationSettings : IQuery<Result<NotificationSettingsDto, Error>>;
 
@@ -45,13 +47,14 @@ public static class GetMyNotificationSettingsHandler
         }
 
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == actor.Value.UserId, ct);
-        return new NotificationSettingsDto(profile?.NotificationBodySites ?? [], profile?.Version ?? "0", profile?.EmailTaskAlerts ?? false);
+        return new NotificationSettingsDto(profile?.NotificationBodySites ?? [], profile?.Version ?? "0", profile?.EmailTaskAlerts ?? false, profile?.NotificationCaseTypes ?? [], profile?.MailLanguage);
     }
 }
 
-// The default body-site filter ("my organs"; an empty list clears it) and "Email me about tasks". A field left out (null) stays as it is. Both are
-// stored in the profile's JSON, so the profile's version moves when one changes.
-public sealed record SetMyNotificationSettings(IReadOnlyList<string?>? BodySiteCodes, bool? EmailTaskAlerts = null);
+// The default body-site filter ("my organs"; an empty list clears it), "Email me about tasks", the default case-type filter (NOTIF2; an empty list clears
+// it) and the language of the new-case mail (NOTIF2: en, de or fr; "" back to English). A field left out (null) stays as it is. All are stored in the
+// profile's JSON, so the profile's version moves when one changes.
+public sealed record SetMyNotificationSettings(IReadOnlyList<string?>? BodySiteCodes, bool? EmailTaskAlerts = null, IReadOnlyList<string?>? CaseTypes = null, string? MailLanguage = null);
 
 public static class SetMyNotificationSettingsHandler
 {
@@ -80,6 +83,24 @@ public static class SetMyNotificationSettingsHandler
             codes = cleaned.Value;
         }
 
+        string[]? caseTypes = null;
+        if (command.CaseTypes is not null)
+        {
+            var cleaned = CaseTypeFilter.Clean(command.CaseTypes);
+            if (cleaned.IsFailure)
+            {
+                return cleaned.Error;
+            }
+
+            caseTypes = cleaned.Value;
+        }
+
+        var language = MailLanguageChoice.Check(command.MailLanguage);
+        if (language.IsFailure)
+        {
+            return language.Error;
+        }
+
         var id = actor.Value.UserId;
         var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.Id == id, ct);
         var isNew = profile is null;
@@ -88,6 +109,18 @@ public static class SetMyNotificationSettingsHandler
         if (codes is not null && !profile.NotificationBodySites.SequenceEqual(codes))
         {
             profile.SetNotificationBodySites(codes);
+            changed = true;
+        }
+
+        if (caseTypes is not null && !profile.NotificationCaseTypes.SequenceEqual(caseTypes))
+        {
+            profile.SetNotificationCaseTypes(caseTypes);
+            changed = true;
+        }
+
+        if (language.Value is { Touched: true } chosen && profile.MailLanguage != chosen.Language)
+        {
+            profile.SetMailLanguage(chosen.Language);
             changed = true;
         }
 
@@ -102,7 +135,27 @@ public static class SetMyNotificationSettingsHandler
             db.UserProfiles.Add(profile);
         }
 
-        return new NotificationSettingsDto(profile.NotificationBodySites, changed ? VersionToken.Of(clock.UtcNow) : profile.Version, profile.EmailTaskAlerts);
+        return new NotificationSettingsDto(profile.NotificationBodySites, changed ? VersionToken.Of(clock.UtcNow) : profile.Version, profile.EmailTaskAlerts, profile.NotificationCaseTypes, profile.MailLanguage);
+    }
+}
+
+// NOTIF2: the language of the new-case mail. null leaves it, "" returns to English (stored as none), en, de or fr is stored.
+internal static class MailLanguageChoice
+{
+    public static Result<(bool Touched, string? Language), Error> Check(string? requested)
+    {
+        if (requested is null)
+        {
+            return (false, null);
+        }
+
+        var language = requested.Trim().ToLowerInvariant();
+        if (language.Length == 0)
+        {
+            return (true, null);
+        }
+
+        return MailLanguages.Supported.Contains(language) ? (true, language) : NotificationFilterErrors.MailLanguageInvalid;
     }
 }
 
@@ -115,7 +168,10 @@ public sealed record GroupSubscriptionDto(
     IReadOnlyList<string> FilterCodes,
     IReadOnlyList<string> EffectiveFilterCodes,
     bool DailySummary,
-    bool IsDefault);
+    bool IsDefault,
+    IReadOnlyList<string>? CaseTypes = null,
+    IReadOnlyList<string>? EffectiveCaseTypes = null,
+    IReadOnlyList<string>? GroupCaseTypes = null);
 
 internal static class GroupSubscriptions
 {
@@ -124,30 +180,37 @@ internal static class GroupSubscriptions
     public static async Task<List<GroupSubscriptionDto>> ListAsync(IAppDbContext db, Guid userId, Guid? groupId, CancellationToken ct)
     {
         var mine = EffectiveMembers.GroupIdsOf(db, userId);
-        var groups = await db.Groups.AsNoTracking()
+        var groups = (await db.Groups.AsNoTracking()
             .Where(g => mine.Contains(g.Id) && (groupId == null || g.Id == groupId))
-            .Join(db.Communities, g => g.CommunityId, c => c.Id, (g, c) => new { g.Id, g.Name, CommunityName = c.Name })
-            .ToListAsync(ct);
+            .Join(db.Communities, g => g.CommunityId, c => c.Id, (g, c) => new { Group = g, CommunityName = c.Name })
+            .ToListAsync(ct))
+            .Select(g => new { g.Group.Id, g.Group.Name, g.CommunityName, g.Group.CaseTypes })
+            .ToList();
         var ids = groups.Select(g => g.Id).ToList();
         var rows = await db.GroupSubscriptions.AsNoTracking()
             .Where(s => s.UserId == userId && ids.Contains(s.GroupId))
             .ToDictionaryAsync(s => s.GroupId, ct);
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct);
         var profileFilter = profile?.NotificationBodySites ?? [];
+        var profileCaseTypes = profile?.NotificationCaseTypes ?? [];
         return groups
             .OrderBy(g => g.CommunityName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Id)
-            .Select(g => Dto(g.Id, g.Name, g.CommunityName, rows.GetValueOrDefault(g.Id), profileFilter))
+            .Select(g => Dto(g.Id, g.Name, g.CommunityName, rows.GetValueOrDefault(g.Id), profileFilter, profileCaseTypes, g.CaseTypes))
             .ToList();
     }
 
-    private static GroupSubscriptionDto Dto(Guid groupId, string groupName, string communityName, GroupSubscription? row, IReadOnlyList<string> profileFilter)
+    private static GroupSubscriptionDto Dto(
+        Guid groupId, string groupName, string communityName, GroupSubscription? row, IReadOnlyList<string> profileFilter, IReadOnlyList<string> profileCaseTypes, IReadOnlyList<string> groupCaseTypes)
     {
         var sources = row?.Sources ?? GroupSubscription.DefaultSources;
         var useProfile = row?.UseProfileFilter ?? true;
-        IReadOnlyList<string> own = row?.FilterCodes ?? [];
-        return new GroupSubscriptionDto(groupId, groupName, communityName, NotificationSourcesDto.Of(sources), useProfile, own, useProfile ? profileFilter : own, row?.DailySummary ?? false, row is null);
+        IReadOnlyList<string> own = row?.BodySiteCodes ?? [];
+        IReadOnlyList<string> ownTypes = row?.CaseTypeCodes ?? [];
+        return new GroupSubscriptionDto(
+            groupId, groupName, communityName, NotificationSourcesDto.Of(sources), useProfile, own, useProfile ? profileFilter : own, row?.DailySummary ?? false, row is null,
+            ownTypes, useProfile ? profileCaseTypes : ownTypes, groupCaseTypes);
     }
 }
 
@@ -173,12 +236,14 @@ public static class ListMyGroupSubscriptionsHandler
 
 // Sources, UseProfileFilter and DailySummary are required by the client; a missing one is the default, so a bare body is a reset.
 // 404 Group.NotFound unless the caller is an effective member (the same answer as for an unknown id). Values equal to the defaults store no row.
+// NOTIF2: CaseTypes is the group's own case-type filter beside FilterCodes (the body-site list); both are read only while UseProfileFilter is off.
 public sealed record SetGroupSubscription(
     Guid GroupId,
     NotificationSourcesDto? Sources,
     bool? UseProfileFilter,
     IReadOnlyList<string?>? FilterCodes,
-    bool? DailySummary);
+    bool? DailySummary,
+    IReadOnlyList<string?>? CaseTypes = null);
 
 public static class SetGroupSubscriptionHandler
 {
@@ -207,11 +272,17 @@ public static class SetGroupSubscriptionHandler
             return codes.Error;
         }
 
+        var caseTypes = CaseTypeFilter.Clean(command.CaseTypes);
+        if (caseTypes.IsFailure)
+        {
+            return caseTypes.Error;
+        }
+
         var sources = command.Sources?.ToFlags() ?? GroupSubscription.DefaultSources;
         var useProfile = command.UseProfileFilter ?? true;
         var summary = command.DailySummary ?? false;
         var row = await db.GroupSubscriptions.SingleOrDefaultAsync(s => s.UserId == userId && s.GroupId == command.GroupId, ct);
-        var isDefault = GroupSubscription.IsDefault(sources, useProfile, codes.Value, summary);
+        var isDefault = GroupSubscription.IsDefault(sources, useProfile, codes.Value, caseTypes.Value, summary);
         if (isDefault)
         {
             if (row is not null)
@@ -227,24 +298,24 @@ public static class SetGroupSubscriptionHandler
                 db.GroupSubscriptions.Add(row);
             }
 
-            row.Apply(sources, useProfile, codes.Value, summary, clock.UtcNow);
+            row.Apply(sources, useProfile, codes.Value, caseTypes.Value, summary, clock.UtcNow);
         }
 
         // The answer is built from what is being saved, so it reads right before the commit.
+        var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct);
         var current = (await GroupSubscriptions.ListAsync(db, userId, command.GroupId, ct)).Single();
         return current with
         {
             Sources = NotificationSourcesDto.Of(sources),
             UseProfileFilter = useProfile,
             FilterCodes = codes.Value,
-            EffectiveFilterCodes = useProfile ? await ProfileFilterAsync(db, userId, ct) : codes.Value,
+            EffectiveFilterCodes = useProfile ? profile?.NotificationBodySites ?? [] : codes.Value,
             DailySummary = summary,
             IsDefault = isDefault,
+            CaseTypes = caseTypes.Value,
+            EffectiveCaseTypes = useProfile ? profile?.NotificationCaseTypes ?? [] : caseTypes.Value,
         };
     }
-
-    private static async Task<IReadOnlyList<string>> ProfileFilterAsync(IAppDbContext db, Guid userId, CancellationToken ct) =>
-        (await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct))?.NotificationBodySites ?? [];
 }
 
 public sealed record ResetGroupSubscription(Guid GroupId);
@@ -282,7 +353,12 @@ public static class ResetGroupSubscriptionHandler
 // The one function that decides "does this person get this event" (S1 to S3, F1 to F3). The case events of N1a decide first who may be told at
 // all (acts, sees the case, not banned, not the actor); this decides among them. Two reads per event, whatever the number of
 // recipients: the group's subscription rows and the default filters of the candidates.
-internal sealed class RecipientSettings(IReadOnlyDictionary<Guid, GroupSubscription> rows, IReadOnlyDictionary<Guid, string[]> profileFilters)
+// NOTIF2: the profile's JSON also gives the default case-type filter and the mail language.
+internal sealed class RecipientSettings(
+    IReadOnlyDictionary<Guid, GroupSubscription> rows,
+    IReadOnlyDictionary<Guid, string[]> profileFilters,
+    IReadOnlyDictionary<Guid, string[]> profileCaseTypes,
+    IReadOnlyDictionary<Guid, string> mailLanguages)
 {
     // others: the people the caller already has in mind (the owner, the members); the people with a row of the group are added.
     public static async Task<RecipientSettings> LoadAsync(IAppDbContext db, Guid groupId, IEnumerable<Guid> others, CancellationToken ct)
@@ -294,7 +370,11 @@ internal sealed class RecipientSettings(IReadOnlyDictionary<Guid, GroupSubscript
             .Where(p => candidates.Contains(p.Id))
             .Select(p => new { p.Id, p.Data })
             .ToListAsync(ct);
-        return new RecipientSettings(rows, profiles.Where(p => p.Data.NotificationBodySites is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationBodySites!));
+        return new RecipientSettings(
+            rows,
+            profiles.Where(p => p.Data.NotificationBodySites is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationBodySites!),
+            profiles.Where(p => p.Data.NotificationCaseTypes is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationCaseTypes!),
+            profiles.Where(p => p.Data.MailLanguage is not null && MailLanguages.Supported.Contains(p.Data.MailLanguage)).ToDictionary(p => p.Id, p => p.Data.MailLanguage!));
     }
 
     // Rows of the group whose person asked for comments on any case: candidates beside the owner.
@@ -303,14 +383,24 @@ internal sealed class RecipientSettings(IReadOnlyDictionary<Guid, GroupSubscript
     public NotificationSources SourcesOf(Guid userId) => rows.TryGetValue(userId, out var row) ? row.Sources : GroupSubscription.DefaultSources;
 
     private string[] FilterOf(Guid userId) =>
-        rows.TryGetValue(userId, out var row) && !row.UseProfileFilter ? row.FilterCodes : profileFilters.GetValueOrDefault(userId) ?? [];
+        rows.TryGetValue(userId, out var row) && !row.UseProfileFilter ? row.BodySiteCodes : profileFilters.GetValueOrDefault(userId) ?? [];
 
-    // F1
-    public bool GetsNewCase(Guid userId, string? caseBodySite) =>
-        SourcesOf(userId).HasFlag(NotificationSources.NewCase) && BodySiteFilter.Passes(FilterOf(userId), caseBodySite);
+    private string[] CaseTypesOf(Guid userId) =>
+        rows.TryGetValue(userId, out var row) && !row.UseProfileFilter ? row.CaseTypeCodes : profileCaseTypes.GetValueOrDefault(userId) ?? [];
+
+    // The daily summary replaces the per-case mail of this group (NOTIF2); the bell rows it counts are still written.
+    public bool WantsDailySummary(Guid userId) => rows.TryGetValue(userId, out var row) && row.DailySummary;
+
+    public string MailLanguageOf(Guid userId) => mailLanguages.GetValueOrDefault(userId) ?? MailLanguages.English;
+
+    // F1. NOTIF2: the case-type filter narrows the same event, with the body-site filter.
+    public bool GetsNewCase(Guid userId, string? caseBodySite, string? caseType) =>
+        SourcesOf(userId).HasFlag(NotificationSources.NewCase)
+        && BodySiteFilter.Passes(FilterOf(userId), caseBodySite)
+        && CaseTypeFilter.Passes(CaseTypesOf(userId), caseType);
 
     // F2, F3. The owner's own source is not filtered (deviation 1 of the report): the filter narrows what a person is told about other
-    // people's cases, not about their own.
+    // people's cases, not about their own. The case-type filter does not apply to comments (NOTIF2: comment events stay as they were).
     public bool GetsComment(Guid userId, bool isOwner, string? caseBodySite)
     {
         var sources = SourcesOf(userId);

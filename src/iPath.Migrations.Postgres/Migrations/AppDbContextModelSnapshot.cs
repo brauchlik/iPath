@@ -458,7 +458,11 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<DateTimeOffset?>("LegacyRegisteredOn");
 
+                            b1.Property<string>("MailLanguage");
+
                             b1.PrimitiveCollection<string>("NotificationBodySites");
+
+                            b1.PrimitiveCollection<string>("NotificationCaseTypes");
 
                             b1.Property<string>("Organisation");
 
@@ -1480,6 +1484,8 @@ namespace iPath.Migrations.Postgres.Migrations
                             b1.Property<bool>("AcceptsRegistrations");
 
                             b1.Property<string>("ApplicationAlertAddress");
+
+                            b1.Property<bool?>("CaseDetailsInMailSubject");
 
                             b1.Property<bool?>("CommentActive");
 

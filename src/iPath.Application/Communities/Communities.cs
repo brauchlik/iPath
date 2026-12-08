@@ -29,10 +29,11 @@ public sealed record CommunityDto(
     ValueSetChoiceDto? ValueSets = null,
     TaskSettingsDto? Tasks = null,
     bool? SlideScanUpload = null,
-    string? ApplicationAlertAddress = null)
+    string? ApplicationAlertAddress = null,
+    bool? CaseDetailsInMailSubject = null)
 {
     // Who created or changed a community is for those who may edit it; everyone else sees when, not who.
-    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null };
+    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null, CaseDetailsInMailSubject = null };
 
     public static CommunityDto From(Community community, IReadOnlyList<string>? storageProfiles = null) => new(
         community.Id,
@@ -53,7 +54,8 @@ public sealed record CommunityDto(
         ValueSetChoiceDto.Of(community),
         TaskSettingsDto.Of(community),
         community.SlideScanUpload,
-        community.ApplicationAlertAddress);
+        community.ApplicationAlertAddress,
+        community.CaseDetailsInMailSubject);
 
     // For an entity whose changes are not saved yet: the audit values it will get on save come from the same operation
     // clock and current user, so the response equals what a later read returns.
@@ -76,7 +78,8 @@ public sealed record CommunityDto(
         ValueSetChoiceDto.Of(community),
         TaskSettingsDto.Of(community),
         community.SlideScanUpload,
-        community.ApplicationAlertAddress);
+        community.ApplicationAlertAddress,
+        community.CaseDetailsInMailSubject);
 }
 
 // System admin only (21 §5): name, description, slug, portal text, accepts registrations.
@@ -151,7 +154,8 @@ public sealed record EditCommunity(
     string? MorphologyValueSet = null,
     string? TopographyValueSet = null,
     bool? SlideScanUpload = null,
-    string? ApplicationAlertAddress = null);
+    string? ApplicationAlertAddress = null,
+    bool? CaseDetailsInMailSubject = null);
 
 public static class EditCommunityHandler
 {
@@ -252,6 +256,11 @@ public static class EditCommunityHandler
         if (command.SlideScanUpload is { } slideScan)
         {
             community.SetSlideScanUpload(slideScan, clock.UtcNow);
+        }
+
+        if (command.CaseDetailsInMailSubject is { } caseDetails)
+        {
+            community.SetCaseDetailsInMailSubject(caseDetails, clock.UtcNow);
         }
 
         var profiles = actor.Value.IsSystemAdmin ? blobs.ProfileIds.ToList() : [];

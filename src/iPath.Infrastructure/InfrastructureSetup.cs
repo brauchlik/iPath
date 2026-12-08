@@ -35,6 +35,7 @@ using iPath.Infrastructure.Notifications;
 using iPath.Infrastructure.Rooms;
 using iPath.Application.Rooms;
 using iPath.Application.TaskAssignments;
+using iPath.Application.Notifications;
 using iPath.Application.ValueSets;
 using iPath.Infrastructure.ValueSets;
 using iPath.Infrastructure.Persistence;
@@ -206,6 +207,7 @@ public static class InfrastructureSetup
         services.AddSingleton<IMailRenderer, RazorMailRenderer>();
         services.AddScoped<IMailQueue, MailQueue>();
         services.AddScoped<TaskMailer>();
+        services.AddScoped<NewCaseMailer>();
         services.AddJobQueue<MailMessage, SendMailJobHandler>(
             JobQueueSettings.FromConfiguration(configuration, MailSettings.QueueDefaults),
             s => s.SetProperty(m => m.Model, string.Empty),

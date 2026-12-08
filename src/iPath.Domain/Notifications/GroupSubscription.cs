@@ -24,6 +24,21 @@ public static class NotificationFilterErrors
         "Notification.TooManyCodes",
         "bodySiteCodes",
         $"A filter holds at most {BodySiteFilter.MaxCodes} body sites.");
+
+    public static readonly Error CaseTypesInvalid = Error.Validation(
+        "Notification.CaseTypesInvalid",
+        "caseTypes",
+        $"A case type is a short text of at most {Case.CaseTypeMaxLength} characters.");
+
+    public static readonly Error MailLanguageInvalid = Error.Validation(
+        "Notification.MailLanguageInvalid",
+        "mailLanguage",
+        "The mail language must be en, de or fr.");
+
+    public static readonly Error TooManyCaseTypes = Error.Validation(
+        "Notification.TooManyCaseTypes",
+        "caseTypes",
+        $"A filter holds at most {CaseTypeFilter.MaxCodes} case types.");
 }
 
 // The body-site filter of a person (the profile's default or a group's own list). Codes are cleaned like a case's body site.
@@ -64,10 +79,49 @@ public static class BodySiteFilter
     }
 }
 
+// NOTIF2: the case-type ("method") filter of a person, the same pattern as the body-site filter: a profile default list, a group's own list that replaces
+// it, empty means every case type. A case type is the code the case stores (biopsy, cytology, ...), compared without regard to case.
+public static class CaseTypeFilter
+{
+    public const int MaxCodes = 20;
+
+    // Trimmed, duplicates (any case) and blank entries dropped, in the order given. Null reads as empty.
+    public static Result<string[], Error> Clean(IEnumerable<string?>? codes)
+    {
+        var cleaned = new List<string>();
+        foreach (var code in codes ?? [])
+        {
+            var value = Case.CleanCode(code);
+            if (value is null)
+            {
+                continue;
+            }
+
+            if (value.Length > Case.CaseTypeMaxLength || value.Any(char.IsControl))
+            {
+                return NotificationFilterErrors.CaseTypesInvalid;
+            }
+
+            if (!cleaned.Contains(value, StringComparer.OrdinalIgnoreCase))
+            {
+                cleaned.Add(value);
+            }
+        }
+
+        return cleaned.Count > MaxCodes ? NotificationFilterErrors.TooManyCaseTypes : cleaned.ToArray();
+    }
+
+    // No filter: everything passes. A filter: the case needs a case type that is one of the entries.
+    public static bool Passes(IReadOnlyCollection<string> filter, string? caseType) =>
+        filter.Count == 0 || (caseType is not null && filter.Contains(caseType.Trim(), StringComparer.OrdinalIgnoreCase));
+}
+
 // One row per (user, group), only after the user changed something; no row means the defaults. Effective membership is derived
 // (EffectiveMembers.Pairs), so the settings cannot hang on a membership row. A person who left keeps the row; it is ignored.
 public sealed class GroupSubscription : AuditableEntity
 {
+    private const string CaseTypePrefix = "type:";
+
     public const NotificationSources DefaultSources = NotificationSources.NewCase | NotificationSources.CommentOnMyCase;
 
     private GroupSubscription()
@@ -91,7 +145,13 @@ public sealed class GroupSubscription : AuditableEntity
     public bool UseProfileFilter { get; private set; } = true;
 
     // The group's own filter; read only while UseProfileFilter is off. Kept when the person goes back to the default, so a toggle loses nothing.
+    // NOTIF2: one stored list holds both filters, so the case-type filter needed no new column: body-site codes as they are, case types with the
+    // prefix "type:" (an ICD-O code never starts with it). Read them through BodySiteCodes and CaseTypeCodes, write them through Apply.
     public string[] FilterCodes { get; private set; } = [];
+
+    public string[] BodySiteCodes => FilterCodes.Where(c => !IsCaseType(c)).ToArray();
+
+    public string[] CaseTypeCodes => FilterCodes.Where(IsCaseType).Select(c => c[CaseTypePrefix.Length..]).ToArray();
 
     public bool DailySummary { get; private set; }
 
@@ -100,12 +160,18 @@ public sealed class GroupSubscription : AuditableEntity
 
     public static GroupSubscription Create(Guid id, Guid userId, Guid groupId) => new(id, userId, groupId);
 
-    // The values are already checked (BodySiteFilter.Clean).
-    public void Apply(NotificationSources sources, bool useProfileFilter, string[] filterCodes, bool dailySummary, DateTimeOffset now)
+    private static bool IsCaseType(string stored) => stored.StartsWith(CaseTypePrefix, StringComparison.Ordinal);
+
+    // The two lists as stored in FilterCodes.
+    public static string[] Pack(IEnumerable<string> bodySiteCodes, IEnumerable<string> caseTypes) =>
+        [.. bodySiteCodes, .. caseTypes.Select(c => CaseTypePrefix + c)];
+
+    // The values are already checked (BodySiteFilter.Clean, CaseTypeFilter.Clean).
+    public void Apply(NotificationSources sources, bool useProfileFilter, string[] bodySiteCodes, string[] caseTypes, bool dailySummary, DateTimeOffset now)
     {
         Sources = sources;
         UseProfileFilter = useProfileFilter;
-        FilterCodes = filterCodes;
+        FilterCodes = Pack(bodySiteCodes, caseTypes);
         if (dailySummary && !DailySummary)
         {
             SummarySince = now;
@@ -118,6 +184,6 @@ public sealed class GroupSubscription : AuditableEntity
         DailySummary = dailySummary;
     }
 
-    public static bool IsDefault(NotificationSources sources, bool useProfileFilter, IReadOnlyCollection<string> filterCodes, bool dailySummary) =>
-        sources == DefaultSources && useProfileFilter && filterCodes.Count == 0 && !dailySummary;
+    public static bool IsDefault(NotificationSources sources, bool useProfileFilter, IReadOnlyCollection<string> bodySiteCodes, IReadOnlyCollection<string> caseTypes, bool dailySummary) =>
+        sources == DefaultSources && useProfileFilter && bodySiteCodes.Count == 0 && caseTypes.Count == 0 && !dailySummary;
 }

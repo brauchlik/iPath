@@ -206,6 +206,7 @@ public static class PublishCaseHandler
         IAuthorizer authorizer,
         UserManager<User> users,
         TaskMailer mailer,
+        NewCaseMailer newCaseMailer,
         IAppDbContext db,
         IOperationClock clock,
         ILogger<AutoAssignment> log,
@@ -247,7 +248,7 @@ public static class PublishCaseHandler
 
         if (first)
         {
-            await CaseNotifications.OnFirstPublicationAsync(db, users, found, actor.Value.UserId, clock.UtcNow, ct);
+            await CaseNotifications.OnFirstPublicationAsync(db, users, newCaseMailer, found, actor.Value.UserId, clock.UtcNow, ct);
 
             // TASK1b: under AutoAssign the server proposes the case to the best consultant, in this same save. It never fails the publication.
             await AutoAssignment.OnFirstPublicationAsync(db, users, mailer, log, found, clock.UtcNow, ct);

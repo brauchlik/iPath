@@ -1422,7 +1422,7 @@ public abstract class MigrationTests(ApiFactory factory)
         profile.NotificationBodySites.Should().BeEmpty();
         var since = now;
         var row = GroupSubscription.Create(Guid.CreateVersion7(), user, group);
-        row.Apply(NotificationSources.CommentOnAnyCase, false, ["C34.1", "C18"], true, since);
+        row.Apply(NotificationSources.CommentOnAnyCase, false, ["C34.1", "C18"], [], true, since);
         db.GroupSubscriptions.Add(row);
         await db.SaveChangesAsync(Ct);
         db.ChangeTracker.Clear();

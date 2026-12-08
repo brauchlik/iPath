@@ -455,7 +455,9 @@ internal static class CaseNotifications
     }
 
     // The first publication only; the caller checks that the case was never published before.
-    public static async Task OnFirstPublicationAsync(IAppDbContext db, UserManager<User> users, Case @case, Guid actorId, DateTimeOffset now, CancellationToken ct)
+    // NOTIF2: the people who get the bell row (sources, body-site and case-type filters) are also the ones NewCaseMailer may write one mail to.
+    public static async Task OnFirstPublicationAsync(
+        IAppDbContext db, UserManager<User> users, NewCaseMailer mailer, Case @case, Guid actorId, DateTimeOffset now, CancellationToken ct)
     {
         var members = EffectiveMembers.Pairs(db).Where(p => p.GroupId == @case.GroupId).Select(p => p.UserId);
         var recipients = await users.Users.Where(User.CanActWhere)
@@ -463,10 +465,13 @@ internal static class CaseNotifications
             .Select(u => u.Id)
             .ToListAsync(ct);
         var settings = await RecipientSettings.LoadAsync(db, @case.GroupId, recipients, ct);
-        foreach (var recipient in recipients.Where(id => settings.GetsNewCase(id, @case.BodySiteCode)))
+        var told = recipients.Where(id => settings.GetsNewCase(id, @case.BodySiteCode, @case.CaseType)).ToList();
+        foreach (var recipient in told)
         {
             db.Notifications.Add(Notification.CaseNew(Guid.CreateVersion7(now), recipient, actorId, @case.Id, now));
         }
+
+        await mailer.QueueAsync(db, users, settings, @case, told, now, ct);
     }
 
     private static Task<bool> IsSystemAdminAsync(IAppDbContext db, Guid userId, CancellationToken ct) =>

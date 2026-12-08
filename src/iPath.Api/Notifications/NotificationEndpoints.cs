@@ -9,9 +9,9 @@ namespace iPath.Api.Notifications;
 
 public sealed record MessageRequest(string? Text, Guid? CaseId = null);
 
-public sealed record NotificationSettingsRequest(string[]? BodySiteCodes, bool? EmailTaskAlerts = null);
+public sealed record NotificationSettingsRequest(string[]? BodySiteCodes, bool? EmailTaskAlerts = null, string[]? CaseTypes = null, string? MailLanguage = null);
 
-public sealed record GroupSubscriptionRequest(NotificationSourcesDto? Sources, bool? UseProfileFilter, string[]? FilterCodes, bool? DailySummary);
+public sealed record GroupSubscriptionRequest(NotificationSourcesDto? Sources, bool? UseProfileFilter, string[]? FilterCodes, bool? DailySummary, string[]? CaseTypes = null);
 
 // N1a and N1b: the bell (the caller's own notifications only; another owner's id answers 404) and "Send message" on the person card.
 public static class NotificationEndpoints
@@ -75,7 +75,7 @@ public static class NotificationEndpoints
             .Produces<NotificationSettingsDto>();
 
         routes.MapPut("/users/me/notification-settings", async (NotificationSettingsRequest request, ICurrentUser currentUser, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
-                (await gate.RunAsync($"account:{currentUser.AccountId}", () => bus.InvokeAsync<Result<NotificationSettingsDto, Error>>(new SetMyNotificationSettings(request.BodySiteCodes, request.EmailTaskAlerts), ct), ct))
+                (await gate.RunAsync($"account:{currentUser.AccountId}", () => bus.InvokeAsync<Result<NotificationSettingsDto, Error>>(new SetMyNotificationSettings(request.BodySiteCodes, request.EmailTaskAlerts, request.CaseTypes, request.MailLanguage), ct), ct))
                     .ToHttpResult(TypedResults.Ok))
             .WithTags("Notifications")
             .Produces<NotificationSettingsDto>()
@@ -88,7 +88,7 @@ public static class NotificationEndpoints
 
         routes.MapPut("/groups/{id:guid}/subscription", async (Guid id, GroupSubscriptionRequest request, ICurrentUser currentUser, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
                 (await gate.RunAsync($"account:{currentUser.AccountId}", () => bus.InvokeAsync<Result<GroupSubscriptionDto, Error>>(
-                    new SetGroupSubscription(id, request.Sources, request.UseProfileFilter, request.FilterCodes, request.DailySummary), ct), ct))
+                    new SetGroupSubscription(id, request.Sources, request.UseProfileFilter, request.FilterCodes, request.DailySummary, request.CaseTypes), ct), ct))
                     .ToHttpResult(TypedResults.Ok))
             .WithTags("Notifications")
             .Produces<GroupSubscriptionDto>()

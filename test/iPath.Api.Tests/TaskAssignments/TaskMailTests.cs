@@ -81,6 +81,9 @@ public abstract class TaskMailTests(ApiFactory factory) : IAsyncDisposable
         foreach (var person in new[] { s.Owner, s.Moderator, consultant })
         {
             await SetSwitchAsync(person, true);
+
+            // NOTIF2: a new case is also mailed to the group's people; this test counts the task mails only.
+            (await person.Client.PutAsJsonAsync($"/api/groups/{s.Group}/subscription", new { sources = new { newCase = false, commentOnAnyCase = false, commentOnMyCase = true }, useProfileFilter = true, filterCodes = Array.Empty<string>(), dailySummary = false }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
         var before = _factory.Time.GetUtcNow();
