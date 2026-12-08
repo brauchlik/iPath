@@ -17,6 +17,8 @@ const errorKeys: Readonly<Record<string, string>> = {
   'Account.UserNameContainsAt': 'error.Account.UserNameContainsAt',
   'Account.EmailIsUserName': 'error.Account.EmailIsUserName',
   'Account.InvalidEmail': 'error.Account.InvalidEmail',
+  'Account.EmailUnchanged': 'error.Account.EmailUnchanged',
+  'Account.OwnEmailViaProfile': 'error.Account.OwnEmailViaProfile',
   'Account.PasswordRequired': 'error.Account.PasswordRequired',
   'Account.WeakPassword': 'error.Account.WeakPassword',
   'Account.InvalidToken': 'error.Account.InvalidToken',

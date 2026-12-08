@@ -28,6 +28,9 @@ export const register = (body: RegisterRequest) => request<void>('POST', '/api/a
 
 export const confirmEmail = (body: ConfirmEmailRequest) => request<void>('POST', '/api/account/confirm-email', body);
 
+// EMAIL3: the link to a new address (the address travels in the link with the token).
+export const confirmEmailChange = (body: ConfirmEmailRequest & { email: string }) => request<void>('POST', '/api/account/email/confirm', body);
+
 export const resendConfirmation = (email: string) =>
   request<void>('POST', '/api/account/confirm-email/resend', { email });
 
@@ -48,3 +51,8 @@ export const acceptTerms = (version: number) => request<void>('POST', '/api/acco
 // ACCT1: the signed-in person changes their own password. 204; a wrong current password counts towards the sign-in lockout.
 export const changePassword = (currentPassword: string, newPassword: string) =>
   request<void>('POST', '/api/account/password/change', { currentPassword, newPassword });
+
+// EMAIL3: the signed-in person asks for a new address. 202 whether or not the address is free: a link goes to it only when it can be used; the account keeps its
+// address until the link is used. A system admin also needs a verified code (the step-up dialog opens on its own).
+export const requestEmailChange = (newEmail: string, currentPassword: string) =>
+  request<void>('POST', '/api/account/email/change', { newEmail, currentPassword });

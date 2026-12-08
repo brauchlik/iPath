@@ -1,6 +1,8 @@
 export interface LinkParams {
   userId: string;
   token: string;
+  // EMAIL3: the new address of a "change e-mail" link; absent on the other links.
+  email?: string;
 }
 
 // A room invitation (CR1): #room=<id>&token=<token>. The token is exchanged once at join; it is never kept.
@@ -33,7 +35,8 @@ export function takeLinkFragment(location: Pick<Location, 'hash' | 'pathname' | 
   const userId = params.get('userId') ?? '';
   const roomId = params.get('room') ?? '';
   const token = params.get('token') ?? '';
-  taken = guid.test(userId) && token.length > 0 ? { userId, token } : null;
+  const email = params.get('email');
+  taken = guid.test(userId) && token.length > 0 ? (email ? { userId, token, email } : { userId, token }) : null;
   takenRoom = guid.test(roomId) && token.length > 0 ? { roomId, token } : null;
 }
 
