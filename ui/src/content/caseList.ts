@@ -51,6 +51,19 @@ export interface ListState {
 
 export const emptyListState: ListState = { search: '', mine: false, unread: false, drafts: false, sort: 'newest', page: 1 };
 
+// UIMOB1: what filters the list right now: the search (when it is long enough to count) and each offered chip that is on. The phone shows the number of chips on the filter icon and one
+// removable chip per active filter, so the list is never filtered without the user seeing it.
+export type ActiveFilter = 'search' | ChipKey;
+export function activeFilters(state: Pick<ListState, 'search' | 'mine' | 'unread' | 'drafts'>, offered: readonly ChipKey[]): ActiveFilter[] {
+  const active: ActiveFilter[] = [];
+  if (state.search.trim().length >= searchMinLength) active.push('search');
+  for (const chip of offered) if (state[chip]) active.push(chip);
+  return active;
+}
+
+// The chips among the active filters (the badge of the filter icon; the search has its own icon).
+export const activeChipCount = (active: readonly ActiveFilter[]): number => active.filter((f) => f !== 'search').length;
+
 const first = (value: unknown): string | null => {
   const raw = Array.isArray(value) ? value[0] : value;
   return typeof raw === 'string' ? raw : null;
