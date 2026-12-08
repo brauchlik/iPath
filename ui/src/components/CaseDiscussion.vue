@@ -224,10 +224,16 @@ async function fail(result: { status: number; code: string | null }) {
 }
 
 async function send() {
+  // A second tap while a send is in flight does nothing (the button is disabled too).
+  if (busy.value) return;
   fieldError.value = '';
   failureKey.value = '';
   posted.value = '';
-  const trimmed = text.value.trim();
+  // DUP1: what is in the box, not what the bound draft holds. A phone keyboard keeps the last word "composing", and Vue's v-model ignores the
+  // box until the composition ends (the Send button keeps the focus, so it never does): the draft then lacks that word.
+  const typed = box.value?.value ?? text.value;
+  if (typed !== text.value) text.value = typed;
+  const trimmed = typed.trim();
   const answers = chosenForm.value ? sanitizeResponse(lhc.value?.response() ?? null) : null;
   const withForm = chosenForm.value !== null && hasAnswers(answers);
   if (!trimmed && !withForm) {
@@ -261,6 +267,8 @@ async function send() {
   if (result.ok) {
     emit('posted', result.data);
     text.value = '';
+    // v-model does not rewrite a box that is still composing, so the sent text would stay in it and go out a second time.
+    if (box.value) box.value.value = '';
     saveView.value = true;
     chosenCode.value = '';
     void loadForms();
