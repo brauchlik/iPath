@@ -175,15 +175,7 @@ watch(() => props.settings, (settings) => {
 .sset { padding: 6px 0 4px; }
 .sset h3 { margin: 10px 18px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
 .hint { margin: 4px 18px 8px; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
-.srow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
 .sset .srow:last-of-type { border-bottom: 0; }
-.srow .slab { flex: 1; min-width: 0; }
-.srow .slab b { display: block; font-weight: 600; }
-.srow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
-.srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
-.srow .ctl input:not([type=checkbox]), .srow .ctl select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
-.srow .ctl input[type=number] { width: 80px; }
-.srow .ctl input.wide { width: 240px; }
-.signin { flex-wrap: wrap; justify-content: flex-end; }
+.sset { --ctl-wide: 240px; }
 .pw { display: inline-flex; align-items: center; gap: 8px; }
 </style>

@@ -162,21 +162,12 @@ function cancel() {
 .hint { margin: 4px 18px 8px; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
 .hint.state { color: var(--text-2); font-weight: 600; }
 .hint.state.bad { color: var(--bad); }
-.srow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
-.srow .slab { flex: 1; min-width: 0; }
-.srow .slab b { display: block; font-weight: 600; }
-.srow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
-.srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; max-width: 60%; }
-.srow .ctl input:not([type=checkbox]):not([type=file]), .keybox { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 0; }
-.srow .ctl input.wide { width: 320px; max-width: 100%; }
+.keybox { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 0; }
+.sset { --ctl-wide: 320px; }
 .keyctl { flex-wrap: wrap; justify-content: flex-end; }
 .keybox { width: 320px; max-width: 100%; font-family: ui-monospace, monospace; resize: vertical; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 18px 6px; }
 .out { margin: 0 auto 0 0; color: var(--text-2); font-size: 13px; }
 .out.bad { color: var(--bad); }
-@media (max-width: 600px) {
-  .srow { flex-direction: column; align-items: stretch; gap: 8px; }
-  .srow .ctl { max-width: 100%; }
-  .keyctl { justify-content: flex-start; }
-}
+@media (max-width: 600px) { .keyctl { justify-content: flex-start; } }
 </style>

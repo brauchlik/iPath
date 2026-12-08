@@ -243,20 +243,10 @@ onMounted(async () => {
 .sset { padding: 6px 0 4px; }
 .sset + .sset { border-top: 1px solid var(--line); }
 .sset h3 { margin: 10px 18px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
-.srow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
 .sset .srow:last-child { border-bottom: 0; }
-.srow .slab { flex: 1; min-width: 0; }
-.srow .slab b { display: block; font-weight: 600; }
-.srow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
-.srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
-.srow .ctl input:not([type=checkbox]), .srow .ctl select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
-.srow .ctl input[type=number] { width: 80px; }
-.srow .ctl input.wide { width: 280px; }
-.srow .ctl select { min-width: 200px; max-width: 100%; }
 .provs { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--text-2); }
 .provs li { padding: 3px 0; }
 .provs .warn { font-style: normal; color: var(--warn, #b45309); }
 .provs .pname { font-weight: 600; color: var(--text); }
 .provs li.bad .pname { color: var(--text-3); }
-@media (max-width: 767px) { .srow { flex-direction: column; align-items: stretch; gap: 8px; } .srow .ctl { flex-wrap: wrap; } }
 </style>
