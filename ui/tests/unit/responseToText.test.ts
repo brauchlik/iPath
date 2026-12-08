@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FhirQuestionnaire, QuestionnaireResponse } from '../../src/questionnaires/fhir';
+import type { FhirQuestionnaire, QuestionnaireResponse, ResponseAnswer } from '../../src/questionnaires/fhir';
 import { placeholders, responseToText, templateFor, unknownPlaceholders } from '../../src/questionnaires/responseToText';
 
 // The readable text of a filled-in form (mockup 16, the maintainer 6 Nov). Synthetic forms only.
@@ -157,5 +157,47 @@ describe('templates and placeholders', () => {
     const template = ids.map((id) => `{${id}}`).join(' ');
 
     expect(placeholders(template)).toEqual(ids);
+  });
+});
+
+// QTEXT2: a coded yes / no answer reads like valueBoolean. Synthetic data only.
+describe('responseToText, coded yes / no / unknown answers', () => {
+  const coded = (code: string, display: string) => ({ valueCoding: { system: 'http://snomed.info/sct', code, display } });
+  const yes = [coded('373066001', 'Yes'), { valueCoding: { display: 'ja' } }, { valueCoding: { display: 'OUI' } }, { valueCoding: { display: ' Sì ' } }, { valueCoding: { code: '373066001' } }];
+  const no = [coded('373067005', 'No'), { valueCoding: { display: 'Nein' } }, { valueCoding: { display: 'non' } }, { valueCoding: { code: '373067005' } }];
+  const res = (...answer: ResponseAnswer[][]): QuestionnaireResponse => ({
+    item: [{ linkId: 'sym', text: 'Symptoms', item: answer.map((a, i) => ({ linkId: ['sym.pain', 'sym.sweat', 'sym.fever'][i]!, text: ['Pain', 'Night sweat', 'Fever'][i]!, answer: a })) }],
+  });
+  const template = 'Symptoms: {sym}\nPain: {sym.pain}';
+
+  it.each(yes)('yes_%j_ReadsLikeBooleanTrue', (answer) => {
+    const r = res([answer]);
+    expect(responseToText(form, r, 'Template', template)).toBe(responseToText(form, res([{ valueBoolean: true }]), 'Template', template));
+    expect(responseToText(form, r, 'Template', template)).toBe('Symptoms: Pain\nPain: yes');
+    expect(responseToText(form, r, 'Summary', null)).toBe('Symptoms: Pain');
+  });
+
+  it.each(no)('no_%j_ReadsLikeBooleanFalse', (answer) => {
+    const r = res([answer], [{ valueBoolean: true }]);
+    expect(responseToText(form, r, 'Template', 'Symptoms: {sym}')).toBe('Symptoms: Night sweat');
+    expect(responseToText(form, r, 'Summary', null)).toBe(responseToText(form, res([{ valueBoolean: false }], [{ valueBoolean: true }]), 'Summary', null));
+    expect(responseToText(form, res([answer]), 'Summary', null, { yes: 'ja', no: 'nein' })).toBe('Symptoms: Pain (nein)');
+  });
+
+  it('unknown_StaysAsItWas', () => {
+    const r = res([{ valueCoding: { code: 'unknown', display: 'Unknown' } }]);
+    expect(responseToText(form, r, 'Summary', null)).toBe('Symptoms: Pain: Unknown');
+    expect(responseToText(form, r, 'Template', 'Symptoms: {sym}')).toBe('Symptoms: Pain Unknown');
+  });
+
+  it('aRealCodedValue_AndAMultiAnswerWithOne_AreUnchanged', () => {
+    const site = { valueCoding: { code: 'core', display: 'Core biopsy' } };
+    expect(responseToText(form, res([site]), 'Summary', null)).toBe('Symptoms: Core biopsy');
+    expect(responseToText(form, res([coded('373066001', 'Yes'), site]), 'Summary', null)).toBe('Symptoms: Yes, Core biopsy');
+    expect(responseToText(form, res([coded('373066001', 'Yes'), coded('373067005', 'No')]), 'Summary', null)).toBe('Symptoms: Pain, Pain (no)');
+  });
+
+  it('booleans_StillWork', () => {
+    expect(responseToText(form, filled, 'Summary', null).split('\n')).toContain('Symptoms: Pain (Duration: 3 weeks), Night sweat, Fever (no)');
   });
 });

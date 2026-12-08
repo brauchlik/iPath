@@ -177,6 +177,31 @@ function isUnknownAnswer(answer: ResponseAnswer): boolean {
   return (code !== undefined && unknownCodes.has(code)) || (display !== '' && unknownDisplays.test(display));
 }
 
+// QTEXT2: the region forms answer yes / no with a CODED answer; it reads like valueBoolean. SNOMED 373066001 (yes) and 373067005 (no),
+// matched by code alone like the codes above (no system check; the codes are long numbers that no other system uses), or the display
+// words of en, de, fr, it. "Unknown" stays what it is (isUnknownAnswer): it is not a yes or a no.
+const yesCodes = new Set(['373066001']);
+const noCodes = new Set(['373067005']);
+const yesDisplays = /^(yes|ja|oui|sì)\.?$/i;
+const noDisplays = /^(no|nein|non)\.?$/i;
+
+function codedYesNo(answer: ResponseAnswer): boolean | undefined {
+  if (!answer.valueCoding) return undefined;
+  const code = codeOf(answer);
+  const display = clean(answer.valueCoding.display);
+  if ((code !== undefined && yesCodes.has(code)) || (display !== '' && yesDisplays.test(display))) return true;
+  if ((code !== undefined && noCodes.has(code)) || (display !== '' && noDisplays.test(display))) return false;
+  return undefined;
+}
+
+// The yes / no of each answer of ONE question (aligned with `answers`): valueBoolean, or a coded yes / no. A coded yes / no counts only
+// when every answer of the question is a boolean or a coded yes / no / unknown; a multi-answer question that also holds a real coded
+// value (a site, a diagnosis) is left as it is.
+function truths(answers: ResponseAnswer[]): (boolean | undefined)[] {
+  const allYesNo = answers.every((a) => a.valueBoolean !== undefined || (a.valueCoding !== undefined && (codedYesNo(a) !== undefined || isUnknownAnswer(a))));
+  return answers.map((a) => (a.valueBoolean !== undefined ? a.valueBoolean : allYesNo ? codedYesNo(a) : undefined));
+}
+
 // THE RULE (the maintainer, 3 Dec 2026): the Summary leaves out only what was not answered, and nothing else.
 //   left out: no answer item (undefined), an empty value, the form's explicit "unanswered" option (isUnanswered);
 //   shown:    every active answer, an explicit "no" (valueBoolean false) included. (The earlier implementation hid a "no".)
@@ -211,7 +236,8 @@ function pieces(item: ResponseItem, texts: Texts, words: TextWords, nested: bool
     return `${text} (${sub.join(', ')})`;
   };
   const out: string[] = [];
-  const booleans = new Set(answers.filter((a) => a.valueBoolean !== undefined).map((a) => a.valueBoolean));
+  const truth = truths(answers);
+  const booleans = new Set(truth.filter((t) => t !== undefined));
   if (booleans.has(true)) out.push(withSub(label));
   if (booleans.has(false)) {
     // An explicit "no" whose follow-ups are answered shows them too: "Pain (no, Night pain)".
@@ -222,7 +248,7 @@ function pieces(item: ResponseItem, texts: Texts, words: TextWords, nested: bool
   const quantities = [...new Set(answers.filter((a) => a.valueQuantity).map((a) => valueOf(a, words, summaryTextLimit)))];
   if (quantities.length) out.push(withSub(bare ? quantities.join(', ') : `${label} ${quantities.join(', ')}`));
 
-  const others = [...new Set(answers.filter((a) => a.valueBoolean === undefined && !a.valueQuantity).map((a) => (
+  const others = [...new Set(answers.filter((a, i) => truth[i] === undefined && !a.valueQuantity).map((a) => (
     a.valueCoding && !nested && !labelAllCodedAnswers && !isUnknownAnswer(a)
       ? valueOf(a, words, summaryTextLimit)
       : `${label}: ${valueOf(a, words, summaryTextLimit)}`
@@ -288,10 +314,11 @@ function short(item: ResponseItem, words: TextWords, inner = false): string {
   const values = answered(item);
   const sub = children(item).map((k) => short(k, words, values.length > 0)).filter(Boolean).join(', ');
   if (!values.length) return sub;
-  if (values.length === 1 && values[0]!.valueBoolean === false) return '';
+  const truth = truths(values);
+  if (values.length === 1 && truth[0] === false) return '';
   const label = oneLine(item.text || item.linkId);
   const joined = values.map((a) => valueOf(a, words)).join(', ');
-  const head = values.length === 1 && values[0]!.valueBoolean === true ? label : inner ? joined : `${label} ${joined}`;
+  const head = values.length === 1 && truth[0] === true ? label : inner ? joined : `${label} ${joined}`;
   return head + (sub ? ` (${sub})` : '');
 }
 
@@ -299,7 +326,10 @@ function fill(items: ResponseItem[], linkId: string, words: TextWords): string {
   return findAll(items, linkId)
     .map((item) => {
       const values = answered(item);
-      return values.length ? values.map((a) => valueOf(a, words)).join(', ') : children(item).map((k) => short(k, words)).filter(Boolean).join(', ');
+      const truth = truths(values);
+      // A coded yes / no reads like a boolean here too (the word of the reader's language).
+      const text = (a: ResponseAnswer, i: number): string => (truth[i] === undefined ? valueOf(a, words) : truth[i] ? words.yes : words.no);
+      return values.length ? values.map(text).join(', ') : children(item).map((k) => short(k, words)).filter(Boolean).join(', ');
     })
     .filter(Boolean)
     .join('; ');
