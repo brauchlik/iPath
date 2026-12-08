@@ -155,7 +155,7 @@ watch(() => props.provider, (provider) => {
       <p class="hint">{{ isOidc ? t('admin.signin.oidc.help') : t('admin.signin.google.help') }}</p>
       <p v-if="isOidc" class="hint">{{ t('admin.signin.oidc.trust') }}</p>
       <p class="hint" :data-testid="`signin-${provider.id}-source`">{{ sourceText }}</p>
-      <div class="srow">
+      <div class="srow swonly">
         <div class="slab"><b>{{ t('admin.signin.enabled') }}</b><small>{{ t('admin.signin.enabledHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.enabled" :label="t('admin.signin.enabled')" :testid="`signin-${provider.id}-enabled`" /></div>
       </div>

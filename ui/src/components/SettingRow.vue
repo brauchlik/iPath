@@ -19,14 +19,15 @@ const input = (event: Event) => emit('update:modelValue', (event.target as HTMLI
 <template>
   <div class="fld srow" :class="{ stack: stacked, swrow: onOff !== null }" :data-setting="setting.key">
     <div class="slab">
-      <span v-if="setting.control === 'options'" :id="`${id}-label`" class="flabel">{{ setting.label }}</span>
+      <label v-if="onOff" :id="`${id}-label`" :for="id" class="flabel">{{ setting.label }}</label>
+      <span v-else-if="setting.control === 'options'" :id="`${id}-label`" class="flabel">{{ setting.label }}</span>
       <label v-else :for="id">{{ setting.label }}</label>
       <p :id="`${id}-hint`" class="hint">{{ setting.explanation }}</p>
       <p v-if="onOff && selected?.explanation" class="hint" data-testid="option-explanation">{{ selected.explanation }}</p>
     </div>
     <div class="sctl">
       <SwitchControl
-        v-if="onOff" :model-value="modelValue === 'on'" :label="setting.label" :disabled="!setting.editable" :on-text="onOff.on.label" :off-text="onOff.off.label"
+        v-if="onOff" :id="id" :model-value="modelValue === 'on'" :label="setting.label" :disabled="!setting.editable" :on-text="onOff.on.label" :off-text="onOff.off.label"
         :testid="`${id}-switch`" @update:model-value="emit('update:modelValue', $event ? 'on' : 'off')"
       />
       <div v-else-if="setting.control === 'options'" class="seg" role="group" :aria-labelledby="`${id}-label`">

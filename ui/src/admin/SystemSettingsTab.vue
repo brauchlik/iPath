@@ -161,33 +161,33 @@ onMounted(async () => {
     </div>
     <div class="sset">
       <h3>{{ t('admin.system.accounts') }}</h3>
-      <div class="srow" data-setting="adminSetsImportedPasswords">
+      <div class="srow swonly" data-setting="adminSetsImportedPasswords">
         <div class="slab"><b>{{ t('admin.system.adminSetsImported') }}</b><small>{{ t('admin.system.adminSetsImportedHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.adminSetsImportedPasswords" :label="t('admin.system.adminSetsImported')" testid="system-admin-sets-imported" @update:model-value="guardedSwitch" /></div>
       </div>
-      <div class="srow" data-setting="openSignUp">
+      <div class="srow swonly" data-setting="openSignUp">
         <div class="slab"><b>{{ t('admin.system.openSignUp') }}</b><small>{{ t('admin.system.openSignUpHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.openSignUp" :label="t('admin.system.openSignUp')" testid="system-open-sign-up" /></div>
       </div>
-      <div class="srow" data-setting="recordSignInAddress">
+      <div class="srow swonly" data-setting="recordSignInAddress">
         <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" @update:model-value="guardedAddress" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-notifications">
       <h3>{{ t('admin.system.notifications') }}</h3>
-      <div class="srow" data-setting="mailPerNewCase">
+      <div class="srow swonly" data-setting="mailPerNewCase">
         <div class="slab"><b>{{ t('admin.system.mailPerNewCase') }}</b><small>{{ t('admin.system.mailPerNewCaseHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.mailPerNewCase" :label="t('admin.system.mailPerNewCase')" testid="system-mail-per-new-case" /></div>
       </div>
     </div>
     <div class="sset" data-testid="system-ai">
       <h3>{{ t('admin.system.ai.title') }}</h3>
-      <div class="srow" data-setting="caseAssistEnabled">
+      <div class="srow swonly" data-setting="caseAssistEnabled">
         <div class="slab"><b>{{ t('admin.system.ai.on') }}</b><small>{{ t('admin.system.ai.onHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.caseAssistEnabled" :label="t('admin.system.ai.on')" testid="system-ai-on" /></div>
       </div>
-      <div class="srow" data-setting="allowExternalAi">
+      <div class="srow swonly" data-setting="allowExternalAi">
         <div class="slab"><b>{{ t('admin.system.ai.external') }}</b><small>{{ t('admin.system.ai.externalHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.allowExternalAi" :label="t('admin.system.ai.external')" testid="system-ai-external" @update:model-value="guardedExternal" /></div>
       </div>
@@ -223,7 +223,7 @@ onMounted(async () => {
     </div>
     <div class="sset">
       <h3>{{ t('admin.system.maintenance') }}</h3>
-      <div class="srow" data-setting="readOnly">
+      <div class="srow swonly" data-setting="readOnly">
         <div class="slab"><b>{{ t('admin.system.readOnly') }}</b><small>{{ t('admin.system.readOnlyHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.readOnly" :label="t('admin.system.readOnly')" testid="system-read-only" /></div>
       </div>

@@ -235,8 +235,8 @@ onMounted(load);
                 <div class="sctl"><textarea id="c-portal" v-model="form.portalText" class="inp" rows="4" /></div>
               </div>
               <div class="fld srow swrow">
-                <div class="slab"><span class="flabel">{{ t('admin.community.registrations') }}</span></div>
-                <div class="sctl"><SwitchControl v-model="form.acceptsRegistrations" :label="t('admin.community.registrations')" testid="community-registrations" /></div>
+                <div class="slab"><label for="c-registrations">{{ t('admin.community.registrations') }}</label></div>
+                <div class="sctl"><SwitchControl id="c-registrations" v-model="form.acceptsRegistrations" :label="t('admin.community.registrations')" testid="community-registrations" /></div>
               </div>
               <div class="fld srow">
                 <div class="slab">
@@ -247,21 +247,21 @@ onMounted(load);
               </div>
               <div class="fld srow swrow">
                 <div class="slab">
-                  <span class="flabel">{{ t('admin.community.caseDetails') }}</span>
+                  <label for="c-case-details">{{ t('admin.community.caseDetails') }}</label>
                   <p class="hint">{{ t('admin.community.caseDetailsHint') }}</p>
                 </div>
-                <div class="sctl"><SwitchControl v-model="form.caseDetailsInSubject" :label="t('admin.community.caseDetails')" testid="community-case-details" /></div>
+                <div class="sctl"><SwitchControl id="c-case-details" v-model="form.caseDetailsInSubject" :label="t('admin.community.caseDetails')" testid="community-case-details" /></div>
               </div>
             </FoldPanel>
             <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan')">
               <div class="fld srow swrow">
                 <div class="slab">
-                  <span class="flabel">{{ t('shell.settings.slideScan.label') }}</span>
+                  <label for="c-slide-scan">{{ t('shell.settings.slideScan.label') }}</label>
                   <p class="hint">{{ t('admin.community.slideScanHint') }}</p>
                 </div>
                 <div class="sctl">
                   <SwitchControl
-                    v-model="form.slideScan" :label="t('shell.settings.slideScan.label')" :on-text="t('shell.settings.slideScan.on')" :off-text="t('shell.settings.slideScan.off')"
+                    id="c-slide-scan" v-model="form.slideScan" :label="t('shell.settings.slideScan.label')" :on-text="t('shell.settings.slideScan.on')" :off-text="t('shell.settings.slideScan.off')"
                     testid="community-slide-scan"
                   />
                 </div>

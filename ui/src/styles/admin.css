@@ -279,13 +279,13 @@
   .mgrid .combo .addall { margin-top: 8px; }
 }
 
-/* UIMOB1 (1): the settings row of every admin settings tab (system settings, e-mail, push, sign-in providers): the title with its help text left, the
+/* UIMOB1 (1): the settings row of every admin settings tab (system settings, e-mail, push, sign-in providers; the languages tab keeps its own row styles): the title with its help text left, the
    control right. The tabs only set the width of their wide field (`--ctl-wide`). Up to 600 px title, help text and field stack, the field at the full
    width; a row whose only control is a switch stays one line (text left, switch right). */
-.sset .srow, .lrow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
-.sset .srow .slab, .lrow .slab { flex: 1; min-width: 0; }
-.sset .srow .slab b, .lrow .slab b { display: block; font-weight: 600; }
-.sset .srow .slab small, .lrow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
+.sset .srow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
+.sset .srow .slab { flex: 1; min-width: 0; }
+.sset .srow .slab b { display: block; font-weight: 600; }
+.sset .srow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
 .sset .srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; max-width: 60%; }
 .sset .srow .ctl input:not([type=checkbox]):not([type=file]) { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 0; }
 .sset .srow .ctl select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 200px; max-width: 100%; }
@@ -293,14 +293,14 @@
 .sset .srow .ctl input.wide { width: var(--ctl-wide, 280px); max-width: 100%; }
 .sset .srow .ctl.signin { flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) {
-  .sset .srow:not(:has(> .ctl .sw)) { flex-direction: column; align-items: stretch; gap: 8px; }
-  .sset .srow:not(:has(> .ctl .sw)) .ctl { flex-wrap: wrap; max-width: 100%; }
+  .sset .srow:not(.swonly) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sset .srow:not(.swonly) .ctl { flex-wrap: wrap; max-width: 100%; }
   .sset .srow .ctl input.wide, .sset .srow .ctl select { width: 100%; min-width: 0; box-sizing: border-box; }
   .sset .srow .ctl input[type=number] { width: 100%; max-width: 120px; }
   .sset .srow .ctl.signin, .sset .srow .ctl.keyctl { justify-content: flex-start; }
   .sset .srow .ctl .pw { flex-wrap: wrap; max-width: 100%; }
   .sset .srow .ctl .pw input { width: 100%; }
-  .sset .srow:not(:has(> .ctl .sw)) .ctl > input:not([type=number]), .sset .srow:not(:has(> .ctl .sw)) .ctl > .pw { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
+  .sset .srow:not(.swonly) .ctl > input:not([type=number]), .sset .srow:not(.swonly) .ctl > .pw { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
 }
 
 /* UIMOB1 (3): a row that opens its target on a click anywhere in the row (useRowLink, rowClick.ts): the pointer, a light hover, a darker press. The row's own link stays a link. */

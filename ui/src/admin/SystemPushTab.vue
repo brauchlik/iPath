@@ -113,7 +113,7 @@ function cancel() {
           <p class="hint" data-testid="push-appnote">{{ t('admin.push.appNote') }}</p>
           <p class="hint state" :class="{ bad: settings.state === 'KeyMissing' || settings.state === 'KeyUnreadable' }" data-testid="push-state">{{ stateText }}</p>
           <p v-if="sourceText" class="hint" data-testid="push-source">{{ sourceText }}</p>
-          <div class="srow">
+          <div class="srow swonly">
             <div class="slab"><b>{{ t('admin.push.enabled') }}</b><small>{{ t('admin.push.enabledHint') }}</small></div>
             <div class="ctl"><SwitchControl v-model="form.enabled" :label="t('admin.push.enabled')" testid="push-enabled" /></div>
           </div>

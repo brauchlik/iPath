@@ -1317,7 +1317,7 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 /* UIMOB1 (4): the window block (the group header with its icon bar) is tighter on a phone: less padding above and below the title and the icon row, the same buttons and order. */
 @media (max-width: 600px) {
   .winblock .wb-title { padding-top: 2px; padding-bottom: 2px; }
-  .winblock .toolbar { padding: 2px 6px; gap: 2px; row-gap: 2px; }
+  .winblock .toolbar { padding: 2px 6px; }
   .winblock .wb-meta { padding: 2px 12px 4px; }
 }
 
@@ -1327,12 +1327,11 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 @media (pointer: coarse) {
   .btn, .sbtn, .wbtn, .mini, .chip, .seg button { min-height: 44px; }
   .sbtn, .wbtn, .mini { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .sbtn { margin: 4px 8px 4px 0; }
+  .sbtn { margin: 4px 0; }
   .ib, .md-x, .tb, .bn, .rtb, .rtb.small, .pw .eye { min-width: 44px; min-height: 44px; }
   .ib, .md-x { width: 44px; height: 44px; }
   .toolbar { gap: 8px; row-gap: 8px; }
   .filters, .pfoot, .md-foot { gap: 8px; }
-  .composer .row.end { gap: 8px; }
 }
 
 /* UIMOB1 (5a): the footer of every dialog (ModalDialog). On a touch screen its buttons are 44 px high; on a phone width two buttons share the footer in two equal halves (the primary on the right),
@@ -1346,4 +1345,16 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
   .md-foot > button, .md-foot > a { flex: 1 1 0; min-width: 0; margin: 0; justify-content: center; text-align: center; overflow-wrap: anywhere; }
   .md-foot:has(> button:nth-of-type(3)) { flex-direction: column; }
   .md-foot:has(> button:nth-of-type(3)) > button, .md-foot:has(> button:nth-of-type(3)) > a { flex: none; width: 100%; }
+}
+
+/* UIMOB1 (5), fix round: the rows whose own, more specific rules would otherwise keep the compact size or gap on a touch screen. */
+@media (pointer: coarse) {
+  /* The composer: Send is as high as Cancel. */
+  .compose .crow .btn.send, .composer .btn.send { height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; justify-content: center; }
+  /* Link-styled action buttons in action rows (Edit, Remove comment, Discard draft, the notification actions); not a text link in running text. */
+  .ann-actions .linkbtn, .compose .crow .linkbtn, .nh .linkbtn, .nmore .linkbtn, .nlist .acts .linkbtn, .npanel .acts .linkbtn { min-height: 44px; display: inline-flex; align-items: center; }
+  /* The group icon bar keeps the 8 px gap although its phone rule is more specific. */
+  .toolbar, .winblock .toolbar { gap: 8px; row-gap: 8px; }
+  /* The removable filter chips of the phone filter bar. */
+  .fcompact .chip.rm { min-height: 44px; }
 }
