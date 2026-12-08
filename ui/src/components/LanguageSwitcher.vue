@@ -5,7 +5,9 @@ import { setLocale } from '../i18n';
 import { isLocale, localeNames, supportedLocales } from '../i18n/locale';
 import { offeredLocales, useSystemStatus } from '../session/useSystemStatus';
 
-defineProps<{ testid?: string }>();
+// labelled: the label shows (the account menu's row "Language: Deutsch"); else it is read by screen readers only.
+defineProps<{ testid?: string; labelled?: boolean }>();
+const emit = defineEmits<{ changed: [locale: string] }>();
 const { t, locale } = useI18n();
 const id = useId();
 // S1: only the languages the system admin switched on (English always, and the one in use).
@@ -18,13 +20,14 @@ async function change(event: Event) {
     await setLocale(select.value);
     // Shows English again when the chosen language could not be loaded.
     select.value = locale.value;
+    emit('changed', locale.value);
   }
 }
 </script>
 
 <template>
   <span class="lang">
-    <label class="sr-only" :for="id">{{ t('common.language') }}</label>
+    <label :class="{ 'sr-only': !labelled }" :for="id">{{ t('common.language') }}</label>
     <select :id="id" class="langsel" :value="locale" :data-testid="testid ?? 'language'" @change="change">
       <option v-for="code in offered" :key="code" :value="code" :lang="code">{{ localeNames[code] }}</option>
     </select>

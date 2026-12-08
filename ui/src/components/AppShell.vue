@@ -163,6 +163,10 @@ onBeforeUnmount(() => {
             <b>{{ fullName || me.account.userName }}</b>
             <small>{{ me.account.userName }}</small>
           </div>
+          <!-- UIMOB2: the language lives here, reachable from every page on a phone and on the desktop (the drawer has no copy of it). -->
+          <div class="mrow langmenu" data-testid="menu-language-row">
+            <LanguageSwitcher labelled testid="menu-language" />
+          </div>
           <RouterLink class="mitem" to="/profile" @click="menuOpen = false">{{ t('shell.nav.myProfile') }}</RouterLink>
           <RouterLink class="mitem" to="/my/notification-settings" data-testid="menu-notification-settings" @click="menuOpen = false">{{ t('notif.page.title') }}</RouterLink>
           <RouterLink class="mitem" to="/account/security" data-testid="menu-security" @click="menuOpen = false">{{ t('security.menu') }}</RouterLink>
@@ -267,9 +271,6 @@ onBeforeUnmount(() => {
             <RouterLink class="nav" active-class="on" to="/help" data-testid="drawer-help">
               <Icon class="ic" name="newspaper" /><span class="lab">{{ t('shell.util.help') }}</span>
             </RouterLink>
-            <div class="nav langrow">
-              <Icon class="ic" name="language" /><LanguageSwitcher testid="drawer-language" />
-            </div>
           </div>
         </div>
       </nav>
