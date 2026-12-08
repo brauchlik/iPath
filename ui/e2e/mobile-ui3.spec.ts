@@ -211,15 +211,15 @@ test('group page and case page at 390 px: search on its own row, "Mark all as re
 
   const page = await phone(browser, member.page);
   await page.goto(`/groups/${made.body.id}`);
+  // UIMOB1: on a phone the search field and the filter panel (chips, Mark all as read) sit behind two icons.
+  await page.getByTestId('case-search-toggle').click();
   const search = page.getByTestId('case-search').locator('xpath=ancestor::label');
   await expect(search).toBeVisible();
+  await page.getByTestId('case-filter-toggle').click();
   const markAll = page.getByTestId('mark-all');
   await expect(markAll).toContainText('Mark all as read');
   await expect(markAll).toHaveAccessibleName('Mark all as read');
-  const s = (await search.boundingBox())!;
-  const c = (await page.getByTestId('case-unread').boundingBox().catch(() => null)) ?? (await markAll.boundingBox())!;
-  expect(s.width).toBeGreaterThan(300);
-  expect(c.y).toBeGreaterThan(s.y + s.height - 1);
+  expect((await search.boundingBox())!.width).toBeGreaterThan(300);
   expect(await noSidewaysScroll(page)).toBe(true);
 
   await page.goto(`/cases/${started.body.id}`);

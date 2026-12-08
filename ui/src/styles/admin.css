@@ -65,9 +65,7 @@
 .ib2 { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; color: var(--accent); flex: none; }
 .roles { display: flex; flex-direction: column; gap: 6px; }
 .roles > span { font-size: 12px; color: var(--text-3); }
-.tog { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
-.tog.on { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
-.tog:disabled { cursor: default; opacity: .7; }
+.rrow { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--surface); color: var(--text); cursor: pointer; }
 .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 /* ADMUSER1: the account actions of a user are one line (desktop only): no wrapping, a very narrow window scrolls the row. */
 .acts.acts1 { flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
@@ -239,6 +237,7 @@
    of the primary cell (`.pline`, hidden above 600 px). The list scrolls on instead of paging (AdminGrid, `.gmore`). */
 .pline, .pfirst { display: none; }
 .dt-row.rowlink { cursor: pointer; }
+.dt-row.rowlink:active .dt-td { background: var(--accent-soft); }
 .gmore { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; color: var(--text-3); font-size: 13px; }
 .gmore .note { flex-basis: 100%; text-align: center; }
 .gretry { padding: 0 14px 14px; margin: 0; }
@@ -278,4 +277,45 @@
   .mgrid .tbar .combo, .mgrid .tbar .combo.add { order: 3; flex: 1 1 100%; min-width: 0; display: block; }
   .mgrid .combo input[type=text] { width: 100%; box-sizing: border-box; min-height: 40px; }
   .mgrid .combo .addall { margin-top: 8px; }
+}
+
+/* UIMOB1 (1): the settings row of every admin settings tab (system settings, e-mail, push, sign-in providers; the languages tab keeps its own row styles): the title with its help text left, the
+   control right. The tabs only set the width of their wide field (`--ctl-wide`). Up to 600 px title, help text and field stack, the field at the full
+   width; a row whose only control is a switch stays one line (text left, switch right). */
+.sset .srow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
+.sset .srow .slab { flex: 1; min-width: 0; }
+.sset .srow .slab b { display: block; font-weight: 600; }
+.sset .srow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
+.sset .srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; max-width: 60%; }
+.sset .srow .ctl input:not([type=checkbox]):not([type=file]) { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 0; }
+.sset .srow .ctl select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; min-width: 200px; max-width: 100%; }
+.sset .srow .ctl input[type=number] { width: 80px; }
+.sset .srow .ctl input.wide { width: var(--ctl-wide, 280px); max-width: 100%; }
+.sset .srow .ctl.signin { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .sset .srow:not(.swonly) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sset .srow:not(.swonly) .ctl { flex-wrap: wrap; max-width: 100%; }
+  .sset .srow .ctl input.wide, .sset .srow .ctl select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .sset .srow .ctl input[type=number] { width: 100%; max-width: 120px; }
+  .sset .srow .ctl.signin, .sset .srow .ctl.keyctl { justify-content: flex-start; }
+  .sset .srow .ctl .pw { flex-wrap: wrap; max-width: 100%; }
+  .sset .srow .ctl .pw input { width: 100%; }
+  .sset .srow:not(.swonly) .ctl > input:not([type=number]), .sset .srow:not(.swonly) .ctl > .pw { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
+}
+
+/* UIMOB1 (3): a row that opens its target on a click anywhere in the row (useRowLink, rowClick.ts): the pointer, a light hover, a darker press. The row's own link stays a link. */
+tr.rowlink, li.rowlink { cursor: pointer; }
+tr.rowlink:hover > td { background: var(--surface-2); }
+tr.rowlink:active > td { background: var(--accent-soft); }
+li.rowlink:hover { background: var(--surface-2); }
+li.rowlink:active { background: var(--accent-soft); }
+
+/* UIMOB1 (5): touch-sized admin buttons, see main.css (pointer: coarse). */
+@media (pointer: coarse) {
+  .abtn, .abtn.sm, .gchip, .gpager button, .mgrid .icon { min-height: 44px; }
+  .abtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .ib2, .mgrid .icon, .gpager button { min-width: 44px; }
+  .ib2 { width: 44px; height: 44px; }
+  .gpager, .gchips, .acts, .adminrow, .adminactions, .tbar { gap: 8px; }
+  .acts.acts1 { gap: 8px; }
 }

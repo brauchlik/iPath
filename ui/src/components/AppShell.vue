@@ -60,6 +60,13 @@ async function toggleDrawer() {
   }
 }
 
+// UIMOB1: a menu entry that opens a dialog instead of navigating closes the menus first, as a navigation does (the route watch above): neither the account menu nor the side drawer stays open behind the dialog.
+function openFeedback() {
+  menuOpen.value = false;
+  drawerOpen.value = false;
+  feedbackOpen.value = true;
+}
+
 async function closeDrawer() {
   drawerOpen.value = false;
   await nextTick();
@@ -160,7 +167,7 @@ onBeforeUnmount(() => {
           <RouterLink class="mitem" to="/my/notification-settings" data-testid="menu-notification-settings" @click="menuOpen = false">{{ t('notif.page.title') }}</RouterLink>
           <RouterLink class="mitem" to="/account/security" data-testid="menu-security" @click="menuOpen = false">{{ t('security.menu') }}</RouterLink>
           <RouterLink class="mitem" to="/account/devices" data-testid="menu-devices" @click="menuOpen = false">{{ t('devices.menu') }}</RouterLink>
-          <button type="button" class="mitem" data-testid="give-feedback" @click="menuOpen = false; feedbackOpen = true">{{ t('feedback.menu') }}</button>
+          <button type="button" class="mitem" data-testid="give-feedback" @click="openFeedback">{{ t('feedback.menu') }}</button>
           <button type="button" class="mitem" @click="signOut">{{ t('shell.signOut') }}</button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { groupSortFromQuery, groupSortToQuery, sortAfterClick, sortGroups, type 
 import { badgeText, badgeTitle } from '../content/badgeCount';
 import Icon from '../components/Icon.vue';
 import { useGroups } from '../content/useGroups';
+import { useRowLink } from '../content/useRowLink';
 import { useSession } from '../session/useSession';
 import AppShell from '../components/AppShell.vue';
 import SubscriptionDialog from '../components/SubscriptionDialog.vue';
@@ -16,6 +17,7 @@ const me = useSession().me;
 const { groups, failed, ensure, refreshCounts } = useGroups();
 const route = useRoute();
 const router = useRouter();
+const rowLink = useRowLink();
 
 // MOBILE-UI3: the home page's community rows lead here with ?community=<id>: only the groups the user is in, of that community. The key lives in the
 // address like the other list state. The list is the user's own groups, so a community the user is not in (or an unknown id) shows an empty list.
@@ -75,7 +77,7 @@ onMounted(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in shown" :key="group.id" :data-group="group.id">
+          <tr v-for="group in shown" :key="group.id" :data-group="group.id" v-bind="rowLink(`/groups/${group.id}`)">
             <td><RouterLink class="link" :to="`/groups/${group.id}`">{{ group.name }}</RouterLink></td>
             <td class="hide-phone">{{ group.communityName }}</td>
             <td class="hide-phone">

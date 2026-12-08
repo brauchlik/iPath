@@ -123,6 +123,7 @@ onBeforeUnmount(() => {
 .sb-msg { color: var(--ok); font-size: 12.5px; overflow-wrap: anywhere; }
 .sb-msg.bad { color: var(--bad); }
 .sb-btn { min-height: 36px; }
+@media (pointer: coarse) { .sb-btn { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) {
   .sb:not(.ghost) { animation: sb-in .16s ease-out; }
   .dialog .sb:not(.ghost) { animation: none; }

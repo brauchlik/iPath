@@ -10,6 +10,7 @@ import type { ApiFailure } from '../api/http';
 import AdminDetailPage from '../admin/AdminDetailPage.vue';
 import AdminDetailTabs from '../admin/AdminDetailTabs.vue';
 import AdminGrid from '../admin/AdminGrid.vue';
+import SwitchControl from '../admin/SwitchControl.vue';
 import CommunityQuestionnairesTab from '../admin/CommunityQuestionnairesTab.vue';
 import CommunityTaskSettings from '../admin/CommunityTaskSettings.vue';
 import MembershipGrid from '../admin/MembershipGrid.vue';
@@ -233,9 +234,9 @@ onMounted(load);
                 <div class="slab"><label for="c-portal">{{ t('admin.community.portalText') }}</label></div>
                 <div class="sctl"><textarea id="c-portal" v-model="form.portalText" class="inp" rows="4" /></div>
               </div>
-              <div class="fld srow">
+              <div class="fld srow swrow">
                 <div class="slab"><label for="c-registrations">{{ t('admin.community.registrations') }}</label></div>
-                <div class="sctl"><input id="c-registrations" v-model="form.acceptsRegistrations" type="checkbox"></div>
+                <div class="sctl"><SwitchControl id="c-registrations" v-model="form.acceptsRegistrations" :label="t('admin.community.registrations')" testid="community-registrations" /></div>
               </div>
               <div class="fld srow">
                 <div class="slab">
@@ -244,25 +245,25 @@ onMounted(load);
                 </div>
                 <div class="sctl"><input id="c-alert-address" v-model="form.applicationAlertAddress" class="inp" type="email" maxlength="200" data-testid="community-alert-address"></div>
               </div>
-              <div class="fld srow">
+              <div class="fld srow swrow">
                 <div class="slab">
                   <label for="c-case-details">{{ t('admin.community.caseDetails') }}</label>
                   <p class="hint">{{ t('admin.community.caseDetailsHint') }}</p>
                 </div>
-                <div class="sctl"><input id="c-case-details" v-model="form.caseDetailsInSubject" type="checkbox" data-testid="community-case-details"></div>
+                <div class="sctl"><SwitchControl id="c-case-details" v-model="form.caseDetailsInSubject" :label="t('admin.community.caseDetails')" testid="community-case-details" /></div>
               </div>
             </FoldPanel>
             <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan')">
-              <div class="fld srow">
+              <div class="fld srow swrow">
                 <div class="slab">
                   <label for="c-slide-scan">{{ t('shell.settings.slideScan.label') }}</label>
                   <p class="hint">{{ t('admin.community.slideScanHint') }}</p>
                 </div>
                 <div class="sctl">
-                  <select id="c-slide-scan" :value="form.slideScan ? 'on' : 'off'" class="inp narrow" data-testid="community-slide-scan" @change="form.slideScan = ($event.target as HTMLSelectElement).value === 'on'">
-                    <option value="off">{{ t('shell.settings.slideScan.off') }}</option>
-                    <option value="on">{{ t('shell.settings.slideScan.on') }}</option>
-                  </select>
+                  <SwitchControl
+                    id="c-slide-scan" v-model="form.slideScan" :label="t('shell.settings.slideScan.label')" :on-text="t('shell.settings.slideScan.on')" :off-text="t('shell.settings.slideScan.off')"
+                    testid="community-slide-scan"
+                  />
                 </div>
               </div>
               <div v-if="sysAdmin && (community.storageProfiles.length > 1 || storageNotConfigured)" class="fld srow">

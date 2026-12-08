@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { saveMailbox, type EmailImportSettings, type MailboxAfterImport, type MailboxSecurity } from '../api/emailImport';
 import StickySaveBar from '../components/StickySaveBar.vue';
+import SwitchControl from './SwitchControl.vue';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { isStale, problemText } from './emailImportText';
@@ -156,9 +157,9 @@ async function save() {
         <option v-for="g in settings.groups" :key="g.id" :value="g.id">{{ groupLabel(g) }}</option>
       </select>
     </div>
-    <label class="cm"><input v-model="form.publishDirectly" type="checkbox" data-testid="mailimport-publish"><span>{{ t('admin.mailimport.publishLabel') }}</span></label>
+    <label class="cm"><SwitchControl v-model="form.publishDirectly" :label="t('admin.mailimport.publishLabel')" testid="mailimport-publish" /><span>{{ t('admin.mailimport.publishLabel') }}</span></label>
     <p class="hintline">{{ t('admin.mailimport.publishHint') }}</p>
-    <label class="cm"><input v-model="form.requireSenderCheck" type="checkbox" data-testid="mailimport-check"><span>{{ t('admin.mailimport.checkLabel') }}</span></label>
+    <label class="cm"><SwitchControl v-model="form.requireSenderCheck" :label="t('admin.mailimport.checkLabel')" testid="mailimport-check" /><span>{{ t('admin.mailimport.checkLabel') }}</span></label>
     <p class="hintline">{{ t('admin.mailimport.checkHint') }}</p>
 
     <div class="field two">
@@ -199,7 +200,7 @@ async function save() {
         <input id="mi-maxfiles" v-model="form.maxAttachments" class="inp short" inputmode="numeric" data-testid="mailimport-maxfiles">
       </div>
     </div>
-    <label class="cm"><input v-model="form.enabled" type="checkbox" data-testid="mailimport-enabled"><span>{{ t('admin.mailimport.enabledLabel') }}</span></label>
+    <label class="cm"><SwitchControl v-model="form.enabled" :label="t('admin.mailimport.enabledLabel')" testid="mailimport-enabled" /><span>{{ t('admin.mailimport.enabledLabel') }}</span></label>
 
     <p v-if="stale" class="hintline"><button type="button" class="sbtn" data-testid="mailimport-reload" @click="emit('reload')">{{ t('admin.mailimport.reload') }}</button></p>
     <StickySaveBar
@@ -217,6 +218,6 @@ async function save() {
 .sel { width: auto; min-width: 0; }
 .two { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .state { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
-.cm { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; }
-.hintline { margin: 2px 0 10px 26px; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
+.cm { display: flex; align-items: center; gap: 10px; padding: 2px 0; overflow-wrap: anywhere; }
+.hintline { margin: 2px 0 10px 46px; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
 </style>

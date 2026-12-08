@@ -116,8 +116,9 @@ test('the case list uses the two-line phone layout under 560 px, 40 px filters, 
   await expect(who).toBeVisible();
   expect((await who.boundingBox())!.height).toBeGreaterThan(8);
   await expect(who).toHaveCSS('pointer-events', 'none');
-  const chip = page.getByTestId('case-search').locator('xpath=ancestor::label');
-  expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  // UIMOB1: on a phone the search field sits behind the search icon (44 px).
+  const searchToggle = page.getByTestId('case-search-toggle');
+  expect((await searchToggle.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   expect((await page.getByTestId('case-sort').boundingBox())!.height).toBeGreaterThanOrEqual(40);
   expect(await noSidewaysScroll(page)).toBe(true);
   await page.context().close();

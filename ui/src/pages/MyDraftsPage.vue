@@ -6,6 +6,7 @@ import { getMyHiddenCases } from '../api/content';
 import type { HiddenCase } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
 import { useGroups } from '../content/useGroups';
+import { useRowLink } from '../content/useRowLink';
 import { formatShortDate } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { pageTitle } from '../session/pageTitle';
@@ -17,11 +18,13 @@ import Icon from '../components/Icon.vue';
 // an icon each (mockup 01 v2). A draft opens on its case page in the edit form (WIZ4b; the page has "Continue in the wizard"), an unpublished case on its case page.
 const { t, locale } = useI18n();
 const router = useRouter();
+const rowLink = useRowLink();
 const session = useSession();
 const { refreshCounts } = useGroups();
 const status = ref<'loading' | 'ready' | 'error'>('loading');
 const errorKey = ref('');
 const cases = ref<HiddenCase[]>([]);
+const linkOf = (item: HiddenCase) => (item.state === 'Draft' ? `/cases/${item.id}?edit=1` : `/cases/${item.id}`);
 
 onMounted(async () => {
   pageTitle.value = { key: 'shell.drafts.title' };
@@ -53,7 +56,7 @@ onMounted(async () => {
       <div v-else-if="status === 'error'" class="note bad" role="alert">{{ t(errorKey) }}</div>
       <p v-else-if="cases.length === 0" class="empty" data-testid="drafts-empty">{{ t('shell.drafts.empty') }}</p>
       <ul v-else class="draftlist" data-testid="drafts-list">
-        <li v-for="item in cases" :key="item.id" :data-case="item.id">
+        <li v-for="item in cases" :key="item.id" :data-case="item.id" v-bind="rowLink(linkOf(item))">
           <span
             class="sti" :class="{ warn: item.state === 'Unpublished' }" role="img"
             :title="t(item.state === 'Draft' ? 'shell.drafts.draftTip' : 'shell.drafts.unpublishedTip')"
@@ -61,7 +64,7 @@ onMounted(async () => {
             :data-testid="item.state === 'Draft' ? 'icon-draft' : 'icon-unpublished'"
           ><Icon :name="item.state === 'Draft' ? 'edit' : 'visibility_off'" size="18" /></span>
           <span>
-            <RouterLink class="link" :to="item.state === 'Draft' ? `/cases/${item.id}?edit=1` : `/cases/${item.id}`">{{ item.title || t('shell.wizard.untitled') }}</RouterLink>
+            <RouterLink class="link" :to="linkOf(item)">{{ item.title || t('shell.wizard.untitled') }}</RouterLink>
             <small>{{ item.groupName }}</small>
           </span>
           <time :datetime="item.enteredOn">{{ formatShortDate(item.enteredOn, locale as Locale) }}</time>

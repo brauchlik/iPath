@@ -9,6 +9,7 @@ import TableBusy from '../components/TableBusy.vue';
 import { chipCountsRefresher } from './chipCounts';
 import Icon from '../components/Icon.vue';
 import { appendUnique, createLoadSequence, hasMoreRows } from './endlessRows';
+import { followRow, rowAction } from '../content/rowClick';
 
 // The one grid of every admin list (Users, Groups, Communities, Questionnaires): PrimeVue's DataTable in lazy mode, unstyled and
 // dressed with our tokens (admin.css). Only this file knows PrimeVue, so the library can be swapped. The list state (page, page
@@ -204,14 +205,21 @@ function change(patch: Partial<GridRequest>, keepPage = false) {
   void reload(false);
 }
 
-// MOBILE-UI3: the whole row is the target when it has a link (the link in the first cell stays the real anchor: keyboard, middle click, a screen
-// reader). A click on anything interactive inside the row (a link, a button, a checkbox) keeps its own meaning.
+// MOBILE-UI3, UIMOB1: the whole row is the target when it has a link (the link in the first cell stays the real anchor: keyboard, middle click, a screen
+// reader). A click on anything interactive inside the row (a link, a button, a checkbox) keeps its own meaning; ctrl, meta, shift and a middle click open a new tab (rowClick.ts).
 function onRowClick(event: { originalEvent: Event; data: unknown }) {
   const to = props.rowLink?.(event.data as Row);
+  if (!to) return;
   const click = event.originalEvent as MouseEvent;
-  if (!to || click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
-  if ((click.target as HTMLElement | null)?.closest('a, button, input, select, textarea, label, summary')) return;
-  void router.push(to);
+  followRow(router, to, rowAction(click, (click.currentTarget as Element | null) ?? null, window.getSelection()?.toString() ?? ''));
+}
+
+// A middle click on a row opens its target in a new tab (the DataTable has no event for it): found from the row element.
+function onRowAux(event: MouseEvent) {
+  const row = (event.target as Element | null)?.closest('tr.rowlink');
+  const link = row?.querySelector('a.dt-first');
+  if (!row || !link || rowAction(event, row) !== 'tab') return;
+  window.open((link as HTMLAnchorElement).href, '_blank', 'noopener');
 }
 
 const classOf = (row: Row) => [props.rowClass?.(row), props.rowLink?.(row) ? 'rowlink' : undefined];
@@ -296,7 +304,7 @@ onBeforeUnmount(() => {
         bodyRow: { class: 'dt-row' },
       }"
       :row-class="(row: unknown) => classOf(row as Row)"
-      @sort="onSort" @row-click="onRowClick"
+      @sort="onSort" @row-click="onRowClick" @auxclick="onRowAux"
     >
       <Column
         v-for="(c, i) in columns" :key="c.key" :field="c.key" :header="c.label" :sortable="c.sortable"

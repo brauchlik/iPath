@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { getCases } from '../api/content';
 import type { ApiResult } from '../api/http';
 import type { CaseListItem, CasePage } from '../api/types';
-import { ariaSortOf, caseColumns, caseSorts, chipsFor, emptyListState, listApiQuery, listStateFromQuery, listStateToQuery, rememberListState, searchMinLength, sortAfterHeaderClick, type CaseSort, type ChipKey, type HeaderColumn, type ListKind, type ListState } from '../content/caseList';
+import { activeChipCount, activeFilters, ariaSortOf, caseColumns, caseSorts, chipsFor, emptyListState, listApiQuery, listStateFromQuery, listStateToQuery, rememberListState, searchMinLength, sortAfterHeaderClick, type CaseSort, type ChipKey, type HeaderColumn, type ListKind, type ListState } from '../content/caseList';
 import { rowColumns } from '../content/caseListColumns';
 import { loadOutcome } from '../content/loadOutcome';
 import { casePageSize, pageRange } from '../content/paging';
@@ -52,6 +52,10 @@ const loadingMore = ref(false);
 const listEl = ref<HTMLElement | null>(null);
 const sentinel = ref<HTMLElement | null>(null);
 const searchInput = ref(state.value.search);
+// UIMOB1: on a phone the search field and the chips sit behind two icons (a slim row); an active filter shows as a badge on its icon and as a removable chip.
+const searchShown = ref(false);
+const panelOpen = ref(false);
+const searchField = ref<HTMLInputElement | null>(null);
 const phone = ref(false);
 // LIVE1: the cases that arrived by a live event after this list was (re)loaded, of this list's scope (a group's list: that group; the
 // New cases list: any), each once and only while not in the list. The list itself is never changed by an event: the line offers a reload.
@@ -73,6 +77,8 @@ const newArrivals = computed(() => {
 });
 const range = computed(() => (cases.value ? pageRange(cases.value.page, cases.value.pageSize, cases.value.totalCount) : null));
 const filtered = computed(() => state.value.search.trim().length >= searchMinLength || state.value.mine || state.value.unread || state.value.drafts);
+const active = computed(() => activeFilters(state.value, chips.value));
+const chipCount = computed(() => activeChipCount(active.value));
 const columns = computed(() => rowColumns(cases.value));
 const showGroup = computed(() => props.kind !== 'group');
 const gridClass = computed(() => (columns.value.detail ? 'four' : 'three'));
@@ -125,6 +131,23 @@ function onSearch() {
     if (text === state.value.search.trim() || (text.length > 0 && text.length < searchMinLength)) return;
     setState({ search: text }, true);
   }, 300);
+}
+
+async function toggleSearch() {
+  searchShown.value = !searchShown.value;
+  if (searchShown.value) {
+    await nextTick();
+    searchField.value?.focus();
+  }
+}
+
+function removeFilter(filter: 'search' | ChipKey) {
+  if (filter === 'search') {
+    searchInput.value = '';
+    setState({ search: '' });
+  } else {
+    setState({ [filter]: false });
+  }
 }
 
 function clearFilters() {
@@ -235,7 +258,49 @@ defineExpose({ reload: load });
     <button type="button" class="sbtn" @click="load">{{ t('shell.retry') }}</button>
   </template>
   <template v-else-if="cases && range">
-    <div class="filters">
+    <div v-if="phone" class="filters fcompact" data-testid="case-filters-compact">
+      <div class="cbar">
+        <button
+          type="button" class="ibtn2" :class="{ on: searchShown || active.includes('search') }" :aria-expanded="searchShown" :aria-label="t('shell.caseList.searchOpen')"
+          data-testid="case-search-toggle" @click="toggleSearch"
+        >
+          <Icon name="search" size="22" /><span v-if="active.includes('search')" class="fbadge" aria-hidden="true">1</span>
+        </button>
+        <button
+          type="button" class="ibtn2" :class="{ on: panelOpen || chipCount > 0 }" :aria-expanded="panelOpen" aria-controls="case-filter-panel"
+          :aria-label="chipCount > 0 ? `${t('shell.caseList.filters')} (${t('shell.caseList.filtersActive', { n: chipCount })})` : t('shell.caseList.filters')"
+          data-testid="case-filter-toggle" @click="panelOpen = !panelOpen"
+        >
+          <Icon name="filter_list" size="22" /><span v-if="chipCount > 0" class="fbadge" aria-hidden="true" data-testid="case-filter-count">{{ chipCount }}</span>
+        </button>
+        <span class="grow" />
+        <select class="sortsel" :value="state.sort" :aria-label="t('shell.caseList.sortLabel')" data-testid="case-sort" @change="setState({ sort: ($event.target as HTMLSelectElement).value as CaseSort })">
+          <option v-for="sort in sortChoices" :key="sort" :value="sort">{{ sortLabel(sort) }}</option>
+        </select>
+      </div>
+      <label v-if="searchShown" class="search">
+        <Icon name="search" size="20" />
+        <input ref="searchField" v-model="searchInput" type="search" :placeholder="t('shell.caseList.search')" :aria-label="t('shell.caseList.search')" maxlength="100" data-testid="case-search" @input="onSearch">
+      </label>
+      <div v-if="panelOpen" id="case-filter-panel" class="fpanel" data-testid="case-filter-panel">
+        <button
+          v-for="chip in chips" :key="chip" type="button" class="chip" :class="{ on: state[chip] }" :aria-pressed="state[chip]"
+          :disabled="state.drafts && chip !== 'drafts'" :data-testid="chipTestIds[chip]" @click="toggle(chip)"
+        >
+          {{ t(chipLabels[chip]) }}
+        </button>
+        <slot name="toolbar" :page="cases" />
+      </div>
+      <div v-if="active.length > 0" class="achips" data-testid="active-filters">
+        <button
+          v-for="filter in active" :key="filter" type="button" class="chip on rm" :data-testid="`active-${filter}`"
+          :aria-label="t('shell.caseList.removeFilter', { name: filter === 'search' ? state.search.trim() : t(chipLabels[filter]) })" @click="removeFilter(filter)"
+        >
+          <span class="rmtext">{{ filter === 'search' ? `“${state.search.trim()}”` : t(chipLabels[filter]) }}</span> <Icon name="close" size="16" />
+        </button>
+      </div>
+    </div>
+    <div v-else class="filters">
       <label class="search">
         <Icon name="search" size="20" />
         <input v-model="searchInput" type="search" :placeholder="t('shell.caseList.search')" :aria-label="t('shell.caseList.search')" maxlength="100" data-testid="case-search" @input="onSearch">

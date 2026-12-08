@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { checkStorageForm, checkStorageProfile, saveStorageProfile, setStorageCommunities, type StorageCheckResult, type StorageSettings } from '../api/storage';
 import StickySaveBar from '../components/StickySaveBar.vue';
+import SwitchControl from './SwitchControl.vue';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { checkText, fieldHintText, fieldText, isConflict, problemText, secretHintText, secretLabelText, typeText } from './storageText';
@@ -157,7 +158,7 @@ async function save() {
 
     <div v-for="f in typeFields" :key="f.name" class="field">
       <label v-if="f.kind === 'Flag'" class="cm">
-        <input type="checkbox" :checked="values[f.name] !== 'false'" :disabled="readOnly" :data-testid="`storage-field-${f.name}`" @change="values[f.name] = ($event.target as HTMLInputElement).checked ? 'true' : 'false'">
+        <SwitchControl :model-value="values[f.name] !== 'false'" :label="fieldText(t, te, type, f.name)" :disabled="readOnly" :testid="`storage-field-${f.name}`" @update:model-value="values[f.name] = $event ? 'true' : 'false'" />
         <span>{{ fieldText(t, te, type, f.name) }}</span>
       </label>
       <div v-if="f.kind !== 'Flag'" class="lbl"><label :for="`storage-field-${f.name}`">{{ fieldText(t, te, type, f.name) }}<template v-if="f.required"> *</template></label></div>
@@ -229,7 +230,7 @@ async function save() {
 .comm { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .comm legend { font-size: 12.5px; color: var(--text-2); padding: 0; margin-bottom: 4px; }
 .list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
-.cm { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; }
+.cm { display: flex; align-items: center; gap: 10px; padding: 2px 0; overflow-wrap: anywhere; }
 .cm small { color: var(--text-3); }
 .checkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .res { font-size: 13px; overflow-wrap: anywhere; }

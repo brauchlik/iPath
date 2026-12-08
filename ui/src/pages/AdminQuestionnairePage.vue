@@ -15,6 +15,7 @@ import type { Locale } from '../i18n/locale';
 import type { FhirQuestionnaire } from '../questionnaires/fhir';
 import QuestionnaireSettingsTab from '../questionnaires/QuestionnaireSettingsTab.vue';
 import { ownerRoute } from '../questionnaires/usedBy';
+import { useRowLink } from '../content/useRowLink';
 import { pageTitle } from '../session/pageTitle';
 import Icon from '../components/Icon.vue';
 
@@ -24,6 +25,7 @@ import Icon from '../components/Icon.vue';
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const rowLink = useRowLink();
 const status = ref<'loading' | 'ready' | 'notFound' | 'error'>('loading');
 const detail = ref<QuestionnaireDetail | null>(null);
 const json = ref<FhirQuestionnaire | null>(null);
@@ -141,7 +143,7 @@ onMounted(async () => {
               <table class="mt">
                 <thead><tr><th>{{ t('questionnaire.usageTab.owner') }}</th><th>{{ t('questionnaire.usageTab.kind') }}</th><th>{{ t('questionnaire.usage') }}</th></tr></thead>
                 <tbody>
-                  <tr v-for="owner in detail.usedBy" :key="`${owner.kind}${owner.id}${owner.usage}`" data-testid="q-used-by-row">
+                  <tr v-for="owner in detail.usedBy" :key="`${owner.kind}${owner.id}${owner.usage}`" data-testid="q-used-by-row" v-bind="rowLink(ownerRoute(owner))">
                     <td><RouterLink class="link" :to="ownerRoute(owner)">{{ owner.name }}</RouterLink></td>
                     <td>{{ owner.kind === 'Community' ? t('questionnaire.usageTab.community') : t('questionnaire.usageTab.group') }}</td>
                     <td>{{ usageLabel(owner.usage) }}</td>

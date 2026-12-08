@@ -343,8 +343,10 @@ dialog.mdialog[open] { display: flex; flex-direction: column; }
 .panel .later { color: var(--text-3); font-size: 12.5px; border-top: 1px dashed var(--line); padding-top: 10px; margin: 0 0 12px; }
 .pfoot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .ok-text { color: var(--ok); font-size: 12.5px; }
-.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 6px; }
-.seg button { border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+/* UIMOB1: a segment is for three or more options and never wraps vertically: on a narrow screen it gets tighter, and a still wider one scrolls inside its own box. */
+.seg { display: inline-flex; flex-wrap: nowrap; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; margin-top: 6px; }
+.seg button { flex: none; border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) { .seg button { padding: 6px 10px; font-size: 12.5px; } }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .seg button:disabled { cursor: default; opacity: .7; }
@@ -361,6 +363,9 @@ dialog.mdialog[open] { display: flex; flex-direction: column; }
 .panel .srow .sctl .hint { margin-top: 6px; }
 .panel .srow .err { grid-column: 1 / -1; margin: 0; }
 .panel .srow.stack { grid-template-columns: minmax(0, 1fr); }
+/* UIMOB1: a row with an on/off switch stays one line at every width: the text left, the switch right. */
+.panel .srow.swrow { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.panel .srow.swrow .slab { grid-column: 1; }
 @container settings (max-width: 620px) {
   .panel .srow { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1294,3 +1299,62 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 .bsel .bsel-clear { position: absolute; top: 0; right: 0; width: 34px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; color: var(--text-3); cursor: pointer; border-radius: 0 6px 6px 0; }
 .bsel .bsel-clear:hover { color: var(--text); }
 .bsel .bsel-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* UIMOB1 (4): the filter bar of a case list on a phone: one slim row (search icon, filter icon, sort), the field and the chips behind the icons, and a removable chip
+   per active filter, so a filtered list always says so. */
+.fcompact { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 8px 0 6px; }
+.fcompact .cbar { display: flex; align-items: center; gap: 8px; }
+.fcompact .cbar .grow { flex: 1; }
+.fcompact .cbar .sortsel { min-width: 0; max-width: 55%; }
+.ibtn2 { position: relative; width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text-2); cursor: pointer; }
+.ibtn2.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ibtn2 .fbadge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.fcompact .search { flex: none; }
+.fcompact .fpanel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.fcompact .achips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fcompact .chip.rm { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; max-width: 100%; }
+.fcompact .chip.rm .rmtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* UIMOB1 (4): the window block (the group header with its icon bar) is tighter on a phone: less padding above and below the title and the icon row, the same buttons and order. */
+@media (max-width: 600px) {
+  .winblock .wb-title { padding-top: 2px; padding-bottom: 2px; }
+  .winblock .toolbar { padding: 2px 6px; }
+  .winblock .wb-meta { padding: 2px 12px 4px; }
+}
+
+/* UIMOB1 (5): touch-sized controls. On a screen that is touched (pointer: coarse, not a width) every button and button-like control is at least 44 px high, an icon button 44 x 44, and neighbouring
+   buttons are 8 px apart. A mouse keeps the compact sizes. Text links inside running text (a, .link, .linkbtn) are not touched. The segments, the group toolbar and the room toolbar keep
+   their joined or measured layout; their buttons only get taller (the toolbar re-measures and shows the rest behind its "+n"). */
+@media (pointer: coarse) {
+  .btn, .sbtn, .wbtn, .mini, .chip, .seg button { min-height: 44px; }
+  .sbtn, .wbtn, .mini { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .sbtn { margin: 4px 0; }
+  .ib, .md-x, .tb, .bn, .rtb, .rtb.small, .pw .eye { min-width: 44px; min-height: 44px; }
+  .ib, .md-x { width: 44px; height: 44px; }
+  .toolbar { gap: 8px; row-gap: 8px; }
+  .filters, .pfoot, .md-foot { gap: 8px; }
+}
+
+/* UIMOB1 (5a): the footer of every dialog (ModalDialog). On a touch screen its buttons are 44 px high; on a phone width two buttons share the footer in two equal halves (the primary on the right),
+   three or more stack at the full width, in order, the primary last (at the bottom). */
+@media (pointer: coarse) {
+  .md-foot > button, .md-foot > a { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .md-foot { gap: 8px; }
+  .md-foot > .grow { display: none; }
+  .md-foot > button, .md-foot > a { flex: 1 1 0; min-width: 0; margin: 0; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+  .md-foot:has(> button:nth-of-type(3)) { flex-direction: column; }
+  .md-foot:has(> button:nth-of-type(3)) > button, .md-foot:has(> button:nth-of-type(3)) > a { flex: none; width: 100%; }
+}
+
+/* UIMOB1 (5), fix round: the rows whose own, more specific rules would otherwise keep the compact size or gap on a touch screen. */
+@media (pointer: coarse) {
+  /* The composer: Send is as high as Cancel. */
+  .compose .crow .btn.send, .composer .btn.send { height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; justify-content: center; }
+  /* Link-styled action buttons in action rows (Edit, Remove comment, Discard draft, the notification actions); not a text link in running text. */
+  .ann-actions .linkbtn, .compose .crow .linkbtn, .nh .linkbtn, .nmore .linkbtn, .nlist .acts .linkbtn, .npanel .acts .linkbtn { min-height: 44px; display: inline-flex; align-items: center; }
+  /* The group icon bar keeps the 8 px gap although its phone rule is more specific. */
+  .toolbar, .winblock .toolbar { gap: 8px; row-gap: 8px; }
+  /* The removable filter chips of the phone filter bar. */
+  .fcompact .chip.rm { min-height: 44px; }
+}

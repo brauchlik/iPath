@@ -96,9 +96,9 @@ onMounted(async () => {
 .lhead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .lhead h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .lrow { display: flex; align-items: center; gap: 24px; padding: 11px 18px; border-bottom: 1px solid var(--line); }
-.lrow .slab { flex: 1; }
+.lrow .slab { flex: 1; min-width: 0; }
 .lrow .slab b { display: block; font-weight: 600; }
-.lrow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; }
+.lrow .slab small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
 .hint { color: var(--text-3); font-size: 12.5px; }
 .pct { color: var(--text-2); font-size: 13px; min-width: 48px; text-align: right; }
 </style>
