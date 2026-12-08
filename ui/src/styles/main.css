@@ -1320,3 +1320,17 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
   .winblock .toolbar { padding: 2px 6px; gap: 2px; row-gap: 2px; }
   .winblock .wb-meta { padding: 2px 12px 4px; }
 }
+
+/* UIMOB1 (5): touch-sized controls. On a screen that is touched (pointer: coarse, not a width) every button and button-like control is at least 44 px high, an icon button 44 x 44, and neighbouring
+   buttons are 8 px apart. A mouse keeps the compact sizes. Text links inside running text (a, .link, .linkbtn) are not touched. The segments, the group toolbar and the room toolbar keep
+   their joined or measured layout; their buttons only get taller (the toolbar re-measures and shows the rest behind its "+n"). */
+@media (pointer: coarse) {
+  .btn, .sbtn, .wbtn, .mini, .chip, .seg button { min-height: 44px; }
+  .sbtn, .wbtn, .mini { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .sbtn { margin: 4px 8px 4px 0; }
+  .ib, .md-x, .tb, .bn, .rtb, .rtb.small, .pw .eye { min-width: 44px; min-height: 44px; }
+  .ib, .md-x { width: 44px; height: 44px; }
+  .toolbar { gap: 8px; row-gap: 8px; }
+  .filters, .pfoot, .md-foot { gap: 8px; }
+  .composer .row.end { gap: 8px; }
+}

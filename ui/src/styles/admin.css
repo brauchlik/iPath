@@ -308,3 +308,13 @@ tr.rowlink:hover > td { background: var(--surface-2); }
 tr.rowlink:active > td { background: var(--accent-soft); }
 li.rowlink:hover { background: var(--surface-2); }
 li.rowlink:active { background: var(--accent-soft); }
+
+/* UIMOB1 (5): touch-sized admin buttons, see main.css (pointer: coarse). */
+@media (pointer: coarse) {
+  .abtn, .abtn.sm, .gchip, .gpager button, .mgrid .icon { min-height: 44px; }
+  .abtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .ib2, .mgrid .icon, .gpager button { min-width: 44px; }
+  .ib2 { width: 44px; height: 44px; }
+  .gpager, .gchips, .acts, .adminrow, .adminactions, .tbar { gap: 8px; }
+  .acts.acts1 { gap: 8px; }
+}
