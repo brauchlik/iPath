@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { confirmEmail } from '../api/account';
+import { confirmEmail, confirmEmailChange } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import { consumeLinkParams } from '../account/linkFragment';
 import PublicLayout from '../components/PublicLayout.vue';
@@ -13,18 +13,20 @@ type State = 'checking' | 'incomplete' | Outcome;
 const { t } = useI18n();
 const state = ref<State>('checking');
 const failureKey = ref('');
+// EMAIL3: the same page confirms a new address (the link carries it); its texts say so, and nothing here signs anyone in.
+const addressChange = ref(false);
 const heading = ref<HTMLElement | null>(null);
 
 // The link is used once; the outcome (never the token) stays in the history entry, so Back and Reload show it again.
-function keptOutcome(): { outcome: Outcome; failureKey: string } | null {
+function keptOutcome(): { outcome: Outcome; failureKey: string; addressChange: boolean } | null {
   const kept = window.history.state?.confirmOutcome;
   return kept && ['confirmed', 'invalid', 'failed'].includes(kept.outcome)
-    ? { outcome: kept.outcome, failureKey: typeof kept.failureKey === 'string' ? kept.failureKey : '' }
+    ? { outcome: kept.outcome, failureKey: typeof kept.failureKey === 'string' ? kept.failureKey : '', addressChange: kept.addressChange === true }
     : null;
 }
 
 function keepOutcome(outcome: Outcome) {
-  window.history.replaceState({ ...window.history.state, confirmOutcome: { outcome, failureKey: failureKey.value } }, '');
+  window.history.replaceState({ ...window.history.state, confirmOutcome: { outcome, failureKey: failureKey.value, addressChange: addressChange.value } }, '');
 }
 
 onMounted(async () => {
@@ -32,11 +34,13 @@ onMounted(async () => {
   const kept = link ? null : keptOutcome();
   if (kept) {
     failureKey.value = kept.failureKey;
+    addressChange.value = kept.addressChange;
     state.value = kept.outcome;
   } else if (!link) {
     state.value = 'incomplete';
   } else {
-    const result = await confirmEmail(link);
+    addressChange.value = link.email !== undefined;
+    const result = link.email !== undefined ? await confirmEmailChange({ ...link, email: link.email }) : await confirmEmail(link);
     if (result.ok) {
       state.value = 'confirmed';
     } else if (result.code === 'Account.InvalidToken' || (result.status === 400 && result.code === null)) {
@@ -62,18 +66,18 @@ onMounted(async () => {
       </template>
       <template v-else-if="state === 'confirmed'">
         <div class="big-ic" aria-hidden="true"><Icon name="check_circle" size="30" /></div>
-        <h1 ref="heading" tabindex="-1">{{ t('account.confirm.confirmedTitle') }}</h1>
-        <p class="sub">{{ t('account.confirm.confirmedText') }}</p>
+        <h1 ref="heading" tabindex="-1">{{ t(addressChange ? 'account.confirm.changedTitle' : 'account.confirm.confirmedTitle') }}</h1>
+        <p class="sub">{{ t(addressChange ? 'account.confirm.changedText' : 'account.confirm.confirmedText') }}</p>
         <div class="grow" />
         <RouterLink class="btn" to="/login">{{ t('account.confirm.signIn') }}</RouterLink>
       </template>
       <template v-else-if="state === 'invalid'">
         <div class="big-ic" aria-hidden="true">!</div>
         <h1 ref="heading" tabindex="-1">{{ t('account.confirm.invalidTitle') }}</h1>
-        <p class="sub">{{ t('account.confirm.invalidText') }}</p>
+        <p class="sub">{{ t(addressChange ? 'account.confirm.changeInvalidText' : 'account.confirm.invalidText') }}</p>
         <div class="grow" />
         <RouterLink class="btn" to="/login">{{ t('account.confirm.signIn') }}</RouterLink>
-        <p class="alt"><RouterLink to="/account/check-mail">{{ t('account.confirm.newLink') }}</RouterLink></p>
+        <p v-if="!addressChange" class="alt"><RouterLink to="/account/check-mail">{{ t('account.confirm.newLink') }}</RouterLink></p>
       </template>
       <template v-else-if="state === 'incomplete'">
         <div class="big-ic" aria-hidden="true">!</div>

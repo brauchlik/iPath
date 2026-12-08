@@ -333,6 +333,7 @@ public abstract class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetim
 
         // Every test of a class shares one client address; only the rate limit tests run with a real limit.
         builder.UseSetting("RateLimiting:Account:PermitLimit", RateLimitPermits.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:OwnEmail:PermitLimit", RateLimitPermits.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimiting:PasswordForgot:PermitLimit", PasswordForgotPermits.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("Account:ForgotPasswordMinimumResponse", ForgotPasswordFloor.ToString("c", CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimiting:MemberLookup:PermitLimit", MemberLookupPermits.ToString(CultureInfo.InvariantCulture));

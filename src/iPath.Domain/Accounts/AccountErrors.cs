@@ -28,6 +28,14 @@ public static class AccountErrors
     public static readonly Error EmailIsUserName =
         Error.Conflict("Account.EmailIsUserName", "This email address is another account's user name.");
 
+    // EMAIL3: the new address of the own-address change is the address the account has already.
+    public static readonly Error EmailUnchanged =
+        Error.Validation("Account.EmailUnchanged", "Email", "This is already the address of your account.");
+
+    // EMAIL3: an admin's own address changes through the profile form (current password, and the code for a system admin), not the admin user page.
+    public static readonly Error OwnEmailViaProfile =
+        Error.Conflict("Account.OwnEmailViaProfile", "Change your own email address on your Security page.");
+
     public static readonly Error UserNameTaken =
         Error.Conflict("Account.UserNameTaken", "This user name is already taken.");
 

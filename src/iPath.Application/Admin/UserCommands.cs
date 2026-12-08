@@ -224,6 +224,8 @@ public static class ChangeUserNameHandler
     }
 }
 
+// EMAIL3: an admin's own address is not changed here (it would be switched at once and lock the admin out until it is confirmed); the profile's Security page
+// takes the current password, the code for a system admin, and keeps the old address until the new one is confirmed.
 // Default (A5 brief): the new address is unconfirmed. A confirmation link goes to it and a short notice to the old one;
 // until the link is used the account cannot sign in (Identity also renews the security stamp, which ends its sessions).
 public sealed record ChangeEmail(Guid UserId, string? Email);
@@ -233,16 +235,25 @@ public static class ChangeEmailHandler
     public static async Task<Result<Unit, Error>> Handle(
         ChangeEmail command,
         IAuthorizer authorizer,
+        IAdminStepUp stepUp,
         UserManager<User> users,
         IMailQueue mail,
         AccountSettings settings,
+        ICurrentUser currentUser,
         IOperationClock clock,
         CancellationToken ct)
     {
-        var target = await AdminTarget.FindAsync(authorizer, users, command.UserId, ct);
+        // EMAIL3 fix round: changing a person's address is as good as taking the account over (the reset mail goes to the new address), so it needs the
+        // verified session of the admin like setting a password does, for every target.
+        var target = await AdminTarget.FindAsync(authorizer, users, command.UserId, ct, stepUp);
         if (target.IsFailure)
         {
             return target.Error;
+        }
+
+        if (command.UserId == currentUser.AccountId)
+        {
+            return AccountErrors.OwnEmailViaProfile;
         }
 
         var email = AccountRules.ValidEmail(command.Email?.Normalize(NormalizationForm.FormC));

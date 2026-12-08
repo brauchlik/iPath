@@ -3,25 +3,47 @@
 @switch (Part)
 {
     case MailPart.Subject:
-        <text>Confirm your new iPath email address</text>
+        <text>@(Model.ByOwner ? "Confirm the new email address of your iPath account" : "Confirm your new iPath email address")</text>
         break;
     case MailPart.Html:
         <html>
         <body>
             <p>Hello @Model.UserName</p>
-            <p>An iPath administrator changed the email address of your account to this one. Please confirm it; you can sign in again once it is confirmed:</p>
-            <p><a href="@Model.Link">Confirm my email address</a></p>
-            <p>If you do not know why this happened, ignore this mail and tell an administrator.</p>
+            @if (Model.ByOwner)
+            {
+                <p>Someone, probably you, asked to change the email address of the iPath account "@Model.UserName" to this one. Until you confirm it the account keeps its old address and nothing changes:</p>
+                <p><a href="@Model.Link">Change the account's email address to this one</a></p>
+                <p>If you did not ask for this, ignore this mail; nothing will change. The link works once and expires.</p>
+            }
+            else
+            {
+                <p>An iPath administrator changed the email address of your account to this one. Please confirm it; you can sign in again once it is confirmed:</p>
+                <p><a href="@Model.Link">Confirm my email address</a></p>
+                <p>If you do not know why this happened, ignore this mail and tell an administrator.</p>
+            }
         </body>
         </html>
         break;
     default:
-        <text>Hello @Model.UserName
+        if (Model.ByOwner)
+        {
+            <text>Hello @Model.UserName
+
+Someone, probably you, asked to change the email address of the iPath account "@Model.UserName" to this one. Until you confirm it the account keeps its old address and nothing changes:
+
+@Model.Link
+
+If you did not ask for this, ignore this mail; nothing will change. The link works once and expires.</text>
+        }
+        else
+        {
+            <text>Hello @Model.UserName
 
 An iPath administrator changed the email address of your account to this one. Please confirm it; you can sign in again once it is confirmed:
 
 @Model.Link
 
 If you do not know why this happened, ignore this mail and tell an administrator.</text>
+        }
         break;
 }

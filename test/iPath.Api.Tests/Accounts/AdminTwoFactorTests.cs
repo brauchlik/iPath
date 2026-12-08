@@ -29,7 +29,7 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public enum Route { Password, GrantAdmin, RevokeAdmin, CreateToken, WeakenSettings, MailSettings, SignInGoogle, SignInOidc, PushSave, StorageSave, StorageRemove, StorageDefault, StorageCheck, MailboxSave, MailboxRemove }
+    public enum Route { Password, GrantAdmin, RevokeAdmin, CreateToken, WeakenSettings, MailSettings, SignInGoogle, SignInOidc, PushSave, StorageSave, StorageRemove, StorageDefault, StorageCheck, MailboxSave, MailboxRemove, Email }
 
     private const string StepUp = "Admin.TwoFactorStepUpRequired";
 
@@ -135,6 +135,7 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
     [InlineData(Route.StorageCheck)]
     [InlineData(Route.MailboxSave)]
     [InlineData(Route.MailboxRemove)]
+    [InlineData(Route.Email)]
     public async Task SensitiveRoutes_NoTwoFactor_UnverifiedSession_VerifiedSession(Route route)
     {
         var (admin, account) = await AdminAsync($"tfa-{route}");
@@ -150,6 +151,29 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
         var done = await CallAsync(unverified, route);
         done.StatusCode.Should().BeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Created, HttpStatusCode.OK);
         (await CallAsync(unverified, route)).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, "the verified session needs no further code");
+    }
+
+    // EMAIL3: a system admin's change of their own address goes through the same guard (the other accounts need no code). The change renews the security
+    // stamp, which ends the verified mark of the session (as a password change does), so the next request asks for a code again.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task OwnEmailChange_SystemAdmin_NeedsTheCodeOfTheSession_OthersNeedNone()
+    {
+        var (admin, account) = await AdminAsync("tfa-own");
+        var newEmail = Mailpit.Recipient("tfa-own-new");
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(admin, newEmail, account.Password), HttpStatusCode.Forbidden, "Admin.TwoFactorRequired");
+
+        var secret = await EnrolAsync(admin);
+        NextStep();
+        using var unverified = await SignedInAsync(account);
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(unverified, newEmail, account.Password), HttpStatusCode.Forbidden, StepUp);
+        (await VerifyAsync(unverified, Code(secret))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await ChangeOwnEmailAsync(unverified, newEmail, account.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await _factory.ReceivedMailAsync(newEmail, 1, Ct)).Subject.Should().Be("Confirm the new email address of your iPath account");
+        await AccountTests.AssertProblemAsync(await ChangeOwnEmailAsync(unverified, newEmail, account.Password), HttpStatusCode.Forbidden, StepUp);
+
+        var (plain, plainAccount) = await _factory.SignedInClientAsync("tfa-plain", Ct);
+        (await ChangeOwnEmailAsync(plain, Mailpit.Recipient("tfa-plain-new"), plainAccount.Password)).StatusCode.Should().Be(HttpStatusCode.Accepted);
     }
 
     // Only what weakens a guard needs the code: the other settings, the Developer role, revoking a token.
@@ -415,6 +439,9 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
 
     private Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/confirm", new { code }, Ct);
 
+    private Task<HttpResponseMessage> ChangeOwnEmailAsync(HttpClient client, string newEmail, string? password) =>
+        client.PostAsJsonAsync("/api/account/email/change", new { newEmail, currentPassword = password }, Ct);
+
     private Task<HttpResponseMessage> VerifyAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/verify", new { code }, Ct);
 
     private Task<HttpResponseMessage> DisableAsync(HttpClient client, string password, string code) => client.PostAsJsonAsync("/api/account/two-factor/disable", new { password, code }, Ct);
@@ -515,6 +542,10 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
             case Route.Password:
                 var target = await _factory.CreateAccountAsync("tfa-pw", Ct);
                 return await client.PutAsJsonAsync($"/api/admin/users/{target.Id}/password", new { password = "Fresh-Pw-4Qz!x" }, Ct);
+            case Route.Email:
+                // EMAIL3 fix round: another person's address (any target) is as sensitive as their password.
+                var moved = await _factory.CreateAccountAsync("tfa-em", Ct);
+                return await client.PutAsJsonAsync($"/api/admin/users/{moved.Id}/email", new { email = Mailpit.Recipient("tfa-em-new") }, Ct);
             case Route.GrantAdmin:
                 var plain = await _factory.CreateAccountAsync("tfa-gr", Ct);
                 return await client.PutAsync($"/api/admin/users/{plain.Id}/roles/Admin", null, Ct);

@@ -9,6 +9,10 @@ public sealed record AccountSettings(Uri PublicBaseUrl, IReadOnlyList<ProfileFie
     // The token travels in the fragment, which a browser never sends to a server, so it cannot reach an access log.
     public string ConfirmEmailLink(Guid userId, string token) => Link("account/confirm-email", userId, token);
 
+    // EMAIL3: the same page; the new address travels with the token, which is bound to it (nothing is stored as pending).
+    public string ChangeEmailLink(Guid userId, string newEmail, string token) =>
+        $"{new Uri(PublicBaseUrl, "account/confirm-email")}#userId={userId}&email={Uri.EscapeDataString(newEmail)}&token={Uri.EscapeDataString(token)}";
+
     public string ResetPasswordLink(Guid userId, string token) => Link("account/reset-password", userId, token);
 
     // The page where an account lists and removes its paired devices.

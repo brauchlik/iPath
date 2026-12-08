@@ -24,6 +24,9 @@ public static class RateLimits
     // R31: "forgot password" mails an address on a stranger's request: its own budget per client address, stricter than the account endpoints.
     public const string PasswordForgot = "password-forgot";
 
+    // EMAIL3: asking for a new address mails a link to any address the caller names: its own budget per signed-in caller, apart from the per-address one.
+    public const string OwnEmail = "own-email";
+
     // Adding a community member by email tells whether an address has an account (decision Q1): per signed-in caller.
     public const string MemberLookup = "member-lookup";
     public const string MemberSearch = "member-search";
@@ -213,6 +216,9 @@ public static class AuthenticationSetup
         var passwordForgot = configuration.GetSection("RateLimiting:PasswordForgot");
         var passwordForgotLimit = passwordForgot.GetValue("PermitLimit", 5);
         var passwordForgotWindow = passwordForgot.GetValue("Window", TimeSpan.FromMinutes(10));
+        var ownEmail = configuration.GetSection("RateLimiting:OwnEmail");
+        var ownEmailLimit = ownEmail.GetValue("PermitLimit", 5);
+        var ownEmailWindow = ownEmail.GetValue("Window", TimeSpan.FromHours(1));
         var memberLookup = configuration.GetSection("RateLimiting:MemberLookup");
         var memberLookupLimit = memberLookup.GetValue("PermitLimit", 30);
         var memberLookupWindow = memberLookup.GetValue("Window", TimeSpan.FromMinutes(1));
@@ -353,6 +359,9 @@ public static class AuthenticationSetup
             o.AddPolicy(RateLimits.PasswordForgot, context => RateLimitPartition.GetFixedWindowLimiter(
                 $"password-forgot:{SignInAddress.Key(context.Connection.RemoteIpAddress)}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = passwordForgotLimit, Window = passwordForgotWindow, QueueLimit = 0 }));
+            o.AddPolicy(RateLimits.OwnEmail, context => RateLimitPartition.GetFixedWindowLimiter(
+                $"own-email:{context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? $"{context.Connection.RemoteIpAddress}"}",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = ownEmailLimit, Window = ownEmailWindow, QueueLimit = 0 }));
             o.AddPolicy(RateLimits.Account, context => RateLimitPartition.GetFixedWindowLimiter(
                 $"{SignInAddress.Key(context.Connection.RemoteIpAddress)}|{(context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 }));

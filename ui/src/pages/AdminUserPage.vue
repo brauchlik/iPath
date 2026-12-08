@@ -14,6 +14,7 @@ import NotBuilt from '../admin/NotBuilt.vue';
 import SwitchControl from '../admin/SwitchControl.vue';
 import { failText } from '../admin/failText';
 import { formatDateTime } from '../i18n/formatDate';
+import { useSession } from '../session/useSession';
 import type { Locale } from '../i18n/locale';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import ProfilePanel from '../components/ProfilePanel.vue';
@@ -21,6 +22,7 @@ import Icon from '../components/Icon.vue';
 
 // One page for one user, after the Blazor admin (UserProfileAdmin): Account, Profile (the shared ProfilePanel), then the memberships.
 const { t, locale } = useI18n();
+const me = useSession().me;
 const route = useRoute();
 const router = useRouter();
 const userId = String(route.params.id);
@@ -32,6 +34,8 @@ const confirming = ref<'lock' | 'ban' | null>(null);
 const editing = ref<'userName' | 'email' | null>(null);
 const draft = ref('');
 const user = computed(() => detail.value?.user);
+// EMAIL3: an admin's own address is not changed here (the server refuses it); it goes through the Security page.
+const isOwnAccount = computed(() => me.value?.account.id.toLowerCase() === userId.toLowerCase());
 // The tab is in the address (/admin/users/{id}/{tab}), as the Blazor page has {panel}; the default is the first.
 const tabs = computed(() => [
   { key: 'account', label: t('admin.user.tab.accountProfile') },
@@ -128,9 +132,10 @@ onMounted(load);
                     <label for="au-email">{{ t('admin.user.email') }}</label>
                     <div class="row">
                       <input id="au-email" type="email" :value="editing === 'email' ? draft : user.email" :disabled="editing !== 'email'" @input="draft = ($event.target as HTMLInputElement).value">
-                      <button type="button" class="ib2" :title="t(editing === 'email' ? 'common.save' : 'admin.user.edit')" data-testid="edit-email" @click="edit('email')"><Icon :name="editing === 'email' ? 'check' : 'edit'" size="18" /></button>
+                      <button v-if="!isOwnAccount" type="button" class="ib2" :title="t(editing === 'email' ? 'common.save' : 'admin.user.edit')" data-testid="edit-email" @click="edit('email')"><Icon :name="editing === 'email' ? 'check' : 'edit'" size="18" /></button>
                       <button v-if="editing === 'email'" type="button" class="ib2" :title="t('common.cancel')" @click="editing = null"><Icon name="close" size="18" /></button>
                     </div>
+                    <p v-if="isOwnAccount" class="sub" data-testid="own-email-hint">{{ t('admin.user.ownEmail') }} <RouterLink to="/account/security">{{ t('security.title') }}</RouterLink></p>
                   </div>
                 </div>
                 <div class="fld2">

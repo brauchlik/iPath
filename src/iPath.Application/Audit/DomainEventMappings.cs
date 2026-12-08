@@ -220,6 +220,7 @@ public static class DomainEventMappings
         AlertsRestored e => [Audit(userId, e.OccurredOn, "AlertsRestored", UserObjectType, e.UserId, new { })],
         SignInBlocksCleared e => [Audit(userId, e.OccurredOn, "AddressBlocksCleared", UserObjectType, e.UserId, new { e.Count, e.Via, e.Operator })],
         UserNameChanged e => [Audit(userId, e.OccurredOn, "UserNameChanged", UserObjectType, e.UserId, new { Old = e.OldUserName, New = e.NewUserName })],
+        EmailChangeRequested e => [Audit(userId, e.OccurredOn, "EmailChangeRequested", UserObjectType, e.UserId, new { })],
         EmailChanged e => [Audit(userId, e.OccurredOn, "EmailChanged", UserObjectType, e.UserId, new { Old = e.OldEmail, New = e.NewEmail })],
         ReactivationStarted e => [Audit(
             userId,

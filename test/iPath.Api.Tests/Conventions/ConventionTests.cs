@@ -137,7 +137,7 @@ public sealed class ConventionTests
     // the entry page (nobody is signed in) and the sample mail (no endpoint); A6 adds the two anonymous pages for
     // registration (the current general terms, the front-page registration), and the lookup the anonymous confirm-email
     // endpoint uses to take the communities' turns (its answer never leaves the server); D1 the per-address sign-in
-    // limit (anonymous, before the login). The authorizer refuses a banned account (User.ActRefusal), so this is also
+    // limit (anonymous, before the login); EMAIL3 the link that confirms a new address (anonymous like confirm-email: the token is the proof). The authorizer refuses a banned account (User.ActRefusal), so this is also
     // the one ban check on every write of a live session. A new handler must either ask
     // the authorizer or be added here on purpose.
     [Fact(Timeout = TestTimeouts.Flow)]
@@ -153,6 +153,7 @@ public sealed class ConventionTests
         withoutAuthorizer.Should().BeEquivalentTo(
             "RegisterAccountHandler",
             "ConfirmEmailHandler",
+            "ConfirmEmailChangeHandler",
             "GetPendingApplicationCommunitiesHandler",
             "ResendConfirmationHandler",
             "LogInHandler",

@@ -43,14 +43,16 @@ public sealed record RegistrationAttemptMail(string UserName) : IMailModel
 }
 
 // To the new address an admin gave the account: confirm it to sign in again. Not under the per-address cap below,
-// which guards against strangers, not admins.
-public sealed record EmailChangedConfirmMail(string UserName, string Link) : IMailModel
+// which guards against strangers, not admins. EMAIL3: ByOwner: the owner asked for it (the account keeps its old address until the link is used);
+// that mail is under the cap, because anyone with an account can name any address.
+public sealed record EmailChangedConfirmMail(string UserName, string Link, bool ByOwner = false) : IMailModel
 {
     public static string TemplateName => "EmailChangedConfirm";
 }
 
-// To the old address: a short notice only; it does not name the new address.
-public sealed record EmailChangedNoticeMail(string UserName) : IMailModel
+// To the old address: a short notice only; it does not name the new address. ByOwner (EMAIL3): the owner confirmed the change, not an administrator.
+// Requested (with ByOwner): sent when the change is only asked for, nothing has changed yet.
+public sealed record EmailChangedNoticeMail(string UserName, bool ByOwner = false, bool Requested = false) : IMailModel
 {
     public static string TemplateName => "EmailChangedNotice";
 }
@@ -62,13 +64,17 @@ internal static class AccountMailLimit
     public const int PerHour = 3;
 
     private static readonly string[] Templates =
-        [ConfirmAddressMail.TemplateName, PasswordLinkMail.TemplateName, RegistrationAttemptMail.TemplateName];
+        [ConfirmAddressMail.TemplateName, PasswordLinkMail.TemplateName, RegistrationAttemptMail.TemplateName, EmailChangedConfirmMail.TemplateName];
 
     public static async Task<bool> AllowsAsync(IAppDbContext db, string recipient, DateTimeOffset now, CancellationToken ct)
     {
         var since = now - TimeSpan.FromHours(1);
+
+        // Spellings of one address are one address (EMAIL3: a caller can choose the recipient of a mail); "+tags" cannot be closed here, the account's own limit bounds those.
+        // EmailChangedConfirm is also queued by the admin's change of an address (not capped itself, but counted).
+        var normalized = recipient.ToUpperInvariant();
         var queued = await db.MailMessages
-            .CountAsync(m => m.Recipient == recipient && Templates.Contains(m.TemplateName) && m.CreatedOn > since, ct);
+            .CountAsync(m => m.Recipient.ToUpper() == normalized && Templates.Contains(m.TemplateName) && m.CreatedOn > since, ct);
         return queued < PerHour;
     }
 }
