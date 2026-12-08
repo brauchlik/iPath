@@ -365,6 +365,33 @@ public abstract partial class LegacyGroupImportTests
         details.Counts.Should().Contain(new LegacyImportCount("Comment", LegacyRowOutcome.Imported, null, 1));
     }
 
+    // NOTIF2: importing and re-importing cases publishes nothing through the notification path: no bell row, no new-case mail, nothing about cases that
+    // were published before the go-live (there is no backfill job that reads old cases). The imported people take over their accounts between the runs,
+    // so they could be told if anything wanted to.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Import_FirstAndSecondRun_CreateNoNotificationAndNoNewCaseMail()
+    {
+        var s = await ScenarioAsync();
+        var client = await DeveloperAdminAsync();
+        var before = await NotificationAndMailCountsAsync();
+
+        await ImportAsync(client, s.Group);
+        await _factory.SaveAsync(
+            db =>
+            {
+                foreach (var user in db.Users.Where(u => u.ImportedOn != null && u.TakenOverOn == null))
+                {
+                    user.TakeOver("test", _factory.Time.GetUtcNow());
+                }
+            },
+            Ct);
+        await _content.ExecuteAsync($"UPDATE objects SET data = REPLACE(data, 'Befund', 'Revidiert') WHERE id = {s.Case}", Ct);
+        var second = await ImportAsync(client, s.Group);
+
+        second.Counts.Should().Contain(new LegacyImportCount("Case", LegacyRowOutcome.Updated, null, 1));
+        (await NotificationAndMailCountsAsync()).Should().Be(before);
+    }
+
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Import_LegacyTitleChanged_AppliedOnTheNextRun()
     {
@@ -1381,6 +1408,11 @@ public abstract partial class LegacyGroupImportTests
             await Task.Delay(100, Ct);
         }
     }
+
+    private Task<(int Notifications, int NewCaseMails)> NotificationAndMailCountsAsync() =>
+        _factory.WithDbContextAsync(async db => (
+            await db.Notifications.CountAsync(Ct),
+            await db.MailMessages.CountAsync(m => m.TemplateName == "NewCase", Ct)));
 
     private Task<(int Cases, int Documents, int Images, int Comments, int Members, int Moderators, int Groups, int Communities)> RowCountsAsync() =>
         _factory.WithDbContextAsync(async db => (

@@ -641,6 +641,17 @@ Storing a Slide Scan (a file the server classifies as a slide, kind `Wsi`) needs
 
 The migration `QPREV2ExistingQuestionnairesSummary` (Sqlite and Postgres, data only, no schema change) sets the text mode of every questionnaire that was on **Answer list** to **Summary** when it is applied (the case page then shows the short summary instead of the long list). Questionnaires on **Template** or **Summary** are not touched. Existing questionnaires are switched to Summary by the migration QPREV2 on the day it runs on a server (it is part of the update); authors can switch back to the answer list in the settings tab of the questionnaire. Down does nothing (the old choice is not kept).
 
+## Mail per new case (NOTIF2)  [TESTED on Sqlite and Postgres with Mailpit; no real mail server]
+
+When a case is published for the first time, every member of its group who follows new cases gets **one mail**: subject "New case: <body site> · <material>" (en, de or fr, by the person's "language of new-case mails"), body with the group, its community and a link. Nothing else of the case is in a mail. Read this before the first deploy of a version that has it:
+
+- **On by default for everybody.** A member with no stored subscription (practically everybody) follows new cases, so from the day this version runs, each effective member who can act and has a confirmed address gets a mail per newly published case, in English until they save another language in their profile. People switch it off, filter by body site or case type, or choose the daily summary in "My notification settings".
+- **Imported accounts that have not signed in are excluded** (the rule that decides who "can act": an imported account is active only after its owner took it over). They start receiving mail the day they sign in; expect a wave of settings changes then.
+- **Old cases never mail.** Only the first publication of a case does; importing or re-importing cases (the legacy import) publishes nothing and there is no backfill. The one bulk path is the mail import with "publish directly" on: the first run over an old mailbox publishes cases and mails the groups' people.
+- **At most 30 of these mails per person and hour**, over all groups. Cases over the cap keep their bell notification and are in the daily summary for those who use it; they are not mailed later.
+- **How to switch it off.** Administration > System > Settings > Notifications > **Mail per new case** (system-wide; on by default). Off: no new-case mail is created at all, the bell notifications stay, account mails (confirm, reset) are not affected. Pausing mail sending or having no sender also writes no new-case mails (they are not queued for later). Each community can also turn the details off in its Basics tab ("Case details in mail subject": the subject is then "New case in <group>").
+- A group's own case-type list (if it has one) may be shown in a subject: keep patient-related words out of it.
+
 ## 7. Where to look when something fails  [UNTESTED]
 
 | Symptom | Look here |

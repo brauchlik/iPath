@@ -238,6 +238,131 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await GroupSubscriptionAsync(a, s.Group))["isDefault"]!.GetValue<bool>().Should().BeTrue();
     }
 
+    // An imported account that has not signed in yet (ImportedOn set, TakenOverOn empty) is neither a bell recipient nor a mail recipient; the next case after
+    // the takeover mails it. The rollout protection for the thousands of imported people rests on this.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_ImportedAccountNotTakenOver_GetsNothing_UntilTheyTakeOver()
+    {
+        var s = await SceneAsync("nc-imp");
+        var imported = await MemberAsync(s, "nc-imp-a");
+        await _factory.MakeUnableToActAsync(imported.Account.Id, UnableToAct.AwaitingTakeover);
+
+        var first = await PublishAsync(s, caseType: "biopsy", site: null);
+
+        (await NewCaseMailCountAsync(imported)).Should().Be(0);
+        (await BellRowsAsync(imported, first)).Should().BeEmpty();
+
+        await _factory.SaveAsync(db => db.Users.Single(u => u.Id == imported.Account.Id).TakeOver("test", _factory.Time.GetUtcNow()), Ct);
+        var second = await PublishAsync(s, caseType: "biopsy", site: null);
+
+        (await NewCaseMailCountAsync(imported)).Should().Be(1);
+        (await BellRowsAsync(imported, second)).Should().Equal("CaseNew");
+    }
+
+    // The "type:" entries of a group's stored filter list are not body sites, and the body-site codes are not case types, for every reader of the list: the
+    // new-case event and the comment event. X: only a case-type list that matches. Y: body site C34 plus a matching type (the site does not match). Z: only a
+    // matching body site. Replacing BodySiteCodes by FilterCodes where the filter is read would fail X (and the comment row) or Z.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_TypeEntriesAreNotBodySites_AndBodySitesAreNotTypes_BothDirections()
+    {
+        var s = await SceneAsync("nc-prefix");
+        var x = await MemberAsync(s, "nc-prefix-x");
+        var y = await MemberAsync(s, "nc-prefix-y");
+        var z = await MemberAsync(s, "nc-prefix-z");
+        await SubscribeAsync(x, s.Group, anyComment: true, caseTypes: ["biopsy"], useProfile: false);
+        await SubscribeAsync(y, s.Group, sites: ["C34"], caseTypes: ["biopsy"], useProfile: false);
+        await SubscribeAsync(z, s.Group, anyComment: true, sites: ["C92"], useProfile: false);
+
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: "C92.0");
+
+        (await NewCaseMailCountAsync(x)).Should().Be(1, "a list of only case types is no body-site filter");
+        (await NewCaseMailCountAsync(y)).Should().Be(0, "its body site does not match");
+        (await NewCaseMailCountAsync(z)).Should().Be(1, "a list of only body sites is no case-type filter");
+
+        (await s.Publisher.Client.PostAsJsonAsync($"/api/cases/{caseId}/comments", new { text = "A comment." }, Ct)).StatusCode.Should().Be(HttpStatusCode.Created);
+        await _factory.PublishCommentsAsync(Ct);
+        (await BellRowsAsync(x, caseId)).Should().BeEquivalentTo(["CaseNew", "CaseComment"], "the comment event reads only the body sites of the list");
+        (await BellRowsAsync(z, caseId)).Should().BeEquivalentTo(["CaseNew", "CaseComment"]);
+    }
+
+    // The system switch and a paused queue: no mail row at all, the publication succeeds, the bell row stays. (No sender set up takes the same branch of
+    // the code; this host always has one, so only the two switches are exercised.)
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_SystemSwitchOff_OrSendingPaused_NoMailRow_PublicationSucceeds_BellRowStays()
+    {
+        var s = await SceneAsync("nc-off");
+        var a = await MemberAsync(s, "nc-off-a");
+        var admin = (await _factory.SignedInClientAsync("nc-off-admin", Ct, Roles.Admin)).Client;
+        try
+        {
+            (await ReadSettingsAsync(admin))["mailPerNewCase"]!.GetValue<bool>().Should().BeTrue("on by default");
+
+            await SetMailPerNewCaseAsync(admin, false);
+            var switchedOff = await PublishAsync(s, caseType: "biopsy", site: null);
+            (await NewCaseMailCountAsync(a)).Should().Be(0);
+            (await BellRowsAsync(a, switchedOff)).Should().Equal("CaseNew");
+
+            await SetMailPerNewCaseAsync(admin, true);
+            (await admin.PostAsync("/api/admin/mail/pause", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var paused = await PublishAsync(s, caseType: "biopsy", site: null);
+            (await NewCaseMailCountAsync(a)).Should().Be(0, "nothing is queued for later");
+            (await BellRowsAsync(a, paused)).Should().Equal("CaseNew");
+        }
+        finally
+        {
+            await admin.PostAsync("/api/admin/mail/resume", null, Ct);
+            await SetMailPerNewCaseAsync(admin, true);
+        }
+
+        await PublishAsync(s, caseType: "biopsy", site: null);
+        (await NewCaseMailCountAsync(a)).Should().Be(1, "back on and resumed, the next case mails");
+    }
+
+    // Whatever fails in the mail step never fails the publication: the case is published, the bell rows are written, no mail row, and the log line holds the
+    // type of the exception and counts, never an address.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_MailStepFails_PublicationStillSucceeds_LogHoldsNoAddress()
+    {
+        var s = await SceneAsync("nc-fail");
+        var a = await MemberAsync(s, "nc-fail-a");
+        var logsBefore = _factory.Logs.Events.Count;
+
+        // The cap's count query (the only grouped read of the mail table on this path).
+        using var fault = _factory.Faults.ArmQueryFault(
+            sql => sql.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase) && sql.Contains("Recipient", StringComparison.OrdinalIgnoreCase) && sql.Contains("mail", StringComparison.OrdinalIgnoreCase),
+            () => new InvalidOperationException(a.Account.Email));
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: null);
+
+        var state = await _factory.WithDbContextAsync(db => db.Cases.AsNoTracking().Where(c => c.Id == caseId).Select(c => c.State.ToString()).SingleAsync(Ct));
+        state.Should().Be("Published");
+        (await NewCaseMailCountAsync(a)).Should().Be(0);
+        (await BellRowsAsync(a, caseId)).Should().Equal("CaseNew");
+        var lines = _factory.Logs.Events.Skip(logsBefore).Where(e => e.MessageTemplate.Text.StartsWith("New-case mails for case", StringComparison.Ordinal)).Select(e => e.RenderMessage()).ToList();
+        lines.Should().ContainSingle().Which.Should().Contain("InvalidOperationException").And.NotContain(a.Account.Email).And.NotContain("@");
+    }
+
+    // Deleting an account (the foreign keys cascade; the app has no other erasure) takes its subscription rows with both lists, and its profile with the default lists.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task AccountDeleted_SubscriptionRowsWithTheirListsAndTheProfileGoWithIt()
+    {
+        var s = await SceneAsync("nc-erase");
+        var a = await MemberAsync(s, "nc-erase-a");
+        await SubscribeAsync(a, s.Group, sites: ["C92"], caseTypes: ["biopsy"], useProfile: false);
+        await SetProfileAsync(a, caseTypes: ["cytology"], mailLanguage: "de");
+        (await _factory.WithDbContextAsync(db => db.GroupSubscriptions.AsNoTracking().CountAsync(x => x.UserId == a.Account.Id, Ct))).Should().Be(1);
+
+        await _factory.SaveAsync(
+            db =>
+            {
+                db.GroupMembers.RemoveRange(db.GroupMembers.Where(m => m.UserId == a.Account.Id));
+                db.Users.Remove(db.Users.Single(u => u.Id == a.Account.Id));
+            },
+            Ct);
+
+        (await _factory.WithDbContextAsync(db => db.GroupSubscriptions.AsNoTracking().CountAsync(x => x.UserId == a.Account.Id, Ct))).Should().Be(0);
+        (await _factory.WithDbContextAsync(db => db.UserProfiles.AsNoTracking().CountAsync(x => x.Id == a.Account.Id, Ct))).Should().Be(0);
+    }
+
     // ---- helpers ----
 
     private static readonly System.Text.Json.JsonSerializerOptions Json = D1Scene.JsonOptions;
@@ -318,6 +443,18 @@ public abstract class NewCaseMailTests(ApiFactory factory)
 
         var seen = string.Join(" | ", (await _factory.Mailpit.MessagesToAsync(person.Account.Email, Ct)).Select(m => m.Subject));
         throw new Xunit.Sdk.XunitException($"No mail with the subject '{subject}' arrived for {person.Account.UserName}; there are: {seen}");
+    }
+
+    private Task<List<string>> BellRowsAsync(Person person, Guid caseId) =>
+        _factory.WithDbContextAsync(db => db.Notifications.AsNoTracking().Where(n => n.OwnerId == person.Account.Id && n.CaseId == caseId).Select(n => n.Kind.ToString()).ToListAsync(Ct));
+
+    private static async Task<JsonObject> ReadSettingsAsync(HttpClient admin) => JsonNode.Parse(await admin.GetStringAsync("/api/admin/settings", Ct))!.AsObject();
+
+    private static async Task SetMailPerNewCaseAsync(HttpClient admin, bool on)
+    {
+        var current = await ReadSettingsAsync(admin);
+        current["mailPerNewCase"] = on;
+        (await admin.PutAsJsonAsync("/api/admin/settings", current, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private static async Task<CommunityDto> ReadAsync(HttpClient client, Guid community) =>

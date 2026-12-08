@@ -26,6 +26,8 @@ export interface SystemSettings {
   openSignUp?: boolean;
   // SIGNIN1: sign-in entries of the event log carry the network address while on (personal data, kept for the event-log retention). Off by default.
   recordSignInAddress?: boolean;
+  // NOTIF2: one mail per new case, for every group (default on; off: only the bell rows). Left out by an older server; the PUT keeps what it has.
+  mailPerNewCase?: boolean;
   // ERRLOG1: how long the developers' error log keeps its entries (7 to 365; 30 by default). Left out by an older server; the PUT keeps what it has.
   errorLogRetentionDays?: number;
   // The usable providers, for the drop-down (names, never a key or an address).

@@ -1053,7 +1053,10 @@ a person whose alerts are suspended or who has no address. Subject "New case: <b
 case type: the four built-in types have names in en/de/fr, any other value only if it is in the group's own case-type list; a part the case lacks is left out; with none, or with the community setting
 `caseDetailsInMailSubject` off: "New case in <group>"). The body holds the group's and the community's name and a link to the case, nothing else; **never** a title, subtitle, accession number, text, form answer or person.
 The mail is queued in the publication's transaction (sent by the mail worker), not while sending is paused or no sender is set up, and at most 30 of these mails per recipient and hour (the cases over it keep
-their bell row). The language is the profile's `mailLanguage` (English when none); other mails stay English.
+their bell row). A failing mail step never fails the publication (it is logged by exception type and counts only). The language is the profile's `mailLanguage` (English when none; the UI preselects the
+language of the page in the select until one is saved); other mails stay English. **System switch:** `GET|PUT /api/admin/settings` carries `mailPerNewCase` (default `true`; left out of a PUT = unchanged): off, no new-case mail is created
+at all anywhere, the bell rows stay. A group's case-type list may appear in a subject, so it should hold no patient-related words. `caseTypes` is part of the `PUT /api/groups/{id}/subscription` body like `filterCodes`: a body that
+leaves it out clears the group's case types.
 
 **Daily summary** (a mail, in the daily cleanup next to the unread digest): one mail per person with, per group whose summary is on, the number of case events that reached them since the last
 summary, the group's and its community's name, and a link to the group. Never a case title, a person's name, a text or a body site. Nothing new, no mail. At most one mail per 20 hours per group window; restart safe.

@@ -27,3 +27,6 @@ export function caseTypeChoices(selected: readonly string[], groupTypes: readonl
 
   return codes.map((code) => ({ code, key: caseTypeKey(code) }));
 }
+
+// NOTIF2: what the mail-language select shows: the saved language, else the language of the page (the server mails in English while none is saved).
+export const mailLanguageShown = (saved: string | null, pageLocale: string): string => saved ?? pageLocale;

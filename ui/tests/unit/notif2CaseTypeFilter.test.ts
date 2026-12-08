@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caseTypeChoices, isTicked, toggleCaseType } from '../../src/notifications/caseTypeFilter';
+import { caseTypeChoices, isTicked, mailLanguageShown, toggleCaseType } from '../../src/notifications/caseTypeFilter';
 
 // NOTIF2: the case-type choices of the notification settings.
 describe('caseTypeChoices', () => {
@@ -26,5 +26,12 @@ describe('toggleCaseType', () => {
     expect(toggleCaseType(['biopsy', 'cytology'], 'BIOPSY')).toEqual(['cytology']);
     expect(isTicked(['Biopsy'], 'biopsy')).toBe(true);
     expect(isTicked([], 'biopsy')).toBe(false);
+  });
+});
+
+describe('mailLanguageShown', () => {
+  it('mailLanguageShown_SavedWins_ElseThePageLanguage', () => {
+    expect(mailLanguageShown('fr', 'de')).toBe('fr');
+    expect(mailLanguageShown(null, 'de')).toBe('de');
   });
 });

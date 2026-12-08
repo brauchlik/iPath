@@ -18,7 +18,8 @@ public sealed record SystemSettingsValues(
     bool? AllowExternalAi = null,
     bool? OpenSignUp = null,
     int? ErrorLogRetentionDays = null,
-    bool? RecordSignInAddress = null);
+    bool? RecordSignInAddress = null,
+    bool? MailPerNewCase = null);
 
 // The system settings: one row with a fixed id, created the first time a setting is saved. DefaultCommunityId (A6) is a column; the
 // rest of the settings live in one json column, like the community's and the group's, so a later setting needs no migration.
@@ -84,6 +85,9 @@ public sealed partial class SystemSettings : AuditableEntity
 
     // SIGNIN1: the sign-in entries of the event log carry the network address while this is on. Off by default; the address is personal data.
     public bool RecordSignInAddress => Settings.RecordSignInAddress;
+
+    // NOTIF2: one mail per new case (the whole feature, for every group). On by default (an absent property reads as on); off: no new-case mail is created, the bell rows stay.
+    public bool MailPerNewCase => Settings.MailPerNewCase ?? true;
 
     public string Version => VersionToken.Of(ModifiedOn);
 
@@ -173,6 +177,7 @@ public sealed partial class SystemSettings : AuditableEntity
             OpenSignUp = values.OpenSignUp ?? false,
             ErrorLogRetentionDays = values.ErrorLogRetentionDays,
             RecordSignInAddress = values.RecordSignInAddress ?? false,
+            MailPerNewCase = values.MailPerNewCase ?? true,
         };
     }
 
@@ -192,6 +197,7 @@ public sealed partial class SystemSettings : AuditableEntity
         Track(changed, nameof(AllowExternalAi), Settings.AllowExternalAi, data.AllowExternalAi);
         Track(changed, nameof(OpenSignUp), Settings.OpenSignUp, data.OpenSignUp);
         Track(changed, nameof(RecordSignInAddress), Settings.RecordSignInAddress, data.RecordSignInAddress);
+        Track(changed, nameof(MailPerNewCase), MailPerNewCase, data.MailPerNewCase ?? true);
         if (!(Settings.ActiveLanguages ?? []).SequenceEqual(data.ActiveLanguages ?? []))
         {
             changed.Add(nameof(ActiveLanguages));
@@ -220,6 +226,7 @@ public sealed partial class SystemSettings : AuditableEntity
             OpenSignUp = data.OpenSignUp,
             ErrorLogRetentionDays = data.ErrorLogRetentionDays,
             RecordSignInAddress = data.RecordSignInAddress,
+            MailPerNewCase = data.MailPerNewCase,
         };
     }
 
@@ -278,6 +285,9 @@ public sealed record SystemSettingsData
 
     // SIGNIN1. Absent (a row stored before) = off.
     public bool RecordSignInAddress { get; init; }
+
+    // NOTIF2. Absent (a row stored before) and true = on; false = no mail per new case.
+    public bool? MailPerNewCase { get; init; }
 
     // E1 outgoing mail (SystemSettings.Mail.cs). Flat, like the rest. All null: use the Mail:* configuration.
     public string? MailHost { get; init; }

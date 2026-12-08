@@ -1756,6 +1756,8 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<DateTimeOffset?>("MailPasswordSetOn");
 
+                            b1.Property<bool?>("MailPerNewCase");
+
                             b1.Property<int?>("MailPort");
 
                             b1.Property<string>("MailReplyTo");

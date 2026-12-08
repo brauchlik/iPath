@@ -28,16 +28,17 @@ public static class MailSafeText
         }
 
         var builder = new StringBuilder(text.Length);
-        foreach (var c in text)
+        // Runes, so a character outside the basic plane (an emoji, rare CJK) stays whole; a lone surrogate reads as the replacement character and is dropped.
+        foreach (var rune in text.EnumerateRunes())
         {
-            var category = char.GetUnicodeCategory(c);
-            if (char.IsWhiteSpace(c) || category is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+            var category = Rune.GetUnicodeCategory(rune);
+            if (Rune.IsWhiteSpace(rune) || category is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
             {
                 builder.Append(' ');
             }
-            else if (!char.IsControl(c) && category != UnicodeCategory.Format && category != UnicodeCategory.OtherNotAssigned && category != UnicodeCategory.Surrogate)
+            else if (!Rune.IsControl(rune) && category is not (UnicodeCategory.Format or UnicodeCategory.OtherNotAssigned or UnicodeCategory.PrivateUse) && rune != Rune.ReplacementChar)
             {
-                builder.Append(c);
+                builder.Append(rune.ToString());
             }
         }
 
@@ -47,7 +48,19 @@ public static class MailSafeText
             return null;
         }
 
-        return cleaned.Length > maxLength ? cleaned[..(maxLength - 1)].TrimEnd() + "…" : cleaned;
+        return cleaned.Length > maxLength ? Truncate(cleaned, maxLength) : cleaned;
+    }
+
+    // At most maxLength characters including the "…", never cutting a surrogate pair in half.
+    private static string Truncate(string text, int maxLength)
+    {
+        var cut = maxLength - 1;
+        if (char.IsHighSurrogate(text[cut - 1]))
+        {
+            cut--;
+        }
+
+        return text[..cut].TrimEnd() + "…";
     }
 }
 

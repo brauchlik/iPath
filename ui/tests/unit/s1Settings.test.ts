@@ -136,7 +136,7 @@ describe('SystemSettingsTab', () => {
     expect(puts).toHaveLength(1);
     expect(puts[0]).toEqual({
       url: '/api/admin/settings', method: 'PUT',
-      body: { defaultCommunityId: null, contactAddress: null, draftRetentionDays: 14, eventLogRetentionDays: 365, errorLogRetentionDays: 30, readOnly: true, readOnlyMessage: null, activeLanguages: null, adminSetsImportedPasswords: false, caseAssistEnabled: false, caseAssistModel: '', allowExternalAi: false, openSignUp: false, recordSignInAddress: false, version: '123' },
+      body: { defaultCommunityId: null, contactAddress: null, draftRetentionDays: 14, eventLogRetentionDays: 365, errorLogRetentionDays: 30, readOnly: true, readOnlyMessage: null, activeLanguages: null, adminSetsImportedPasswords: false, caseAssistEnabled: false, caseAssistModel: '', allowExternalAi: false, openSignUp: false, recordSignInAddress: false, mailPerNewCase: true, version: '123' },
     });
   });
 

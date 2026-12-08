@@ -1427,6 +1427,8 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<long?>("MailPasswordSetOn");
 
+                            b1.Property<bool?>("MailPerNewCase");
+
                             b1.Property<int?>("MailPort");
 
                             b1.Property<string>("MailReplyTo");
