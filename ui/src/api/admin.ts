@@ -44,6 +44,8 @@ export interface UserDetail {
   takenOverOn: string | null;
   keepOnReimport: boolean;
   memberships: Membership[];
+  // The latest SignedIn audit entry; null when none is recorded.
+  lastSignInOn: string | null;
 }
 
 export interface AdminCommunity {

@@ -1,6 +1,7 @@
 using System.Text;
 using iPath.Application.Abstractions;
 using iPath.Application.Accounts;
+using iPath.Application.Audit;
 using iPath.Application.Authorization;
 using iPath.Application.Communities;
 using iPath.Application.Groups;
@@ -177,7 +178,8 @@ public sealed record UserDetail(
     DateTimeOffset? ImportedOn,
     DateTimeOffset? TakenOverOn,
     bool KeepOnReimport,
-    IReadOnlyList<MembershipDto> Memberships);
+    IReadOnlyList<MembershipDto> Memberships,
+    DateTimeOffset? LastSignInOn = null);
 
 public sealed record GetUser(Guid UserId) : IQuery<Result<UserDetail, Error>>;
 
@@ -206,6 +208,14 @@ public static class GetUserHandler
         var roles = await SearchUsersHandler.RolesOfAsync(db, [user.Id], ct);
         var memberships = await MembershipDto.OfAsync(db, user.Id, ct);
         var pending = await PendingRegistrations.AmongAsync(users, db, [user.Id], ct);
+        // The latest SignedIn entry of this account (SIGNIN1), or null: sign-ins from before the audit and entries the retention sweep removed are not there.
+        // One query on the (ObjectType, ObjectId) index of the audit log: it reads this account's sign-in rows only, never the whole table.
+        var userKey = user.Id.ToString();
+        var lastSignInOn = await db.AuditLog.AsNoTracking()
+            .Where(e => e.ObjectType == DomainEventMappings.SignInObjectType && e.ObjectId == userKey && e.Action == DomainEventMappings.SignedInAction)
+            .OrderByDescending(e => e.OccurredOn)
+            .Select(e => (DateTimeOffset?)e.OccurredOn)
+            .FirstOrDefaultAsync(ct);
         return new UserDetail(
             SearchUsersHandler.ToItem(user, profile?.FirstName, profile?.FamilyName, roles, profile?.Organisation, pending: pending.Contains(user.Id)),
             user.BanReason,
@@ -214,7 +224,8 @@ public static class GetUserHandler
             user.ImportedOn,
             user.TakenOverOn,
             user.KeepOnReimport,
-            memberships);
+            memberships,
+            lastSignInOn);
     }
 }
 

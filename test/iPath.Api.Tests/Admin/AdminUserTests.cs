@@ -587,6 +587,24 @@ public abstract class AdminUserTests(ApiFactory factory)
         detail.Memberships.Should().ContainSingle().Which.Should().BeEquivalentTo(new { CommunityId = community.Id, community.Slug, Role = CommunityRole.Admin });
     }
 
+    // ADMUSER1: the detail carries the latest SignedIn audit entry of the account; none (never signed in since the audit, or swept): null.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task GetUser_LastSignInOn_IsTheLatestSignedInEntryOrNull()
+    {
+        var (admin, _) = await AdminAsync();
+        var (_, signedIn) = await _factory.SignedInClientAsync("lastsign", Ct);
+        var neverSignedIn = await _factory.CreateAccountAsync("nosign", Ct);
+
+        var with = await admin.GetFromJsonAsync<UserDetail>($"/api/admin/users/{signedIn.Id}", JsonOptions, Ct);
+        var without = await admin.GetFromJsonAsync<UserDetail>($"/api/admin/users/{neverSignedIn.Id}", JsonOptions, Ct);
+
+        var entries = await _factory.WithDbContextAsync(db => db.AuditLog
+            .Where(e => e.ObjectType == "SignIn" && e.ObjectId == signedIn.Id.ToString() && e.Action == "SignedIn").ToListAsync(Ct));
+        entries.Should().NotBeEmpty();
+        with!.LastSignInOn.Should().Be(entries.Max(e => e.OccurredOn));
+        without!.LastSignInOn.Should().BeNull();
+    }
+
     // Done-when item 8: the new flows, with the host logging everything down to Verbose, leave no personal data in the
     // logs: no address, user name, profile name, ban reason, search text, link token or mail body.
     [Fact(Timeout = TestTimeouts.Flow)]
