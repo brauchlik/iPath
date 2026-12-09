@@ -154,20 +154,20 @@ watch(() => props.settings, (settings) => {
       <div class="srow" data-setting="sender">
         <div class="slab"><b>{{ t('admin.email.settings.sender') }}</b><small>{{ t('admin.email.settings.senderHint') }}</small></div>
         <div class="ctl">
-          <input v-model="form.fromName" maxlength="100" :placeholder="t('admin.email.settings.fromName')" :aria-label="t('admin.email.settings.fromName')" data-testid="mail-from-name">
-          <input v-model="form.fromAddress" class="wide" type="email" maxlength="200" :placeholder="t('admin.email.settings.fromAddress')" :aria-label="t('admin.email.settings.fromAddress')" data-testid="mail-from-address">
+          <input v-model="form.fromName" maxlength="100" autocomplete="off" :placeholder="t('admin.email.settings.fromName')" :aria-label="t('admin.email.settings.fromName')" data-testid="mail-from-name">
+          <input v-model="form.fromAddress" class="wide" type="email" maxlength="200" autocomplete="off" :placeholder="t('admin.email.settings.fromAddress')" :aria-label="t('admin.email.settings.fromAddress')" data-testid="mail-from-address">
         </div>
       </div>
       <div class="srow" data-setting="replyTo">
         <div class="slab"><b>{{ t('admin.email.settings.replyTo') }}</b><small>{{ t('admin.email.settings.replyToHint') }}</small></div>
-        <div class="ctl"><input v-model="form.replyTo" class="wide" type="email" maxlength="200" :aria-label="t('admin.email.settings.replyTo')" data-testid="mail-reply-to"></div>
+        <div class="ctl"><input v-model="form.replyTo" class="wide" type="email" maxlength="200" autocomplete="off" :aria-label="t('admin.email.settings.replyTo')" data-testid="mail-reply-to"></div>
       </div>
       <div class="srow" data-setting="server">
         <div class="slab"><b>{{ t('admin.email.settings.server') }}</b><small>{{ t('admin.email.settings.serverHint') }}</small></div>
         <div class="ctl">
-          <input v-model="form.host" class="wide" maxlength="255" :aria-label="t('admin.email.settings.host')" data-testid="mail-host">
+          <input v-model="form.host" class="wide" maxlength="255" autocomplete="off" :aria-label="t('admin.email.settings.host')" data-testid="mail-host">
           :
-          <input v-model="form.port" type="number" min="1" max="65535" :aria-label="t('admin.email.settings.port')" data-testid="mail-port">
+          <input v-model="form.port" type="number" min="1" max="65535" autocomplete="off" :aria-label="t('admin.email.settings.port')" data-testid="mail-port">
           <select v-model="form.security" :aria-label="t('admin.email.settings.securityLabel')" data-testid="mail-security">
             <option value="Auto">{{ t('admin.email.settings.securityAuto') }}</option>
             <option value="StartTls">STARTTLS</option>

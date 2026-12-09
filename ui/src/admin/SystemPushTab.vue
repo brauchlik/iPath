@@ -134,7 +134,7 @@ function cancel() {
                 <span v-else-if="!settings.keySet" data-testid="push-key-state">{{ t('admin.push.keyNotSet') }}</span>
                 <template v-if="!clearing">
                   <textarea
-                    v-model="newKey" rows="4" class="keybox" spellcheck="false" autocomplete="off"
+                    v-model="newKey" rows="4" class="keybox" spellcheck="false" autocomplete="new-password"
                     :placeholder="t('admin.push.keyNew')" :aria-label="t('admin.push.keyNew')" data-testid="push-key"
                   />
                   <input type="file" accept=".json,application/json" :aria-label="t('admin.push.keyFile')" data-testid="push-key-file" @change="pickFile">

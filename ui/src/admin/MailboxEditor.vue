@@ -113,7 +113,7 @@ async function save() {
     </div>
     <div class="field">
       <div class="lbl"><label for="mi-name">{{ t('admin.mailimport.nameLabel') }}</label></div>
-      <input id="mi-name" v-model="form.name" class="inp" maxlength="100" data-testid="mailimport-name">
+      <input id="mi-name" v-model="form.name" class="inp" maxlength="100" autocomplete="off" data-testid="mailimport-name">
     </div>
     <div class="field">
       <div class="lbl"><label for="mi-host">{{ t('admin.mailimport.hostLabel') }}</label><span class="hint">{{ t('admin.mailimport.hostHint') }}</span></div>
@@ -122,7 +122,7 @@ async function save() {
     <div class="field two">
       <div>
         <div class="lbl"><label for="mi-port">{{ t('admin.mailimport.portLabel') }}</label></div>
-        <input id="mi-port" v-model="form.port" class="inp short" inputmode="numeric" data-testid="mailimport-port">
+        <input id="mi-port" v-model="form.port" class="inp short" autocomplete="off" inputmode="numeric" data-testid="mailimport-port">
       </div>
       <div>
         <div class="lbl"><label for="mi-security">{{ t('admin.mailimport.securityLabel') }}</label></div>
@@ -134,18 +134,18 @@ async function save() {
       </div>
     </div>
     <div class="field">
-      <div class="lbl"><label for="mi-user">{{ t('admin.mailimport.userLabel') }}</label></div>
-      <input id="mi-user" v-model="form.userName" class="inp" maxlength="200" autocomplete="off" data-testid="mailimport-user">
+      <div class="lbl"><label for="mi-account">{{ t('admin.mailimport.userLabel') }}</label></div>
+      <input id="mi-account" v-model="form.userName" class="inp" maxlength="200" autocomplete="off" data-testid="mailimport-user">
     </div>
     <div class="field">
-      <div class="lbl"><label for="mi-password">{{ t('admin.mailimport.passwordLabel') }}</label><span class="hint">{{ t('admin.mailimport.passwordHint') }}</span></div>
+      <div class="lbl"><label for="mi-secret">{{ t('admin.mailimport.passwordLabel') }}</label><span class="hint">{{ t('admin.mailimport.passwordHint') }}</span></div>
       <p v-if="existing?.passwordUnreadable" class="note bad" role="alert" data-testid="mailimport-password-lost">{{ t('admin.mailimport.passwordUnreadable') }}</p>
       <p v-else-if="existing?.passwordSet && !replacing" class="state" data-testid="mailimport-password-state">
         ●●●●●● {{ t('admin.mailimport.passwordSet', { when: setOn }) }}
         <button type="button" class="sbtn" data-testid="mailimport-password-replace" @click="replacing = true">{{ t('admin.mailimport.passwordReplace') }}</button>
       </p>
       <template v-if="passwordInput">
-        <input id="mi-password" v-model="password" type="password" class="inp" maxlength="500" autocomplete="new-password" data-testid="mailimport-password">
+        <input id="mi-secret" v-model="password" type="password" class="inp" maxlength="500" autocomplete="new-password" data-testid="mailimport-password">
         <button v-if="replacing && !existing?.passwordUnreadable && !routeChanged" type="button" class="sbtn" @click="replacing = false; password = ''">{{ t('admin.mailimport.passwordKeep') }}</button>
       </template>
     </div>

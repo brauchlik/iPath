@@ -161,11 +161,11 @@ watch(() => props.provider, (provider) => {
       </div>
       <div v-if="isOidc" class="srow">
         <div class="slab"><b>{{ t('admin.signin.authority') }}</b><small>{{ t('admin.signin.authorityHint') }}</small></div>
-        <div class="ctl"><input v-model="form.authority" class="wide" maxlength="500" :aria-label="t('admin.signin.authority')" :data-testid="`signin-${provider.id}-authority`"></div>
+        <div class="ctl"><input v-model="form.authority" class="wide" maxlength="500" autocomplete="off" :aria-label="t('admin.signin.authority')" :data-testid="`signin-${provider.id}-authority`"></div>
       </div>
       <div v-if="isOidc" class="srow">
         <div class="slab"><b>{{ t('admin.signin.displayName') }}</b><small>{{ t('admin.signin.displayNameHint') }}</small></div>
-        <div class="ctl"><input v-model="form.displayName" maxlength="50" placeholder="SSO" :aria-label="t('admin.signin.displayName')" :data-testid="`signin-${provider.id}-name`"></div>
+        <div class="ctl"><input v-model="form.displayName" maxlength="50" autocomplete="off" placeholder="SSO" :aria-label="t('admin.signin.displayName')" :data-testid="`signin-${provider.id}-name`"></div>
       </div>
       <div class="srow">
         <div class="slab"><b>{{ t('admin.signin.clientId') }}</b></div>

@@ -174,7 +174,7 @@ async function save() {
         <button type="button" class="sbtn" data-testid="storage-secret-replace" @click="replacing = true">{{ t('admin.storage.secretReplace') }}</button>
       </p>
       <template v-if="secretInput">
-        <textarea id="storage-secret" v-model="secret" class="inp mono" rows="6" spellcheck="false" autocomplete="off" data-testid="storage-secret" />
+        <textarea id="storage-secret" v-model="secret" class="inp mono" rows="6" spellcheck="false" autocomplete="new-password" data-testid="storage-secret" />
         <button v-if="replacing && !existing?.secretUnreadable" type="button" class="sbtn" data-testid="storage-secret-keep" @click="replacing = false; secret = ''">{{ t('admin.storage.secretKeep') }}</button>
       </template>
       <p class="hintline">{{ secretHintText(t, te, type) }} {{ t('admin.storage.secretWriteOnly') }}</p>
