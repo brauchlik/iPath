@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { saveMailSettings, type MailSecurity, type MailSettings } from '../api/mail';
+import ConfirmDialog from '../components/ConfirmDialog.vue';
 import StickySaveBar from '../components/StickySaveBar.vue';
+import SettingSourceLine from './SettingSourceLine.vue';
+import { mailLines } from './mailEffective';
 import { failText } from './failText';
 
 // Mockup 19, Settings tab, "Outgoing mail": sender, reply-to, server, sign-in. One Save sends the whole form with the version of the read
@@ -29,6 +32,7 @@ const replacing = ref(false);
 const newPassword = ref('');
 const clearing = ref(false);
 const saving = ref(false);
+const confirming = ref(false);
 const message = ref('');
 const bad = ref(false);
 
@@ -42,6 +46,19 @@ const routeChanged = computed(() => {
 const passwordNeeded = computed(() => routeChanged.value && newPassword.value === '' && !clearing.value);
 const passwordShown = computed(() => props.settings.passwordSet && !clearing.value);
 const setOn = computed(() => (props.settings.passwordSetOn ? formatDateTime(props.settings.passwordSetOn, locale.value as Locale) : ''));
+
+// SETSRC1: page values that would replace a server configuration in force are confirmed first; "Use the server configuration" empties every field (and
+// removes the saved password) so that one Save hands the sender back to it. What that is comes from the server (the sender's own decision).
+const replacesServerConfiguration = computed(() => props.settings.effective.source === 'Configuration' && form.value.host.trim() !== '');
+const serverText = computed(() => mailLines(t, props.settings.serverConfiguration).join(' · '));
+const storedValues = computed(() => props.settings.host !== null || props.settings.passwordSet || props.settings.userName !== null || props.settings.fromAddress !== null || props.settings.fromName !== null || props.settings.replyTo !== null);
+
+function useServerConfiguration() {
+  form.value = { fromName: '', fromAddress: '', replyTo: '', host: '', port: '', security: 'Auto', userName: '' };
+  newPassword.value = '';
+  replacing.value = false;
+  clearing.value = props.settings.passwordSet;
+}
 
 const fieldErrors: Readonly<Record<string, string>> = {
   'Mail.Host': 'admin.email.error.host',
@@ -59,7 +76,7 @@ const fieldErrors: Readonly<Record<string, string>> = {
 
 const blank = (text: string) => text.trim() || null;
 
-async function save() {
+function save() {
   message.value = '';
   if (passwordNeeded.value) {
     bad.value = true;
@@ -67,6 +84,20 @@ async function save() {
     return;
   }
 
+  if (replacesServerConfiguration.value) {
+    confirming.value = true;
+    return;
+  }
+
+  void send();
+}
+
+async function confirmedSave() {
+  confirming.value = false;
+  await send();
+}
+
+async function send() {
   saving.value = true;
   const f = form.value;
   const host = blank(f.host);
@@ -114,24 +145,29 @@ watch(() => props.settings, (settings) => {
   <form class="gcard sys" data-testid="mail-settings" @submit.prevent>
     <div class="sset">
       <h3>{{ t('admin.email.settings.outgoing') }}</h3>
-      <p class="hint" data-testid="mail-settings-source">{{ settings.source === 'Settings' ? t('admin.email.settings.usingSettings') : settings.source === 'Configuration' ? t('admin.email.settings.usingConfiguration') : t('admin.email.settings.usingNothing') }}</p>
+      <SettingSourceLine :source="settings.effective.source" :lines="mailLines(t, settings.effective)" testid="mail-settings-source" />
+      <p v-if="settings.effective.source === 'None'" class="hint">{{ t('admin.email.settings.usingNothing') }}</p>
+      <p v-if="storedValues" class="hint" data-testid="mail-fallback-hint">
+        {{ serverText ? t('admin.email.settings.fallbackHint', { current: serverText }) : t('admin.email.settings.fallbackNone') }}
+        <button type="button" class="abtn sm" data-testid="mail-use-configuration" @click="useServerConfiguration">{{ t('admin.email.settings.useConfiguration') }}</button>
+      </p>
       <div class="srow" data-setting="sender">
         <div class="slab"><b>{{ t('admin.email.settings.sender') }}</b><small>{{ t('admin.email.settings.senderHint') }}</small></div>
         <div class="ctl">
-          <input v-model="form.fromName" maxlength="100" :placeholder="t('admin.email.settings.fromName')" :aria-label="t('admin.email.settings.fromName')" data-testid="mail-from-name">
-          <input v-model="form.fromAddress" class="wide" type="email" maxlength="200" :placeholder="t('admin.email.settings.fromAddress')" :aria-label="t('admin.email.settings.fromAddress')" data-testid="mail-from-address">
+          <input v-model="form.fromName" maxlength="100" autocomplete="off" :placeholder="t('admin.email.settings.fromName')" :aria-label="t('admin.email.settings.fromName')" data-testid="mail-from-name">
+          <input v-model="form.fromAddress" class="wide" type="email" maxlength="200" autocomplete="off" :placeholder="t('admin.email.settings.fromAddress')" :aria-label="t('admin.email.settings.fromAddress')" data-testid="mail-from-address">
         </div>
       </div>
       <div class="srow" data-setting="replyTo">
         <div class="slab"><b>{{ t('admin.email.settings.replyTo') }}</b><small>{{ t('admin.email.settings.replyToHint') }}</small></div>
-        <div class="ctl"><input v-model="form.replyTo" class="wide" type="email" maxlength="200" :aria-label="t('admin.email.settings.replyTo')" data-testid="mail-reply-to"></div>
+        <div class="ctl"><input v-model="form.replyTo" class="wide" type="email" maxlength="200" autocomplete="off" :aria-label="t('admin.email.settings.replyTo')" data-testid="mail-reply-to"></div>
       </div>
       <div class="srow" data-setting="server">
         <div class="slab"><b>{{ t('admin.email.settings.server') }}</b><small>{{ t('admin.email.settings.serverHint') }}</small></div>
         <div class="ctl">
-          <input v-model="form.host" class="wide" maxlength="255" :aria-label="t('admin.email.settings.host')" data-testid="mail-host">
+          <input v-model="form.host" class="wide" maxlength="255" autocomplete="off" :aria-label="t('admin.email.settings.host')" data-testid="mail-host">
           :
-          <input v-model="form.port" type="number" min="1" max="65535" :aria-label="t('admin.email.settings.port')" data-testid="mail-port">
+          <input v-model="form.port" type="number" min="1" max="65535" autocomplete="off" :aria-label="t('admin.email.settings.port')" data-testid="mail-port">
           <select v-model="form.security" :aria-label="t('admin.email.settings.securityLabel')" data-testid="mail-security">
             <option value="Auto">{{ t('admin.email.settings.securityAuto') }}</option>
             <option value="StartTls">STARTTLS</option>
@@ -167,6 +203,10 @@ watch(() => props.settings, (settings) => {
     <StickySaveBar
       :dirty="dirty" :saving="saving" :message="message" :failed="bad" save-testid="mail-settings-save" cancel-testid="mail-settings-cancel"
       message-testid="mail-settings-message" @save="save" @cancel="cancel"
+    />
+    <ConfirmDialog
+      v-if="confirming" :title="t('admin.email.settings.replaceTitle')" :message="t('admin.email.settings.replaceMessage', { current: serverText })"
+      :confirm-label="t('admin.email.settings.replaceConfirm')" @confirm="confirmedSave" @cancel="confirming = false"
     />
   </form>
 </template>

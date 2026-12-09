@@ -5,7 +5,9 @@ import { getPushSettings, savePushSettings, type PushSettings, type PushState } 
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import TwoFactorGate from '../components/TwoFactorGate.vue';
+import SettingSourceLine from './SettingSourceLine.vue';
 import SwitchControl from './SwitchControl.vue';
+import { pushIdle, pushLines, pushSource } from './sourceLines';
 import { failText } from './failText';
 
 // PUSH1: Administration > System > Push notifications (Firebase). Optional and off until switched on here. One block, one Save (with the version of the read; a stale one: 409).
@@ -112,6 +114,7 @@ function cancel() {
           <h3>{{ t('admin.push.title') }}</h3>
           <p class="hint" data-testid="push-appnote">{{ t('admin.push.appNote') }}</p>
           <p class="hint state" :class="{ bad: settings.state === 'KeyMissing' || settings.state === 'KeyUnreadable' }" data-testid="push-state">{{ stateText }}</p>
+          <SettingSourceLine :source="pushSource(settings)" :lines="pushLines(t, settings)" :idle="pushIdle(settings)" testid="push-effective" />
           <p v-if="sourceText" class="hint" data-testid="push-source">{{ sourceText }}</p>
           <div class="srow swonly">
             <div class="slab"><b>{{ t('admin.push.enabled') }}</b><small>{{ t('admin.push.enabledHint') }}</small></div>
@@ -134,7 +137,7 @@ function cancel() {
                 <span v-else-if="!settings.keySet" data-testid="push-key-state">{{ t('admin.push.keyNotSet') }}</span>
                 <template v-if="!clearing">
                   <textarea
-                    v-model="newKey" rows="4" class="keybox" spellcheck="false" autocomplete="off"
+                    v-model="newKey" rows="4" class="keybox" spellcheck="false" autocomplete="new-password"
                     :placeholder="t('admin.push.keyNew')" :aria-label="t('admin.push.keyNew')" data-testid="push-key"
                   />
                   <input type="file" accept=".json,application/json" :aria-label="t('admin.push.keyFile')" data-testid="push-key-file" @change="pickFile">

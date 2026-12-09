@@ -43,14 +43,44 @@ public sealed class OutgoingMailSource(
 {
     private int _warned;
 
-    public bool ConfigurationIsSet => configured.IsConfigured;
-
     public async Task<MailSource> SourceAsync(CancellationToken ct) => (await ResolveAsync(ct)).Source;
 
     public async Task<MailRoute> ResolveAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var row = await scope.ServiceProvider.GetRequiredService<AppDbContext>().SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct);
+        return Decide(row);
+    }
+
+    // SETSRC1: the admin page asks the same decision (Decide) for its read-only "in force" box; the password never leaves it, only whether there is one.
+    public MailEffective Describe(SystemSettings? row)
+    {
+        var route = Decide(row);
+        if (route.Transport is not { } t)
+        {
+            return MailEffective.NotConfigured;
+        }
+
+        return new MailEffective(
+            route.Source,
+            t.Host,
+            t.Port,
+            t.Security switch
+            {
+                SecureSocketOptions.None => nameof(MailSecurity.None),
+                SecureSocketOptions.StartTls => nameof(MailSecurity.StartTls),
+                SecureSocketOptions.SslOnConnect => nameof(MailSecurity.Tls),
+                _ => nameof(MailSecurity.Auto),
+            },
+            t.UserName,
+            t.FromAddress,
+            t.FromName,
+            t.ReplyTo,
+            !string.IsNullOrEmpty(t.Password));
+    }
+
+    private MailRoute Decide(SystemSettings? row)
+    {
         var settings = row?.Settings;
         var paused = settings?.SendingPausedOn is not null;
         if (settings?.MailHost is { } host)

@@ -240,7 +240,7 @@ describe('forms with the bar', () => {
 
   const mail: MailSettings = {
     host: null, port: null, security: null, userName: null, fromAddress: null, fromName: null, replyTo: null, passwordSet: false, passwordSetOn: null,
-    passwordUnreadable: false, source: 'None', sendingPaused: false, sendingPausedOn: null, sendingPausedBy: null, version: 'v1',
+    passwordUnreadable: false, source: 'None', effective: { source: 'None', host: null, port: null, security: null, userName: null, fromAddress: null, fromName: null, replyTo: null, passwordSet: false }, serverConfiguration: null, sendingPaused: false, sendingPausedOn: null, sendingPausedBy: null, version: 'v1',
   } as MailSettings;
 
   it('emailSettingsTab_AfterAnEdit_ShowsTheBarAndCancelHidesIt', async () => {

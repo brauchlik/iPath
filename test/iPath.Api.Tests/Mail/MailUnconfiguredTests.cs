@@ -59,6 +59,19 @@ public abstract class MailUnconfiguredTests(ApiFactory factory)
         (await response.Content.ReadFromJsonAsync<MailStatusInfo>(AdminUserTests.JsonOptions, Ct)).Should().Be(new MailStatusInfo(false));
     }
 
+    // SETSRC1: the "in force" box says "not configured" and shows nothing of a server.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task MailSettings_NoSenderAddress_EffectiveIsNotConfigured()
+    {
+        var (admin, _) = await _factory.SignedInClientAsync("unconfigured-admin", Ct, Roles.Admin);
+
+        var settings = (await admin.GetFromJsonAsync<MailSettingsDto>("/api/admin/mail/settings", AdminUserTests.JsonOptions, Ct))!;
+
+        settings.Effective.Should().Be(MailEffective.NotConfigured);
+        settings.Source.Should().Be(MailSource.None);
+        settings.ServerConfiguration.Should().BeNull();
+    }
+
     private static ApiFactory Initialize(ApiFactory factory)
     {
         factory.SkipIfUnavailable();

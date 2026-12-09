@@ -18,6 +18,17 @@ export interface SignInProvider {
   active: boolean;
   // The address to register at the provider.
   redirectUri: string;
+  // SETSRC1: what the sign-in uses right now (same resolver as the live sign-in); the secret is only "set".
+  effective: SignInEffective;
+}
+
+export interface SignInEffective {
+  source: SignInSource;
+  active: boolean;
+  clientId: string | null;
+  authority: string | null;
+  displayName: string | null;
+  secretSet: boolean;
 }
 
 export interface SignInProviders {

@@ -20,25 +20,17 @@ public sealed record MailSettingsDto(
     DateTimeOffset? PasswordSetOn,
     bool PasswordUnreadable,
     MailSource Source,
+    MailEffective Effective,
+    MailEffective? ServerConfiguration,
     bool SendingPaused,
     DateTimeOffset? SendingPausedOn,
     string? SendingPausedBy,
     string Version)
 {
-    // What the sender would use for this row: the saved server if its password can be read, else the configuration, else nothing.
-    // Worked out from the row itself, so the answer of a save already shows the saved state.
-    public static MailSource SourceOf(SystemSettings? row, ISecretProtector protector, IMailConfiguration mail)
-    {
-        var settings = row?.Settings;
-        if (settings?.MailHost is null)
-        {
-            return mail.ConfigurationIsSet ? MailSource.Configuration : MailSource.None;
-        }
+    // What the server configuration alone would send with (the fallback when the page values are removed), or null when it holds no sender. Same decision as the sender's.
+    public static MailEffective? ServerConfigurationOf(IMailConfiguration mail) => mail.Describe(null) is { Source: MailSource.Configuration } configured ? configured : null;
 
-        return settings.MailPasswordProtected is { } stored && protector.Unprotect(stored) is null ? MailSource.None : MailSource.Settings;
-    }
-
-    public static MailSettingsDto Of(SystemSettings? row, ISecretProtector protector, MailSource source, string? pausedBy)
+    public static MailSettingsDto Of(SystemSettings? row, ISecretProtector protector, MailEffective effective, MailEffective? serverConfiguration, string? pausedBy)
     {
         var settings = (row ?? SystemSettings.CreateDefaults()).Settings;
         var stored = settings.MailPasswordProtected;
@@ -53,7 +45,9 @@ public sealed record MailSettingsDto(
             stored is not null,
             settings.MailPasswordSetOn,
             stored is not null && protector.Unprotect(stored) is null,
-            source,
+            effective.Source,
+            effective,
+            serverConfiguration,
             settings.SendingPausedOn is not null,
             settings.SendingPausedOn,
             pausedBy,
@@ -80,7 +74,7 @@ public static class GetMailSettingsHandler
         }
 
         var row = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct);
-        return MailSettingsDto.Of(row, protector, MailSettingsDto.SourceOf(row, protector, mail), await PausedByAsync(db, row, ct));
+        return MailSettingsDto.Of(row, protector, mail.Describe(row), MailSettingsDto.ServerConfigurationOf(mail), await PausedByAsync(db, row, ct));
     }
 
     internal static async Task<string?> PausedByAsync(IAppDbContext db, SystemSettings? row, CancellationToken ct)
@@ -168,7 +162,7 @@ public static class SaveMailSettingsHandler
         }
 
         var changed = isNew || row.DomainEvents.Count > 0;
-        var dto = MailSettingsDto.Of(row, protector, MailSettingsDto.SourceOf(row, protector, mail), await GetMailSettingsHandler.PausedByAsync(db, row, ct));
+        var dto = MailSettingsDto.Of(row, protector, mail.Describe(row), MailSettingsDto.ServerConfigurationOf(mail), await GetMailSettingsHandler.PausedByAsync(db, row, ct));
         return dto with { Version = changed ? VersionToken.Of(clock.UtcNow) : row.Version };
     }
 }
