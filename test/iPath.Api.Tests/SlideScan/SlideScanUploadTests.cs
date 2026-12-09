@@ -88,6 +88,10 @@ public abstract class SlideScanUploadTests(ApiFactory factory)
         await _factory.SetSlideScanAsync(s.Community, false, Ct);
 
         (await s.Owner.GetAsync($"/api/files/{slide.Id}", HttpCompletionOption.ResponseHeadersRead, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await s.Owner.GetAsync($"/api/files/{slide.Id}/dzi", Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "the descriptor is still served");
+        var tile = await s.Owner.GetAsync($"/api/files/{slide.Id}/dzi_files/10/0_0.jpeg", Ct);
+        tile.StatusCode.Should().Be(HttpStatusCode.OK, "the tiles are still served");
+        (await tile.Content.ReadAsByteArrayAsync(Ct)).Take(2).Should().Equal([0xFF, 0xD8]);
         var detail = await s.Owner.GetFromJsonAsync<CaseDto>($"/api/cases/{s.Case.Id}", Json, Ct);
         detail!.Documents.Should().Contain(d => d.Id == slide.Id && d.Kind == CaseDocumentKind.Wsi);
         (await s.Owner.DeleteAsync($"/api/cases/{s.Case.Id}/images/{slide.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -191,6 +195,41 @@ public abstract class SlideScanUploadTests(ApiFactory factory)
         var done = await s.Owner.PostAsync($"/api/uploads/{asSlide.UploadId}/complete", null, Ct);
         done.StatusCode.Should().Be(HttpStatusCode.Created, await done.Content.ReadAsStringAsync(Ct));
         (await _factory.WithDbContextAsync(db => db.CaseDocuments.CountAsync(d => d.CaseId == s.Case.Id && d.Kind == CaseDocumentKind.Wsi, Ct))).Should().Be(1);
+    }
+
+    // WSI2: an original scanner file (a pyramid TIFF, which is what NDPI, SVS, SCN and BIF are; classified from the content, whatever the name) is a whole-slide upload like the converter's .dzi.zip:
+    // refused with the switch off on both direct routes (the browser upload and the resumable upload of the creator), accepted with it on; an ordinary picture is accepted either way.
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("scan.svs", true)]
+    [InlineData("scan.ndpi", false)]
+    public async Task ScannerFormat_DirectUpload_IsRefusedWhenOff_OnBothRoutes_AndAcceptedWhenOn(string name, bool ycbcr)
+    {
+        var s = await SceneAsync("wsi-scanner-" + name[^3..], community: false);
+        var ledger = _factory.Services.GetRequiredService<UploadLedger>();
+        var scan = WsiContent.PyramidTiff(ycbcr);
+
+        var direct = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, scan, name, "image/tiff");
+        await AccountTests.AssertProblemAsync(direct, HttpStatusCode.Forbidden, "Slides.NotEnabled");
+        NothingStored(s).Should().BeTrue();
+        BlobFiles(s.Case.Id).Should().BeEmpty();
+        ledger.Today(s.OwnerId).Should().Be(0);
+
+        var started = await StartOkAsync(s.Owner, s.Case.Id, scan, name);
+        (await PutAsync(s.Owner, started.UploadId, 0, scan)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AccountTests.AssertProblemAsync(await s.Owner.PostAsync($"/api/uploads/{started.UploadId}/complete", null, Ct), HttpStatusCode.Forbidden, "Slides.NotEnabled");
+        NothingStored(s).Should().BeTrue();
+        BlobFiles(s.Case.Id).Should().BeEmpty();
+        ledger.Today(s.OwnerId).Should().Be(0);
+
+        var picture = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, TestContent.ImageBytes(ImageMagick.MagickFormat.Jpeg, 16, 16), "photo.jpg", "image/jpeg");
+        picture.StatusCode.Should().Be(HttpStatusCode.Created, "a picture is no whole-slide upload");
+
+        await _factory.SetSlideScanAsync(s.Community, true, Ct);
+        var accepted = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, scan, name, "image/tiff");
+        accepted.StatusCode.Should().Be(HttpStatusCode.Created, await accepted.Content.ReadAsStringAsync(Ct));
+        var done = await s.Owner.PostAsync($"/api/uploads/{started.UploadId}/complete", null, Ct);
+        done.StatusCode.Should().Be(HttpStatusCode.Created, await done.Content.ReadAsStringAsync(Ct));
+        (await _factory.WithDbContextAsync(db => db.CaseDocuments.CountAsync(d => d.CaseId == s.Case.Id && d.Kind == CaseDocumentKind.Wsi, Ct))).Should().Be(2, "both scans are stored as slides");
     }
 
     private async Task<bool> CanAddSlidesAsync(Scene s) =>
