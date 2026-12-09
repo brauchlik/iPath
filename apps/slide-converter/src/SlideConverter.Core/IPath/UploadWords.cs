@@ -24,7 +24,7 @@ public enum UploadError
     /// <summary>iPath stored a file whose hash or kind is not what was sent: it is there and cannot be removed from here.</summary>
     StoredDifferent,
     Unexpected,
-    /// <summary>The web server in front of iPath (or iPath itself) refuses a request this big: HTTP 413. Added last so stored numbers keep their meaning.</summary>
+    /// <summary>The web server in front of iPath (or iPath itself) refuses a request (one piece of the upload) this big: HTTP 413. Added last so stored numbers keep their meaning.</summary>
     OverServerLimit,
 }
 
@@ -53,7 +53,7 @@ public static class UploadWords
         UploadError.FileGone => new(kind, "The converted file is not there any more.", "Convert the Slide Scan again.", false, false),
         UploadError.FileChanged => new(kind, "The file changed since it was converted.", "Convert the Slide Scan again. Nothing was sent.", false, false),
         UploadError.StoredDifferent => new(kind, "iPath stored a file that differs from the one sent.", "Open the case in iPath and delete that file there, then send the Slide Scan again if you still need it.", false, false),
-        UploadError.OverServerLimit => new(kind, "The server does not accept a file this big.", "Its web server limits uploads. Ask the administrator of this iPath. The file is saved here.", false, false),
+        UploadError.OverServerLimit => new(kind, "The web server in front of iPath refused a piece of the file.", "The file is sent in pieces (usually 8 MB each) and this web server allows less per request. Ask the administrator of this iPath: its web server must accept requests of up to 64 MB for uploads, or the size of the pieces must be set lower (1 to 3 MB). The file is saved here.", false, false),
         UploadError.Unexpected => new(kind, "iPath answered something unexpected.", "Try again. If it happens again, press Details and send the text to the iPath team.", false, false),
         _ => new(UploadError.None, "", "", false, false),
     };
