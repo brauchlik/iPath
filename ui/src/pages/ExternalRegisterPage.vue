@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue';
+import { nextTick, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { completeExternalRegistration } from '../api/account';
+import { completeExternalRegistration, getPendingExternalSignIn } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import NoticeBox from '../components/NoticeBox.vue';
 import PublicLayout from '../components/PublicLayout.vue';
@@ -21,6 +21,21 @@ const busy = ref(false);
 const errors = reactive({ userName: '' });
 const failureKey = ref('');
 const notice = ref<InstanceType<typeof NoticeBox> | null>(null);
+// GOOG2: what the provider verified, for display only (the account is made from the provider's own claim, whatever this page sends).
+const verified = ref<{ email: string; providerName: string } | null>(null);
+
+onMounted(async () => {
+  const result = await getPendingExternalSignIn(provider);
+  if (!result.ok) {
+    failureKey.value = errorMessageKey(result);
+    return;
+  }
+
+  verified.value = { email: result.data.email, providerName: result.data.providerDisplayName };
+  // The names are a start: whatever the person has already typed stays.
+  form.firstName ||= result.data.givenName ?? '';
+  form.familyName ||= result.data.familyName ?? '';
+});
 
 // The callback passes only a path on this site (anything else is already clamped server-side); the rest goes home.
 function destination(): string {
@@ -87,10 +102,14 @@ async function submit() {
   <PublicLayout card="narrow">
     <form class="stack" novalidate @submit.prevent="submit">
       <h1 tabindex="-1">{{ t('account.external.title') }}</h1>
-      <p class="sub">{{ t('account.external.subtitle') }}</p>
+      <p class="sub">{{ t('account.external.subtitle', { provider: verified?.providerName ?? t('account.external.theProvider') }) }}</p>
       <NoticeBox ref="notice" :visible="failureKey !== ''">
         <span>{{ failureKey ? t(failureKey) : '' }}</span>
       </NoticeBox>
+      <TextField
+        v-if="verified" id="ext-email" :model-value="verified.email" :label="t('account.external.email')"
+        :hint="t('account.external.verifiedBy', { provider: verified.providerName })" readonly
+      />
       <TextField
         id="ext-user-name" v-model="form.userName" :label="t('account.register.userName')"
         :hint="t('account.register.userNameHint')" autocomplete="username" :maxlength="50"

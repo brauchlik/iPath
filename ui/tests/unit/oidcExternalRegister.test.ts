@@ -11,8 +11,10 @@ import en from '../../src/locales/en.json';
 import { unflatten } from '../../src/i18n/locale';
 
 const complete = vi.fn();
+const pending = vi.fn();
 vi.mock('../../src/api/account', () => ({
   completeExternalRegistration: (provider: string, body: unknown) => complete(provider, body),
+  getPendingExternalSignIn: (provider: string) => pending(provider),
 }));
 const refresh = vi.fn();
 vi.mock('../../src/session/useSession', () => ({ useSession: () => ({ me: { value: null }, refresh: () => refresh() }) }));
@@ -24,6 +26,10 @@ const mounted: { app: App; root: HTMLElement }[] = [];
 let router: Router;
 beforeEach(() => {
   complete.mockReset();
+  pending.mockReset();
+  pending.mockResolvedValue({
+    ok: true, status: 200, data: { email: 'person@example.org', givenName: 'Grace', familyName: 'Hopper', providerDisplayName: 'Google' },
+  });
   refresh.mockReset();
   refresh.mockResolvedValue(undefined);
 });
@@ -54,6 +60,7 @@ async function render(path: string) {
   app.mount(root);
   mounted.push({ app, root });
   await nextTick();
+  await nextTick();
   return root;
 }
 
@@ -75,13 +82,45 @@ async function submit(root: HTMLElement, userName: string, firstName = '') {
 }
 
 describe('ExternalRegisterPage', () => {
+  it('load_PendingSignIn_ShowsTheVerifiedEmailAndPrefillsTheNames', async () => {
+    const root = await render('/account/register/google');
+
+    expect(pending).toHaveBeenCalledWith('google');
+    const email = root.querySelector<HTMLInputElement>('#ext-email')!;
+    expect(email.value).toBe('person@example.org');
+    expect(email.readOnly).toBe(true);
+    expect(root.textContent).toContain('Verified by Google');
+    expect(root.textContent).toContain('You signed in with Google. Choose a user name to finish creating your account.');
+    expect(root.querySelector<HTMLInputElement>('#ext-first-name')!.value).toBe('Grace');
+    expect(root.querySelector<HTMLInputElement>('#ext-family-name')!.value).toBe('Hopper');
+    expect(root.querySelector<HTMLInputElement>('#ext-user-name')!.value).toBe('');
+  });
+
+  it('load_NoPendingSignIn_ShowsTheNoticeAndNoEmail', async () => {
+    pending.mockResolvedValue({ ok: false, status: 401, code: 'Account.ExternalLoginMissing', errors: {} });
+
+    const root = await render('/account/register/google');
+
+    expect(root.querySelector('#ext-email')).toBeNull();
+    expect(root.textContent).toContain(en['error.Account.ExternalLoginMissing']);
+  });
+
+  it('submit_ClosedSignUp_ShowsTheRegistrationClosedNotice', async () => {
+    complete.mockResolvedValue({ ok: false, status: 409, code: 'Community.RegistrationClosed', errors: {} });
+    const root = await render('/account/register/google');
+
+    await submit(root, 'newuser');
+
+    expect(root.textContent).toContain(en['error.Community.RegistrationClosed']);
+  });
+
   it('submit_ValidUserName_CallsCompleteForTheProviderAndPushesTheReturnUrl', async () => {
     complete.mockResolvedValue({ ok: true, status: 204, data: undefined });
     const root = await render('/account/register/oidc?returnUrl=%2Fwelcome');
 
     await submit(root, 'newuser', 'Jane');
 
-    expect(complete).toHaveBeenCalledWith('oidc', { userName: 'newuser', firstName: 'Jane', familyName: null });
+    expect(complete).toHaveBeenCalledWith('oidc', { userName: 'newuser', firstName: 'Jane', familyName: 'Hopper' });
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/welcome'));
   });
 
@@ -116,7 +155,7 @@ describe('ExternalRegisterPage', () => {
 
     await submit(root, 'newuser');
 
-    expect(complete).toHaveBeenCalledWith('google', { userName: 'newuser', firstName: null, familyName: null });
+    expect(complete).toHaveBeenCalledWith('google', { userName: 'newuser', firstName: 'Grace', familyName: 'Hopper' });
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));
   });
 

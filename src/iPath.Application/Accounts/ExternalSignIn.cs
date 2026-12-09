@@ -1,4 +1,5 @@
 using iPath.Application.Abstractions;
+using iPath.Application.Communities;
 using iPath.Application.Mail;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
@@ -61,7 +62,10 @@ public static class ExternalSignInHandler
         var user = await users.FindByEmailAsync(identity.Email);
         if (user is null)
         {
-            return new ExternalSignInOutcome(UserId: null);
+            // GOOG2: a new person follows the Open sign-up rule of the normal registration, at the earliest point: when it is closed
+            // there is no pending sign-in and no "Complete your account" page. A known account (above and below) is not asked.
+            var open = await RegistrationCommunity.ResolveAsync(db, null, ct);
+            return open.IsFailure ? open.Error : new ExternalSignInOutcome(UserId: null);
         }
 
         if (user.Status != AccountStatus.Active)
@@ -105,7 +109,8 @@ public static class ExternalSignInHandler
 }
 
 // The second step for a person new to iPath: the account is created from the provider's verified address, with the
-// user name they chose. Missing names fall back to the provider's.
+// user name they chose. The names are the page's (prefilled from the provider, editable): an empty one is none and is refused like in
+// the normal registration, it is not filled back in from the provider.
 public sealed record CompleteExternalRegistration(ExternalIdentity Identity, string? UserName, string? FirstName, string? FamilyName);
 
 public static class CompleteExternalRegistrationHandler
@@ -133,6 +138,13 @@ public static class CompleteExternalRegistrationHandler
             return AccountErrors.EmailTaken;
         }
 
+        // GOOG2: a pending sign-in from before the switch was turned off must not still create an account.
+        var open = await RegistrationCommunity.ResolveAsync(db, null, ct);
+        if (open.IsFailure)
+        {
+            return open.Error;
+        }
+
         var email = AccountRules.ValidEmail(identity.Email);
         if (email.IsFailure)
         {
@@ -151,7 +163,7 @@ public static class CompleteExternalRegistrationHandler
         }
 
         var id = Guid.CreateVersion7(clock.UtcNow);
-        var profile = UserProfile.Create(id, command.FirstName ?? identity.GivenName, command.FamilyName ?? identity.Surname);
+        var profile = UserProfile.Create(id, command.FirstName, command.FamilyName);
         if (profile.IsFailure)
         {
             return profile.Error;

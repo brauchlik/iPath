@@ -39,6 +39,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Oidc_NoMatch_RegisterPageAndCompletionSignsIn()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("newoidc");
         var userName = TestAccounts.NewUserName("newoidc");
         using var browser = _factory.CreateBrowser();
@@ -47,7 +48,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
 
         callback.Headers.Location!.OriginalString.Should().Be("/account/register/oidc?returnUrl=%2Fwelcome");
         (await _factory.WithDbContextAsync(db => db.Users.CountAsync(u => u.Email == email, Ct))).Should().Be(0);
-        var completed = await browser.PostAsJsonAsync("/api/account/oidc/complete", new { userName }, Ct);
+        var completed = await browser.PostAsJsonAsync("/api/account/oidc/complete", new { userName, firstName = "Grace", familyName = "Hopper" }, Ct);
         completed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var me = (await browser.GetFromJsonAsync<MyAccountDto>("/api/account/me", Ct))!.Account;
         me.Should().BeEquivalentTo(new
@@ -128,6 +129,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Oidc_SignInAndCompletion_NoLogEventCarriesTheEmailOrTheProviderKey()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("oidclogs");
         var person = FakeExternalIdentity.For(email, provider: LoginProviders.Oidc);
         var logStart = _factory.Logs.Events.Count;
@@ -135,7 +137,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
 
         var callback = await browser.ExternalSignInAsync(person, Ct, provider: LoginProviders.Oidc);
         callback.Headers.Location!.OriginalString.Should().StartWith("/account/register/oidc");
-        (await browser.PostAsJsonAsync("/api/account/oidc/complete", new { userName = TestAccounts.NewUserName("oidclogs") }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.PostAsJsonAsync("/api/account/oidc/complete", new { userName = TestAccounts.NewUserName("oidclogs"), firstName = "Grace", familyName = "Hopper" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var events = _factory.Logs.Events.Skip(logStart).Select(LogCapture.FullText).ToList();
         events.Should().NotBeEmpty("the request logs were in the window, at Verbose");

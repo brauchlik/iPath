@@ -181,6 +181,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Alert_GoogleSignUp_AlertsSystemAdmins()
     {
+        await PrepareAsync(openSignUp: true, defaultCommunity: null);
         var (_, systemAdmin) = await AdminAsync();
         _factory.Time.Advance(TimeSpan.FromHours(2));
         var before = await AlertRowsAsync(systemAdmin.Email);
@@ -188,7 +189,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
         using var browser = _factory.CreateBrowser();
         await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct);
 
-        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("googlereg") }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("googlereg"), firstName = "Grace", familyName = "Hopper" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         await _factory.ReceivedMailAsync(systemAdmin.Email, before + 1, Ct);
         (await AlertRowsAsync(systemAdmin.Email)).Should().Be(before + 1);
