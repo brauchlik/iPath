@@ -87,7 +87,7 @@ public abstract class GoogleSignInTests(ApiFactory factory)
 
         callback.Headers.Location!.OriginalString.Should().Be("/account/register/google?returnUrl=%2Fwelcome");
         (await _factory.WithDbContextAsync(db => db.Users.CountAsync(u => u.Email == email, Ct))).Should().Be(0);
-        var completed = await browser.PostAsJsonAsync("/api/account/google/complete", new { userName }, Ct);
+        var completed = await browser.PostAsJsonAsync("/api/account/google/complete", new { userName, firstName = "Grace", familyName = "Hopper" }, Ct);
         completed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var me = (await browser.GetFromJsonAsync<MyAccountDto>("/api/account/me", Ct))!.Account;
         me.Should().BeEquivalentTo(new

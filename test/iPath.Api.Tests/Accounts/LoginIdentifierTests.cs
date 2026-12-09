@@ -154,7 +154,7 @@ public abstract class LoginIdentifierTests(ApiFactory factory)
     {
         await _factory.OpenFrontPageRegistrationAsync();
         await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct, returnUrl: "/welcome");
-        return await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("newgoogle") }, Ct);
+        return await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("newgoogle"), firstName = "Grace", familyName = "Hopper" }, Ct);
     }
 
     private async Task<HttpResponseMessage> AdminSetEmailAsync(bool reactivate, string email)

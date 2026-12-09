@@ -182,7 +182,7 @@ public abstract class TermsGateTests(ApiFactory factory, LegacyMySql legacy)
         await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("gategoogle");
         (await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
-        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("gategoogle") }, Ct))
+        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("gategoogle"), firstName = "Grace", familyName = "Hopper" }, Ct))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         var user = await _factory.WithDbContextAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct));
         user.MustAcceptTerms.Should().BeTrue();

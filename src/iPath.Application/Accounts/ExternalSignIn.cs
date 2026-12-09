@@ -109,7 +109,8 @@ public static class ExternalSignInHandler
 }
 
 // The second step for a person new to iPath: the account is created from the provider's verified address, with the
-// user name they chose. Missing names fall back to the provider's.
+// user name they chose. The names are the page's (prefilled from the provider, editable): an empty one is none and is refused like in
+// the normal registration, it is not filled back in from the provider.
 public sealed record CompleteExternalRegistration(ExternalIdentity Identity, string? UserName, string? FirstName, string? FamilyName);
 
 public static class CompleteExternalRegistrationHandler
@@ -162,7 +163,7 @@ public static class CompleteExternalRegistrationHandler
         }
 
         var id = Guid.CreateVersion7(clock.UtcNow);
-        var profile = UserProfile.Create(id, command.FirstName ?? identity.GivenName, command.FamilyName ?? identity.Surname);
+        var profile = UserProfile.Create(id, command.FirstName, command.FamilyName);
         if (profile.IsFailure)
         {
             return profile.Error;

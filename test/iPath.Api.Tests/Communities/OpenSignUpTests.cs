@@ -189,7 +189,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
         using var browser = _factory.CreateBrowser();
         await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct);
 
-        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("googlereg") }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("googlereg"), firstName = "Grace", familyName = "Hopper" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         await _factory.ReceivedMailAsync(systemAdmin.Email, before + 1, Ct);
         (await AlertRowsAsync(systemAdmin.Email)).Should().Be(before + 1);

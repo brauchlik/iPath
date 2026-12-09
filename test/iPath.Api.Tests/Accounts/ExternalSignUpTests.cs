@@ -87,6 +87,42 @@ public abstract class ExternalSignUpTests(ApiFactory factory)
         (await _factory.WithDbContextAsync(db => db.Users.CountAsync(u => u.Email == email, Ct))).Should().Be(0);
     }
 
+    // A name the person cleared on the page stays cleared: the server does not fill it back in from the provider's claims.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Complete_ClearedName_IsNotFilledBackInFromTheProvider()
+    {
+        await PrepareAsync(openSignUp: true);
+        var email = Mailpit.Recipient("cleared");
+        using var browser = _factory.CreateBrowser();
+        await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct);
+
+        var response = await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("cleared"), familyName = "Hopper" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("Profile.NamesRequired");
+        (await _factory.WithDbContextAsync(db => db.Users.CountAsync(u => u.Email == email, Ct))).Should().Be(0);
+    }
+
+    // The switch is off but a default community takes registrations: a normal registration is open, so the external one is too. As built it
+    // makes the account without an application (open question of the review, not changed here).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task SignUp_SwitchOffWithUsableDefaultCommunity_IsOpenAndMakesTheAccountWithoutAnApplication()
+    {
+        await PrepareAsync(openSignUp: false);
+        var community = await _factory.CreateCommunityAsync(Ct, "ExtDefault", acceptsRegistrations: true);
+        await _factory.SetDefaultCommunityAsync(community.Id, Ct);
+        var email = Mailpit.Recipient("defaultopen");
+        using var browser = _factory.CreateBrowser();
+
+        var callback = await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct);
+        var complete = await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("defaultopen"), firstName = "Grace", familyName = "Hopper" }, Ct);
+
+        callback.Headers.Location!.OriginalString.Should().StartWith("/account/register/google");
+        complete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var user = await _factory.WithDbContextAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct));
+        (await _factory.WithDbContextAsync(db => db.CommunityApplications.CountAsync(a => a.UserId == user.Id, Ct))).Should().Be(0);
+    }
+
     [Theory(Timeout = TestTimeouts.Flow)]
     [InlineData(LoginProviders.Google)]
     [InlineData(LoginProviders.Oidc)]
@@ -131,7 +167,7 @@ public abstract class ExternalSignUpTests(ApiFactory factory)
         using (var browser = _factory.CreateBrowser())
         {
             await browser.ExternalSignInAsync(person, Ct);
-            (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("linked") }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("linked"), firstName = "Grace", familyName = "Hopper" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
         var sameAddress = await _factory.CreateAccountAsync("sameaddress", Ct);
