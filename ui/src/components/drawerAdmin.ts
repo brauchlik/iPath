@@ -3,6 +3,9 @@
 export const adminStorageKey = 'ipath.drawer.admin';
 // The drawer section folds below this width (the same breakpoint as the header's phone layout).
 export const narrowQuery = '(max-width: 760px)';
+// Under this width the closed drawer is off screen (a phone); between it and the narrow limit the closed sidebar is the 60 px icon rail.
+// Keep in step with the phone block of main.css (.side is translated away and hidden at max-width: 560px).
+export const phoneQuery = '(max-width: 560px)';
 
 export const isAdminPath = (path: string): boolean => path === '/admin' || path.startsWith('/admin/');
 
@@ -27,3 +30,7 @@ export function storeAdminOpen(storage: () => Storage | undefined, open: boolean
 // Wide: always open (no toggle). Narrow: open on an admin page, else the stored choice, else closed.
 export const adminSectionOpen = (narrow: boolean, onAdminPage: boolean, stored: boolean | null): boolean =>
   !narrow || onAdminPage || stored === true;
+
+// The section only folds where the sidebar really is the full drawer: narrow, and either on a phone (where the sidebar is a drawer, open or not) or with the drawer open
+// (between a phone and 760 px the closed sidebar is the icon rail: no toggle there, the entries show as icons). Wide: never.
+export const adminFoldable = (narrow: boolean, phone: boolean, drawerOpen: boolean): boolean => narrow && (phone || drawerOpen);

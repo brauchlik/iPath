@@ -166,6 +166,23 @@ public abstract class UserProfileTests(ApiFactory factory)
         (await client.GetFromJsonAsync<JsonObject>("/api/account/profile", Ct))!["language"].Should().BeNull();
     }
 
+    // UIMOB2 fix round: only the owner sets the account language; a system admin's edit of another person keeps it, and the other fields of that route still save.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task UpdateProfile_Language_OfAnotherPerson_BySystemAdmin_IsIgnored_TheOtherFieldsSave()
+    {
+        var scene = await D1Scene.OfAsync(_factory);
+        var person = await NewPersonAsync(scene);
+        await _factory.SaveAsync(db => db.UserProfiles.Single(p => p.Id == person).SetMailLanguage("fr"), Ct);
+
+        var response = await scene.Clients[D1Role.SystemAdmin].PutProfileAsync($"/api/users/{person}/profile", new { firstName = "Berta", familyName = "Muster", language = "de" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stored = await _factory.WithDbContextAsync(db => db.UserProfiles.AsNoTracking().SingleAsync(p => p.Id == person, Ct));
+        stored.Data.MailLanguage.Should().Be("fr", "the admin's request does not change another person's language");
+        stored.Data.FirstName.Should().Be("Berta");
+        (await scene.Clients[D1Role.SystemAdmin].PutProfileAsync($"/api/users/{person}/profile", new { firstName = "Berta", familyName = "Muster", language = "xx" }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     private async Task<Guid> NewPersonAsync(D1Scene scene)
     {
         var account = await _factory.CreateAccountAsync("profperson", Ct);

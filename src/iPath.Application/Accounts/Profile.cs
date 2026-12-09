@@ -258,7 +258,9 @@ public static class UpdateUserProfileHandler
         }
 
         var v = command.Values;
-        var language = AccountLanguage.Check(v.Language);
+        // UIMOB2: only the owner sets the account language; an admin's edit of another person leaves it as stored (whatever the request carries).
+        var isOwner = allowed.Value.UserId == command.UserId;
+        var language = AccountLanguage.Check(isOwner ? v.Language : null);
         if (language.IsFailure)
         {
             return language.Error;

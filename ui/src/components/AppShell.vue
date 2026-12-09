@@ -10,7 +10,7 @@ import { useNewFeedback } from '../feedback/useNewFeedback';
 import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
-import { adminSectionOpen, isAdminPath, narrowQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
+import { adminFoldable, adminSectionOpen, isAdminPath, narrowQuery, phoneQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
 import BrandWordmark from './BrandWordmark.vue';
 import EnvLine from './EnvLine.vue';
 import FeedbackDialog from './FeedbackDialog.vue';
@@ -59,11 +59,17 @@ watch(() => route.fullPath, () => {
 
 // UIMOB2: under 760 px the ADMINISTRATION section folds: closed by default, open on an admin page, the choice kept in the browser. Wider, it is always open and has no toggle.
 const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
-const narrowMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(narrowQuery) : null;
+const media = (query: string) => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
+const narrowMedia = media(narrowQuery);
+const phoneMedia = media(phoneQuery);
 const narrow = ref(narrowMedia?.matches ?? false);
+const phone = ref(phoneMedia?.matches ?? false);
+const onNarrowChange = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
+const onPhoneChange = (event: MediaQueryListEvent) => { phone.value = event.matches; };
+// The heading is a toggle only where the sidebar is the full drawer (not in the icon rail between a phone and 760 px).
+const foldable = computed(() => adminFoldable(narrow.value, phone.value, drawerOpen.value));
 // The state is the phone's: wide, the section is open whatever it holds (the template).
 const adminOpen = ref(adminSectionOpen(true, isAdminPath(route.path), readAdminOpen(storage)));
-const onNarrowChange = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
 watch(() => route.path, (path) => {
   if (isAdminPath(path)) adminOpen.value = true;
 });
@@ -150,11 +156,13 @@ onMounted(() => {
   document.addEventListener('click', closeOnOutside);
   document.addEventListener('keydown', closeOnEscape);
   narrowMedia?.addEventListener('change', onNarrowChange);
+  phoneMedia?.addEventListener('change', onPhoneChange);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', closeOnOutside);
   document.removeEventListener('keydown', closeOnEscape);
   narrowMedia?.removeEventListener('change', onNarrowChange);
+  phoneMedia?.removeEventListener('change', onPhoneChange);
 });
 </script>
 
@@ -243,13 +251,18 @@ onBeforeUnmount(() => {
 
           <template v-if="isAnyAdmin(me) || isDeveloper(me)">
             <button
-              v-if="narrow" type="button" class="sec admhead" :aria-expanded="adminOpen" aria-controls="drawer-admin"
+              v-if="foldable" type="button" class="sec admhead" :aria-expanded="adminOpen" aria-controls="drawer-admin"
               data-testid="nav-heading-admin" @click="toggleAdmin"
             >
-              {{ t('admin.title') }} <Icon :name="adminOpen ? 'expand_more' : 'chevron_right'" size="16" />
+              {{ t('admin.title') }}
+              <span class="admtail">
+                <!-- The unread-feedback count, shown here while the section is folded, so an admin on a phone still gets the signal. -->
+                <span v-if="!adminOpen && seesFeedback(me) && newFeedback > 0" class="n" data-testid="new-feedback-folded" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
+                <Icon :name="adminOpen ? 'expand_more' : 'chevron_right'" size="16" />
+              </span>
             </button>
             <p v-else class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
-            <div id="drawer-admin" class="adm-group" :class="{ closed: narrow && !adminOpen }">
+            <div id="drawer-admin" class="adm-group" :class="{ closed: foldable && !adminOpen }">
               <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
                 <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
               </RouterLink>

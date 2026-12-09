@@ -6,6 +6,7 @@ import { setLocale } from '../i18n';
 import { isLocale, localeNames, supportedLocales } from '../i18n/locale';
 import { useSession } from '../session/useSession';
 import { offeredLocales, useSystemStatus } from '../session/useSystemStatus';
+import { adoptSavedProfile, languageToSave } from './profileLanguage';
 import CountryField from './CountryField.vue';
 import StickySaveBar from './StickySaveBar.vue';
 
@@ -52,7 +53,7 @@ async function save() {
   if (!form.value) return;
   saving.value = true;
   message.value = '';
-  const result = await putUserProfile(props.userId, form.value);
+  const result = await putUserProfile(props.userId, { ...form.value, language: languageToSave(own.value, form.value.language, locale.value) });
   saving.value = false;
   bad.value = !result.ok;
   if (!result.ok) {
@@ -71,6 +72,14 @@ function cancel() {
   if (original.value) form.value = { ...original.value };
   message.value = '';
 }
+
+// UIMOB2: the language was saved from the menu or the header while this form is open: its new version token (and language) are taken, the typed edits stay.
+watch(() => [session.me.value?.profile.version, session.me.value?.profile.language] as const, ([version, language]) => {
+  if (!own.value || !version || !original.value || !form.value || version === original.value.version) return;
+  const adopted = adoptSavedProfile(original.value, form.value, { version, language: language ?? null });
+  original.value = adopted.original;
+  form.value = adopted.form;
+});
 
 onMounted(load);
 watch(() => props.userId, load);
