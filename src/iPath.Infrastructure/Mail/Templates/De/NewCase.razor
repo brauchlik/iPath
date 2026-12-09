@@ -1,26 +1,28 @@
 @inherits MailTemplate<NewCaseMail>
 @preservewhitespace true
 @{
-    // NOTIF2: the subject names the case's body site and case type (the two values the maintainer allowed) when the community setting is on; otherwise only the group.
-    // Nothing else of the case is ever in a subject or body: no title, subtitle, accession number, text, form answer or person.
-    var details = new[] { Model.BodySite, Model.Material }.Where(d => !string.IsNullOrEmpty(d)).ToList();
+    // NOTIF2/NOTIF4: the subject is built by NewCaseSubject from the parts the model holds (title, body region and code, material), each only when its setting allowed it; the body
+    // holds the group, the one link to the case and, when the model carries it (community allows, the person wants it, the person may see the case), the case description as
+    // PLAIN TEXT: the HTML part writes it escaped, line by line, never as markup, and makes no link of it. No images, no attachments, no reply or comment address.
+    var lines = string.IsNullOrEmpty(Model.Content) ? Array.Empty<string>() : Model.Content.Split('\n');
+    var openLine = (lines.Length == 0 ? "" : Model.Content + "\n\n") + "Fall öffnen: " + Model.Link;
 }
 @switch (Part)
 {
     case MailPart.Subject:
-        if (details.Count > 0)
-        {
-            <text>Neuer Fall: @string.Join(" · ", details)</text>
-        }
-        else
-        {
-            <text>Neuer Fall in @Model.GroupName</text>
-        }
+        <text>@NewCaseSubject.Build("de", Model)</text>
         break;
     case MailPart.Html:
         <html>
         <body>
             <p>In der Gruppe wurde ein neuer Fall veröffentlicht: @Model.GroupName (@Model.CommunityName).</p>
+            @if (lines.Length > 0)
+            {
+                <p>@foreach (var line in lines)
+                {
+                    <span>@line</span><br />
+                }</p>
+            }
             <p><a href="@Model.Link">Fall öffnen</a></p>
             <p>Sie erhalten diese Mail, weil Sie neue Fälle dieser Gruppe verfolgen. Das können Sie ändern oder stattdessen eine tägliche Zusammenfassung wählen, in Ihren <a href="@Model.SettingsLink">Benachrichtigungseinstellungen</a>.</p>
         </body>
@@ -29,7 +31,7 @@
     default:
         <text>In der Gruppe wurde ein neuer Fall veröffentlicht: @Model.GroupName (@Model.CommunityName).
 
-Fall öffnen: @Model.Link
+@openLine
 
 Sie erhalten diese Mail, weil Sie neue Fälle dieser Gruppe verfolgen. Das können Sie ändern oder stattdessen eine tägliche Zusammenfassung wählen, in Ihren Benachrichtigungseinstellungen: @Model.SettingsLink</text>
         break;

@@ -352,6 +352,8 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("Country");
 
+                            b1.Property<bool?>("EmailIncludesCaseContent");
+
                             b1.Property<bool>("EmailNewCases");
 
                             b1.Property<bool>("EmailTaskAlerts");
@@ -1199,7 +1201,11 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("ApplicationAlertAddress");
 
+                            b1.Property<bool?>("CaseContentInMails");
+
                             b1.Property<bool?>("CaseDetailsInMailSubject");
+
+                            b1.Property<bool?>("CaseTitleInMailSubject");
 
                             b1.Property<bool?>("CommentActive");
 

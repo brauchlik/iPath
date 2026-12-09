@@ -47,8 +47,18 @@ public static class GetCaseResponsesHandler
             return CaseErrors.NotFound;
         }
 
+        return await CaseResponseReader.ReadAsync(db, query.CaseId, ct);
+    }
+}
+
+// The rows of GetCaseResponses without the access check: the caller has decided that the reader may see the case (the case page's route above, and the new-case mail,
+// which uses the same rows so that a mail reads what the page reads).
+internal static class CaseResponseReader
+{
+    public static async Task<List<CaseResponseDto>> ReadAsync(IAppDbContext db, Guid caseId, CancellationToken ct)
+    {
         var rows = await db.QuestionnaireResponses.AsNoTracking()
-            .Where(r => r.CaseId == query.CaseId)
+            .Where(r => r.CaseId == caseId)
             .Join(db.QuestionnaireVersions, r => r.VersionId, v => v.Id, (r, v) => new { Response = r, Version = v })
             .Join(db.Questionnaires, x => x.Response.QuestionnaireId, q => q.Id, (x, q) => new { x.Response, x.Version, Questionnaire = q })
             .OrderBy(x => x.Questionnaire.Name)

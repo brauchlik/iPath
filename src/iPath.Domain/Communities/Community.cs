@@ -1,3 +1,4 @@
+using iPath.Domain.Notifications;
 using iPath.Domain.Questionnaires;
 using iPath.Domain.TaskAssignments;
 using System.Text;
@@ -280,6 +281,36 @@ public sealed class Community : AuditableEntity
         Version++;
     }
 
+    // NOTIF4: whether the new-case mail's subject names the case title (the title is cut first when the subject gets long). The default is MailContentDefaults.
+    public bool CaseTitleInMailSubject => Settings.CaseTitleInMailSubject ?? MailContentDefaults.CommunityCaseTitleInSubject;
+
+    public void SetCaseTitleInMailSubject(bool on, DateTimeOffset occurredOn)
+    {
+        if (on == CaseTitleInMailSubject)
+        {
+            return;
+        }
+
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(CaseTitleInMailSubject), CaseTitleInMailSubject ? "On" : "Off", on ? "On" : "Off")], occurredOn));
+        Settings = Settings with { CaseTitleInMailSubject = on };
+        Version++;
+    }
+
+    // NOTIF4: whether the new-case mail may carry the case description (for the people who want it, see MailContentDefaults); off: a link-only mail.
+    public bool CaseContentInMails => Settings.CaseContentInMails ?? MailContentDefaults.CommunityCaseContentInMails;
+
+    public void SetCaseContentInMails(bool on, DateTimeOffset occurredOn)
+    {
+        if (on == CaseContentInMails)
+        {
+            return;
+        }
+
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(CaseContentInMails), CaseContentInMails ? "On" : "Off", on ? "On" : "Off")], occurredOn));
+        Settings = Settings with { CaseContentInMails = on };
+        Version++;
+    }
+
     public string? StorageProfile => Settings.StorageProfile;
 
     // The caller has checked that the id is a configured storage profile; null: the server default. New uploads only, files stay.
@@ -481,6 +512,11 @@ public sealed record CommunitySettingsData
 
     // NOTIF2: null (absent, every row stored before) and true: the new-case mail's subject names body site and case type; false: it does not.
     public bool? CaseDetailsInMailSubject { get; init; }
+
+    // NOTIF4: null (absent, every row stored before) reads as MailContentDefaults; true or false is the community's choice.
+    public bool? CaseTitleInMailSubject { get; init; }
+
+    public bool? CaseContentInMails { get; init; }
 
     public CommunitySettingsData WithActive(CommentType type, bool? active) => type switch
     {

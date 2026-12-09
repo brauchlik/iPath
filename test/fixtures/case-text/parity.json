@@ -1,0 +1,6668 @@
+{
+ "cases": [
+  {
+   "name": "all-AnswerList-en",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: yes\nDuration: 3 weeks\nNight sweat: yes\nFever: no\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "yes"
+       },
+       {
+        "question": "Fever",
+        "answer": "no"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Summary-en",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Core biopsy, FNA, Age: 54\nSymptoms: Pain (Duration: 3 weeks), Night sweat, Fever (no)\nBlood count: Hb 12.5 g/dL\nLymph node: Site: neck\nLymph node: Site: axilla\nClinical history: Previous tumour: Unknown, Note: line one <b>bold</b> & \"quoted\" text here, Date of surgery: 2026-03-14, Report: report.pdf, Referrer: Dr. Example",
+    "mode": "Summary",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "yes"
+       },
+       {
+        "question": "Fever",
+        "answer": "no"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Template-en",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Core: Core biopsy, FNA\nAge 54\n\nSymptoms: yes, yes, no\nBlood: 12.5 g/dL\nUnknown placeholder  and 54\nHistory: Unknown; Previous tumour Unknown, Note line one <b>bold</b> & \"quoted\" text here, Date of surgery 2026-03-14, Report report.pdf, Referrer Dr. Example",
+    "mode": "Template",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "yes"
+       },
+       {
+        "question": "Fever",
+        "answer": "no"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-AnswerList-de",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: ja\nDuration: 3 weeks\nNight sweat: ja\nFever: nein\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "ja"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "ja"
+       },
+       {
+        "question": "Fever",
+        "answer": "nein"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Summary-de",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Core biopsy, FNA, Age: 54\nSymptoms: Pain (Duration: 3 weeks), Night sweat, Fever (nein)\nBlood count: Hb 12.5 g/dL\nLymph node: Site: neck\nLymph node: Site: axilla\nClinical history: Previous tumour: Unknown, Note: line one <b>bold</b> & \"quoted\" text here, Date of surgery: 2026-03-14, Report: report.pdf, Referrer: Dr. Example",
+    "mode": "Summary",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "ja"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "ja"
+       },
+       {
+        "question": "Fever",
+        "answer": "nein"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Template-de",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAlter: 54\n\nSymptome: Pain (3 weeks), Night sweat\nFieber: nein",
+    "mode": "Template",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "ja"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "ja"
+       },
+       {
+        "question": "Fever",
+        "answer": "nein"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-AnswerList-fr",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: oui\nDuration: 3 weeks\nNight sweat: oui\nFever: non\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "oui"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "oui"
+       },
+       {
+        "question": "Fever",
+        "answer": "non"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Summary-fr",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Core biopsy, FNA, Age: 54\nSymptoms: Pain (Duration: 3 weeks), Night sweat, Fever (non)\nBlood count: Hb 12.5 g/dL\nLymph node: Site: neck\nLymph node: Site: axilla\nClinical history: Previous tumour: Unknown, Note: line one <b>bold</b> & \"quoted\" text here, Date of surgery: 2026-03-14, Report: report.pdf, Referrer: Dr. Example",
+    "mode": "Summary",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "oui"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "oui"
+       },
+       {
+        "question": "Fever",
+        "answer": "non"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "all-Template-fr",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    },
+    {
+     "language": "de",
+     "text": "Material: {mat}\nAlter: {age}\r\n\r\n\r\nSymptome: {sym}\nFieber: {sym.fever}   "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: oui\nDuration: 3 weeks\nNight sweat: oui\nFever: non\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "oui"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "oui"
+       },
+       {
+        "question": "Fever",
+        "answer": "non"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "template-missing-language-falls-back-to-answer-list",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Core: {mat}\nAge {age}\n\nSymptoms: {sym.pain}, {sym.sweat}, {sym.fever}\nBlood: {lab/hb}\nNothing: {sym.other}\nUnknown placeholder {nope} and {age}\nHistory: {hist.prev}; {hist}"
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: oui\nDuration: 3 weeks\nNight sweat: oui\nFever: non\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "oui"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "oui"
+       },
+       {
+        "question": "Fever",
+        "answer": "non"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "template-blank-only-ignored",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "fna",
+         "display": "FNA"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "sym.pain.dur",
+            "text": "Duration",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "answer": [
+         {
+          "valueString": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 12.5,
+           "unit": "g/dL"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "neck"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "answer": [
+         {
+          "valueString": "axilla"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "answer": [
+         {
+          "valueString": "  line one \n\n  <b>bold</b> & \"quoted\" text here  "
+         }
+        ]
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "answer": [
+         {
+          "valueDate": "2026-03-14"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "answer": [
+         {
+          "valueAttachment": {
+           "title": "report.pdf",
+           "url": "https://example.org/r.pdf"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "answer": [
+         {
+          "valueReference": {
+           "display": "Dr. Example"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "   \n  "
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: yes\nDuration: 3 weeks\nNight sweat: yes\nFever: no\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
+    "mode": "AnswerList",
+    "count": 14,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy, FNA"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": "Symptoms",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night sweat",
+        "answer": "yes"
+       },
+       {
+        "question": "Fever",
+        "answer": "no"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "12.5 g/dL"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "neck"
+       }
+      ]
+     },
+     {
+      "group": "Lymph node",
+      "rows": [
+       {
+        "question": "Site",
+        "answer": "axilla"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Previous tumour",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Note",
+        "answer": "line one <b>bold</b> & \"quoted\" text here"
+       },
+       {
+        "question": "Date of surgery",
+        "answer": "2026-03-14"
+       },
+       {
+        "question": "Report",
+        "answer": "report.pdf"
+       },
+       {
+        "question": "Referrer",
+        "answer": "Dr. Example"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "empty-response-summary",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": []
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "",
+    "mode": "Summary",
+    "count": 0,
+    "groups": []
+   }
+  },
+  {
+   "name": "unanswered-only",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "mat",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "no-information-provided",
+         "display": "No information provided"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueString": ""
+       }
+      ]
+     },
+     {
+      "linkId": "sym"
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "",
+    "mode": "AnswerList",
+    "count": 0,
+    "groups": []
+   }
+  },
+  {
+   "name": "raw-garbage-response",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": null,
+   "rawResponse": "not json {",
+   "mode": "Summary",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "",
+    "mode": "Summary",
+    "count": 0,
+    "groups": []
+   }
+  },
+  {
+   "name": "raw-array-response",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": null,
+   "rawResponse": "[1,2,3]",
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "",
+    "mode": "AnswerList",
+    "count": 0,
+    "groups": []
+   }
+  },
+  {
+   "name": "coded-yes-no",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "a",
+      "text": "Biopsy taken",
+      "type": "choice"
+     },
+     {
+      "linkId": "b",
+      "text": "Metastases",
+      "type": "choice"
+     },
+     {
+      "linkId": "c",
+      "text": "Family",
+      "type": "choice"
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "a",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373066001",
+         "display": "Yes"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "b",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373067005",
+         "display": "No"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "c",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "x",
+         "display": "Ja"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "unk",
+         "display": "Unbekannt"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "de",
+   "templates": [],
+   "expected": {
+    "text": "Biopsy taken, Metastases (nein), Family, Family: Unbekannt",
+    "mode": "Summary",
+    "count": 3,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Biopsy taken",
+        "answer": "Yes"
+       },
+       {
+        "question": "Metastases",
+        "answer": "No"
+       },
+       {
+        "question": "Family",
+        "answer": "Ja, Unbekannt"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "coded-yes-no-template",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "a",
+      "text": "Biopsy taken",
+      "type": "choice"
+     },
+     {
+      "linkId": "b",
+      "text": "Metastases",
+      "type": "choice"
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "a",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373066001",
+         "display": "Yes"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "b",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373067005",
+         "display": "No"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "fr",
+     "text": "Biopsie: {a}\nMétastases: {b}"
+    }
+   ],
+   "expected": {
+    "text": "Biopsie: oui\nMétastases: non",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Biopsy taken",
+        "answer": "Yes"
+       },
+       {
+        "question": "Metastases",
+        "answer": "No"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "long-free-text-cut",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "hist",
+      "item": [
+       {
+        "linkId": "hist.note",
+        "answer": [
+         {
+          "valueString": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris."
+         }
+        ]
+       },
+       {
+        "linkId": "hist.prev",
+        "answer": [
+         {
+          "valueString": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Clinical history: Note: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna…, Previous tumour: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+    "mode": "Summary",
+    "count": 2,
+    "groups": [
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Note",
+        "answer": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris."
+       },
+       {
+        "question": "Previous tumour",
+        "answer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "emoji-and-unicode",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "hist",
+      "item": [
+       {
+        "linkId": "hist.note",
+        "answer": [
+         {
+          "valueString": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+         }
+        ]
+       },
+       {
+        "linkId": "hist.prev",
+        "answer": [
+         {
+          "valueString": "Café été"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "fr",
+   "templates": [],
+   "expected": {
+    "text": "Clinical history: Note: 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…, Previous tumour: Café été",
+    "mode": "Summary",
+    "count": 2,
+    "groups": [
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Note",
+        "answer": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+       },
+       {
+        "question": "Previous tumour",
+        "answer": "Café été"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "numbers",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 5
+       },
+       {
+        "valueDecimal": 0.1
+       },
+       {
+        "valueDecimal": 1e+21
+       },
+       {
+        "valueDecimal": 1.5e-7
+       },
+       {
+        "valueDecimal": 0
+       },
+       {
+        "valueInteger": 1e+22
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 88,
+           "unit": "kg"
+          }
+         },
+         {
+          "valueQuantity": {
+           "unit": "mg"
+          }
+         },
+         {
+          "valueQuantity": {
+           "value": 3,
+           "code": "x"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Age: 5, 0.1, 1e+21, 1.5e-7, 0, 1e+22\nHb: 88 kg, 3 x",
+    "mode": "AnswerList",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Age",
+        "answer": "5, 0.1, 1e+21, 1.5e-7, 0, 1e+22"
+       }
+      ]
+     },
+     {
+      "group": "Blood count",
+      "rows": [
+       {
+        "question": "Hb",
+        "answer": "88 kg, 3 x"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "sanitised-fields",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "sym",
+      "text": "Symptoms",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "sym.pain",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "sym.pain.dur",
+          "text": "Duration",
+          "type": "string"
+         }
+        ]
+       },
+       {
+        "linkId": "sym.sweat",
+        "text": "Night sweat",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.fever",
+        "text": "Fever",
+        "type": "boolean"
+       },
+       {
+        "linkId": "sym.other",
+        "text": "Other",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "lab",
+      "text": "Blood count",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "lab/hb",
+        "text": "Hb",
+        "type": "quantity"
+       }
+      ]
+     },
+     {
+      "linkId": "node",
+      "text": "Lymph node",
+      "type": "group",
+      "repeats": true,
+      "item": [
+       {
+        "linkId": "node.site",
+        "text": "Site",
+        "type": "string"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "hist.prev",
+        "text": "Previous tumour",
+        "type": "choice"
+       },
+       {
+        "linkId": "hist.note",
+        "text": "Note",
+        "type": "text"
+       },
+       {
+        "linkId": "hist.date",
+        "text": "Date of surgery",
+        "type": "date"
+       },
+       {
+        "linkId": "hist.att",
+        "text": "Report",
+        "type": "attachment"
+       },
+       {
+        "linkId": "hist.ref",
+        "text": "Referrer",
+        "type": "reference"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "Evil",
+    "status": "bogus",
+    "extension": [
+     {
+      "url": "x"
+     }
+    ],
+    "item": [
+     {
+      "linkId": "age",
+      "text": "Age",
+      "extension": [
+       1
+      ],
+      "answer": [
+       {
+        "valueString": "fine",
+        "valueUri": "javascript:alert(1)",
+        "modifierExtension": [
+         1
+        ],
+        "__proto__": {
+         "x": 1
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "",
+      "text": "no link id",
+      "answer": [
+       {
+        "valueString": "dropped"
+       }
+      ]
+     },
+     {
+      "linkId": "mat",
+      "text": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+      "answer": [
+       {
+        "valueString": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "valueString": "kept"
+       }
+      ]
+     },
+     {
+      "linkId": "hist",
+      "item": [
+       {
+        "linkId": "hist.note",
+        "answer": [
+         {
+          "valueUri": "https://example.org/x"
+         },
+         {
+          "valueUri": "ftp://example.org/y"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Age: fine\nMaterial: kept\nNote: https://example.org/x",
+    "mode": "AnswerList",
+    "count": 3,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Age",
+        "answer": "fine"
+       },
+       {
+        "question": "Material",
+        "answer": "kept"
+       }
+      ]
+     },
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Note",
+        "answer": "https://example.org/x"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "deep-nesting-cut-at-24",
+   "questionnaire": {
+    "item": []
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "l0",
+      "text": "L0",
+      "answer": [
+       {
+        "valueString": "v0"
+       }
+      ],
+      "item": [
+       {
+        "linkId": "l1",
+        "text": "L1",
+        "answer": [
+         {
+          "valueString": "v1"
+         }
+        ],
+        "item": [
+         {
+          "linkId": "l2",
+          "text": "L2",
+          "answer": [
+           {
+            "valueString": "v2"
+           }
+          ],
+          "item": [
+           {
+            "linkId": "l3",
+            "text": "L3",
+            "answer": [
+             {
+              "valueString": "v3"
+             }
+            ],
+            "item": [
+             {
+              "linkId": "l4",
+              "text": "L4",
+              "answer": [
+               {
+                "valueString": "v4"
+               }
+              ],
+              "item": [
+               {
+                "linkId": "l5",
+                "text": "L5",
+                "answer": [
+                 {
+                  "valueString": "v5"
+                 }
+                ],
+                "item": [
+                 {
+                  "linkId": "l6",
+                  "text": "L6",
+                  "answer": [
+                   {
+                    "valueString": "v6"
+                   }
+                  ],
+                  "item": [
+                   {
+                    "linkId": "l7",
+                    "text": "L7",
+                    "answer": [
+                     {
+                      "valueString": "v7"
+                     }
+                    ],
+                    "item": [
+                     {
+                      "linkId": "l8",
+                      "text": "L8",
+                      "answer": [
+                       {
+                        "valueString": "v8"
+                       }
+                      ],
+                      "item": [
+                       {
+                        "linkId": "l9",
+                        "text": "L9",
+                        "answer": [
+                         {
+                          "valueString": "v9"
+                         }
+                        ],
+                        "item": [
+                         {
+                          "linkId": "l10",
+                          "text": "L10",
+                          "answer": [
+                           {
+                            "valueString": "v10"
+                           }
+                          ],
+                          "item": [
+                           {
+                            "linkId": "l11",
+                            "text": "L11",
+                            "answer": [
+                             {
+                              "valueString": "v11"
+                             }
+                            ],
+                            "item": [
+                             {
+                              "linkId": "l12",
+                              "text": "L12",
+                              "answer": [
+                               {
+                                "valueString": "v12"
+                               }
+                              ],
+                              "item": [
+                               {
+                                "linkId": "l13",
+                                "text": "L13",
+                                "answer": [
+                                 {
+                                  "valueString": "v13"
+                                 }
+                                ],
+                                "item": [
+                                 {
+                                  "linkId": "l14",
+                                  "text": "L14",
+                                  "answer": [
+                                   {
+                                    "valueString": "v14"
+                                   }
+                                  ],
+                                  "item": [
+                                   {
+                                    "linkId": "l15",
+                                    "text": "L15",
+                                    "answer": [
+                                     {
+                                      "valueString": "v15"
+                                     }
+                                    ],
+                                    "item": [
+                                     {
+                                      "linkId": "l16",
+                                      "text": "L16",
+                                      "answer": [
+                                       {
+                                        "valueString": "v16"
+                                       }
+                                      ],
+                                      "item": [
+                                       {
+                                        "linkId": "l17",
+                                        "text": "L17",
+                                        "answer": [
+                                         {
+                                          "valueString": "v17"
+                                         }
+                                        ],
+                                        "item": [
+                                         {
+                                          "linkId": "l18",
+                                          "text": "L18",
+                                          "answer": [
+                                           {
+                                            "valueString": "v18"
+                                           }
+                                          ],
+                                          "item": [
+                                           {
+                                            "linkId": "l19",
+                                            "text": "L19",
+                                            "answer": [
+                                             {
+                                              "valueString": "v19"
+                                             }
+                                            ],
+                                            "item": [
+                                             {
+                                              "linkId": "l20",
+                                              "text": "L20",
+                                              "answer": [
+                                               {
+                                                "valueString": "v20"
+                                               }
+                                              ],
+                                              "item": [
+                                               {
+                                                "linkId": "l21",
+                                                "text": "L21",
+                                                "answer": [
+                                                 {
+                                                  "valueString": "v21"
+                                                 }
+                                                ],
+                                                "item": [
+                                                 {
+                                                  "linkId": "l22",
+                                                  "text": "L22",
+                                                  "answer": [
+                                                   {
+                                                    "valueString": "v22"
+                                                   }
+                                                  ],
+                                                  "item": [
+                                                   {
+                                                    "linkId": "l23",
+                                                    "text": "L23",
+                                                    "answer": [
+                                                     {
+                                                      "valueString": "v23"
+                                                     }
+                                                    ],
+                                                    "item": [
+                                                     {
+                                                      "linkId": "l24",
+                                                      "text": "L24",
+                                                      "answer": [
+                                                       {
+                                                        "valueString": "v24"
+                                                       }
+                                                      ],
+                                                      "item": [
+                                                       {
+                                                        "linkId": "l25",
+                                                        "text": "L25",
+                                                        "answer": [
+                                                         {
+                                                          "valueString": "v25"
+                                                         }
+                                                        ],
+                                                        "item": [
+                                                         {
+                                                          "linkId": "l26",
+                                                          "text": "L26",
+                                                          "answer": [
+                                                           {
+                                                            "valueString": "v26"
+                                                           }
+                                                          ],
+                                                          "item": [
+                                                           {
+                                                            "linkId": "l27",
+                                                            "text": "L27",
+                                                            "answer": [
+                                                             {
+                                                              "valueString": "v27"
+                                                             }
+                                                            ],
+                                                            "item": [
+                                                             {
+                                                              "linkId": "l28",
+                                                              "text": "L28",
+                                                              "answer": [
+                                                               {
+                                                                "valueString": "v28"
+                                                               }
+                                                              ],
+                                                              "item": [
+                                                               {
+                                                                "linkId": "l29",
+                                                                "text": "L29",
+                                                                "answer": [
+                                                                 {
+                                                                  "valueString": "v29"
+                                                                 }
+                                                                ]
+                                                               }
+                                                              ]
+                                                             }
+                                                            ]
+                                                           }
+                                                          ]
+                                                         }
+                                                        ]
+                                                       }
+                                                      ]
+                                                     }
+                                                    ]
+                                                   }
+                                                  ]
+                                                 }
+                                                ]
+                                               }
+                                              ]
+                                             }
+                                            ]
+                                           }
+                                          ]
+                                         }
+                                        ]
+                                       }
+                                      ]
+                                     }
+                                    ]
+                                   }
+                                  ]
+                                 }
+                                ]
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "L0: v0\nL1: v1\nL2: v2\nL3: v3\nL4: v4\nL5: v5\nL6: v6\nL7: v7\nL8: v8\nL9: v9\nL10: v10\nL11: v11\nL12: v12\nL13: v13\nL14: v14\nL15: v15\nL16: v16\nL17: v17\nL18: v18\nL19: v19\nL20: v20\nL21: v21\nL22: v22\nL23: v23\nL24: v24",
+    "mode": "AnswerList",
+    "count": 25,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "L0",
+        "answer": "v0"
+       },
+       {
+        "question": "L1",
+        "answer": "v1"
+       },
+       {
+        "question": "L2",
+        "answer": "v2"
+       },
+       {
+        "question": "L3",
+        "answer": "v3"
+       },
+       {
+        "question": "L4",
+        "answer": "v4"
+       },
+       {
+        "question": "L5",
+        "answer": "v5"
+       },
+       {
+        "question": "L6",
+        "answer": "v6"
+       },
+       {
+        "question": "L7",
+        "answer": "v7"
+       },
+       {
+        "question": "L8",
+        "answer": "v8"
+       },
+       {
+        "question": "L9",
+        "answer": "v9"
+       },
+       {
+        "question": "L10",
+        "answer": "v10"
+       },
+       {
+        "question": "L11",
+        "answer": "v11"
+       },
+       {
+        "question": "L12",
+        "answer": "v12"
+       },
+       {
+        "question": "L13",
+        "answer": "v13"
+       },
+       {
+        "question": "L14",
+        "answer": "v14"
+       },
+       {
+        "question": "L15",
+        "answer": "v15"
+       },
+       {
+        "question": "L16",
+        "answer": "v16"
+       },
+       {
+        "question": "L17",
+        "answer": "v17"
+       },
+       {
+        "question": "L18",
+        "answer": "v18"
+       },
+       {
+        "question": "L19",
+        "answer": "v19"
+       },
+       {
+        "question": "L20",
+        "answer": "v20"
+       },
+       {
+        "question": "L21",
+        "answer": "v21"
+       },
+       {
+        "question": "L22",
+        "answer": "v22"
+       },
+       {
+        "question": "L23",
+        "answer": "v23"
+       },
+       {
+        "question": "L24",
+        "answer": "v24"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "summary-sections",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "s1",
+      "text": "Clinical history",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "s1.a",
+        "text": "Pain",
+        "type": "boolean",
+        "item": [
+         {
+          "linkId": "s1.a.d",
+          "text": "Duration",
+          "type": "string"
+         },
+         {
+          "linkId": "s1.a.n",
+          "text": "Night pain",
+          "type": "boolean"
+         }
+        ]
+       },
+       {
+        "linkId": "s1.b",
+        "text": "Weight loss",
+        "type": "quantity"
+       },
+       {
+        "linkId": "s1.c",
+        "text": "Comment",
+        "type": "string"
+       },
+       {
+        "linkId": "s1.d",
+        "text": "Prior",
+        "type": "choice"
+       },
+       {
+        "linkId": "s1.e",
+        "text": "Age",
+        "type": "integer"
+       }
+      ]
+     },
+     {
+      "linkId": "loose",
+      "text": "Loose question",
+      "type": "string"
+     },
+     {
+      "linkId": "s2",
+      "text": "Specimen",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "s2.a",
+        "text": "Material",
+        "type": "choice"
+       },
+       {
+        "linkId": "s2.b",
+        "text": "Size",
+        "type": "quantity"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "s1",
+      "item": [
+       {
+        "linkId": "s1.a",
+        "answer": [
+         {
+          "valueBoolean": true,
+          "item": [
+           {
+            "linkId": "s1.a.d",
+            "answer": [
+             {
+              "valueString": "3 weeks"
+             }
+            ]
+           },
+           {
+            "linkId": "s1.a.n",
+            "answer": [
+             {
+              "valueBoolean": true
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "linkId": "s1.b",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 88,
+           "unit": "kg"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "s1.c",
+        "answer": [
+         {
+          "valueString": "stable"
+         }
+        ]
+       },
+       {
+        "linkId": "s1.d",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "unknown",
+           "display": "Unknown"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "s1.e",
+        "answer": [
+         {
+          "valueInteger": 54
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "linkId": "loose",
+      "answer": [
+       {
+        "valueString": "free"
+       }
+      ]
+     },
+     {
+      "linkId": "s2",
+      "item": [
+       {
+        "linkId": "s2.a",
+        "answer": [
+         {
+          "valueCoding": {
+           "code": "core",
+           "display": "Core biopsy"
+          }
+         }
+        ]
+       },
+       {
+        "linkId": "s2.b",
+        "answer": [
+         {
+          "valueQuantity": {
+           "value": 2,
+           "unit": "cm"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Clinical history: Pain (Duration: 3 weeks, Night pain), Weight loss 88 kg, Comment: stable, Prior: Unknown, Age: 54\nLoose question: free\nSpecimen: Core biopsy, Size 2 cm",
+    "mode": "Summary",
+    "count": 10,
+    "groups": [
+     {
+      "group": "Clinical history",
+      "rows": [
+       {
+        "question": "Pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Duration",
+        "answer": "3 weeks"
+       },
+       {
+        "question": "Night pain",
+        "answer": "yes"
+       },
+       {
+        "question": "Weight loss",
+        "answer": "88 kg"
+       },
+       {
+        "question": "Comment",
+        "answer": "stable"
+       },
+       {
+        "question": "Prior",
+        "answer": "Unknown"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     },
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Loose question",
+        "answer": "free"
+       }
+      ]
+     },
+     {
+      "group": "Specimen",
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Size",
+        "answer": "2 cm"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "summary-sections-de",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "s1",
+      "text": "Klinik",
+      "type": "group",
+      "item": [
+       {
+        "linkId": "s1.a",
+        "text": "Schmerz",
+        "type": "boolean"
+       },
+       {
+        "linkId": "s1.b",
+        "text": "Fieber",
+        "type": "boolean"
+       }
+      ]
+     }
+    ]
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "s1",
+      "item": [
+       {
+        "linkId": "s1.a",
+        "answer": [
+         {
+          "valueBoolean": false
+         }
+        ]
+       },
+       {
+        "linkId": "s1.b",
+        "answer": [
+         {
+          "valueBoolean": true
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "de",
+   "templates": [],
+   "expected": {
+    "text": "Klinik: Schmerz (nein), Fieber",
+    "mode": "Summary",
+    "count": 2,
+    "groups": [
+     {
+      "group": "Klinik",
+      "rows": [
+       {
+        "question": "Schmerz",
+        "answer": "nein"
+       },
+       {
+        "question": "Fieber",
+        "answer": "ja"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "words": {
+  "en": {
+   "yes": "yes",
+   "no": "no",
+   "attachment": "attachment"
+  },
+  "de": {
+   "yes": "ja",
+   "no": "nein",
+   "attachment": "Anhang"
+  },
+  "fr": {
+   "yes": "oui",
+   "no": "non",
+   "attachment": "pièce jointe"
+  }
+ }
+}

@@ -25,5 +25,10 @@ export function mailUsesProfile(item: Pick<GroupSubscription, 'mailUsesProfile'>
   return item.mailUsesProfile && mail === item.sources.newCaseMail;
 }
 
+// NOTIF4: the same rule for the case description in the mail (the group follows the profile default until the person sets the switch to something else).
+export function contentUsesProfile(item: Pick<GroupSubscription, 'contentUsesProfile'> & { sources: Pick<GroupSubscription['sources'], 'newCaseContent'> }, content: boolean): boolean {
+  return item.contentUsesProfile && content === item.sources.newCaseContent;
+}
+
 // The e-mail channel as a word for the overview: on or off (the profile default included).
 export const mailOn = (item: { sources: Pick<GroupSubscription['sources'], 'newCaseMail'> }): boolean => item.sources.newCaseMail;

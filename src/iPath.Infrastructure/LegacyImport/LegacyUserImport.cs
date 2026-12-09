@@ -576,7 +576,7 @@ public sealed class LegacyUserImport(
         }
 
         // The iPath-owned fields (ProfileData) never make a profile differ; legacy has none of them.
-        if (profile.Data == wanted.Data with { InAppMessagesBlocked = profile.Data.InAppMessagesBlocked, IsConsultant = profile.Data.IsConsultant, NotificationBodySites = profile.Data.NotificationBodySites, EmailTaskAlerts = profile.Data.EmailTaskAlerts, EmailNewCases = profile.Data.EmailNewCases, EmailUnreadMessages = profile.Data.EmailUnreadMessages, NotificationCaseTypes = profile.Data.NotificationCaseTypes, MailLanguage = profile.Data.MailLanguage })
+        if (profile.Data == wanted.Data with { InAppMessagesBlocked = profile.Data.InAppMessagesBlocked, IsConsultant = profile.Data.IsConsultant, NotificationBodySites = profile.Data.NotificationBodySites, EmailTaskAlerts = profile.Data.EmailTaskAlerts, EmailNewCases = profile.Data.EmailNewCases, EmailUnreadMessages = profile.Data.EmailUnreadMessages, EmailIncludesCaseContent = profile.Data.EmailIncludesCaseContent, NotificationCaseTypes = profile.Data.NotificationCaseTypes, MailLanguage = profile.Data.MailLanguage })
         {
             return false;
         }

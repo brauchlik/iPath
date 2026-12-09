@@ -5,7 +5,7 @@ import { deleteGroupSubscription, getGroupSubscriptions, putGroupSubscription } 
 import type { GroupSubscription } from '../api/types';
 import SwitchControl from '../admin/SwitchControl.vue';
 import { defaultValueSet, ensureTitles, labelOf } from '../content/valueSets';
-import { mailUsesProfile } from '../notifications/subscriptionText';
+import { contentUsesProfile, mailUsesProfile } from '../notifications/subscriptionText';
 import BodySiteChips from '../questionnaires/BodySiteChips.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 import ModalDialog from './ModalDialog.vue';
@@ -22,6 +22,8 @@ const anyComment = ref(false);
 const myComment = ref(true);
 // NOTIF3: the e-mail channel (off unless the person or the profile default switched it on). The bell switches above are the app channel.
 const newCaseMail = ref(false);
+// NOTIF4: the case description in the mail (on unless the person or the profile default switched it off; counts only while the community allows it).
+const newCaseContent = ref(true);
 const useProfile = ref(true);
 const codes = ref<string[]>([]);
 const caseTypes = ref<string[]>([]);
@@ -43,6 +45,7 @@ async function load() {
   anyComment.value = found.sources.commentOnAnyCase;
   myComment.value = found.sources.commentOnMyCase;
   newCaseMail.value = found.sources.newCaseMail;
+  newCaseContent.value = found.sources.newCaseContent;
   useProfile.value = found.useProfileFilter;
   codes.value = [...found.filterCodes];
   caseTypes.value = [...found.caseTypes];
@@ -58,8 +61,9 @@ async function save(close: () => void) {
   saving.value = true;
   failed.value = false;
   const result = await putGroupSubscription(props.groupId, {
-    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value, newCaseMail: newCaseMail.value },
+    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value, newCaseMail: newCaseMail.value, newCaseContent: newCaseContent.value },
     mailUsesProfile: item.value ? mailUsesProfile(item.value, newCaseMail.value) : true,
+    contentUsesProfile: item.value ? contentUsesProfile(item.value, newCaseContent.value) : true,
     useProfileFilter: useProfile.value,
     filterCodes: codes.value,
     caseTypes: caseTypes.value,
@@ -118,6 +122,12 @@ onMounted(load);
         </div>
         <p class="hint" data-testid="sub-mail-hint">{{ item.mailUsesProfile && newCaseMail === item.sources.newCaseMail ? t(newCaseMail ? 'notif.mail.followsOn' : 'notif.mail.followsOff') : t('notif.mail.own') }}</p>
         <p class="hint">{{ t('notif.channel.hint') }}</p>
+        <div class="chrow" data-testid="sub-content-row">
+          <span class="chlab">{{ t('notif.content.label') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="newCaseContent" :label="t('notif.content.label')" testid="sub-new-case-content" :disabled="!item.communityAllowsContent" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
+          <span class="chcell none" />
+        </div>
+        <p class="hint" data-testid="sub-content-hint">{{ !item.communityAllowsContent ? t('notif.content.communityOff') : item.contentUsesProfile && newCaseContent === item.sources.newCaseContent ? t(newCaseContent ? 'notif.content.followsOn' : 'notif.content.followsOff') : t('notif.content.own') }}</p>
       </fieldset>
       <fieldset>
         <legend>{{ t('notif.bodySite') }}</legend>

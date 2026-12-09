@@ -22,6 +22,9 @@ const originalNewCases = ref(false);
 const emailNewCases = ref(false);
 const originalUnread = ref(false);
 const emailUnread = ref(false);
+// NOTIF4: the case description in the new-case mail (on by default, saved with the rest).
+const originalContent = ref(true);
+const emailContent = ref(true);
 // NOTIF2: the default case-type filter, saved with the rest. (UIMOB2: the language of the new-case mail is the account language, set in the profile above.)
 const originalTypes = ref<string[]>([]);
 const caseTypes = ref<string[]>([]);
@@ -33,9 +36,12 @@ const dirty = computed(() =>
   || emailTaskAlerts.value !== originalMail.value
   || emailNewCases.value !== originalNewCases.value
   || emailUnread.value !== originalUnread.value
+  || emailContent.value !== originalContent.value
   || JSON.stringify(caseTypes.value) !== JSON.stringify(originalTypes.value));
 
-function take(data: { bodySiteCodes: string[]; emailTaskAlerts: boolean; caseTypes: string[]; emailNewCases: boolean; emailUnreadMessages: boolean }) {
+function take(data: { bodySiteCodes: string[]; emailTaskAlerts: boolean; caseTypes: string[]; emailNewCases: boolean; emailUnreadMessages: boolean; emailIncludesCaseContent: boolean }) {
+  originalContent.value = data.emailIncludesCaseContent;
+  emailContent.value = data.emailIncludesCaseContent;
   originalNewCases.value = data.emailNewCases;
   emailNewCases.value = data.emailNewCases;
   originalUnread.value = data.emailUnreadMessages;
@@ -62,7 +68,7 @@ async function load() {
 async function save() {
   saving.value = true;
   message.value = '';
-  const result = await putNotificationSettings(codes.value, emailTaskAlerts.value, caseTypes.value, emailNewCases.value, emailUnread.value);
+  const result = await putNotificationSettings(codes.value, emailTaskAlerts.value, caseTypes.value, emailNewCases.value, emailUnread.value, emailContent.value);
   saving.value = false;
   failed.value = !result.ok;
   if (!result.ok) {
@@ -80,6 +86,7 @@ function cancel() {
   emailTaskAlerts.value = originalMail.value;
   emailNewCases.value = originalNewCases.value;
   emailUnread.value = originalUnread.value;
+  emailContent.value = originalContent.value;
   caseTypes.value = [...originalTypes.value];
   message.value = '';
 }
@@ -106,6 +113,10 @@ onMounted(load);
         <div class="mrow">
           <div class="mlab"><span class="mt">{{ t('notif.emailNewCases') }}</span><span class="hint">{{ t('notif.emailNewCasesHint') }}</span></div>
           <SwitchControl v-model="emailNewCases" :label="t('notif.emailNewCases')" :on-text="t('notif.yes')" :off-text="t('notif.no')" testid="notif-email-new-cases" />
+        </div>
+        <div class="mrow">
+          <div class="mlab"><span class="mt">{{ t('notif.emailContent') }}</span><span class="hint">{{ t('notif.emailContentHint') }}</span></div>
+          <SwitchControl v-model="emailContent" :label="t('notif.emailContent')" :on-text="t('notif.yes')" :off-text="t('notif.no')" testid="notif-email-content" />
         </div>
         <div class="mrow">
           <div class="mlab"><span class="mt">{{ t('notif.emailUnread') }}</span><span class="hint">{{ t('notif.emailUnreadHint') }}</span></div>

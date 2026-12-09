@@ -104,6 +104,10 @@ public interface IImagePlaceholder
 public interface ILegacyHtmlSanitizer
 {
     string Sanitize(string html);
+
+    // NOTIF4: the plain text of a legacy description (the allow-list first, then the text only; blocks and line breaks become line breaks, a link keeps its address),
+    // for places that cannot show HTML (the new-case mail). The same reading as the case page's legacyHtmlToText.
+    string ToText(string html);
 }
 
 public enum ImageInspection
