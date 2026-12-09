@@ -232,6 +232,54 @@ public abstract class SlideScanUploadTests(ApiFactory factory)
         (await _factory.WithDbContextAsync(db => db.CaseDocuments.CountAsync(d => d.CaseId == s.Case.Id && d.Kind == CaseDocumentKind.Wsi, Ct))).Should().Be(2, "both scans are stored as slides");
     }
 
+    // WSI2b: MRXS and VSI are not TIFF-based and stay plain files (no viewer), but count as slide scans for the switch by file type: the name extension, or a zip with their data. Off: refused on both
+    // direct routes, nothing stored, no quota. On: stored as a plain file. An ordinary zip, a picture and a loose .dat are no slide scans.
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("scan.mrxs", false)]
+    [InlineData("SCAN.VSI", false)]
+    [InlineData("scan-folder.zip", true)]
+    public async Task Mrxs_Vsi_AndScanDataZip_AreGatedByFileType_OnBothRoutes_AndStoredAsPlainFilesWhenOn(string name, bool zip)
+    {
+        var s = await SceneAsync("wsi-filetype-" + name.Replace('.', '-').ToLowerInvariant(), community: false);
+        var ledger = _factory.Services.GetRequiredService<UploadLedger>();
+        var content = zip ? WsiContent.ScanDataZip() : WsiContent.Text("not a tiff, no content signature");
+        var contentType = zip ? "application/zip" : "application/octet-stream";
+
+        var direct = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, content, name, contentType);
+        await AccountTests.AssertProblemAsync(direct, HttpStatusCode.Forbidden, "Slides.NotEnabled");
+        (await direct.Content.ReadAsStringAsync(Ct)).Should().Contain(Message);
+        NothingStored(s).Should().BeTrue();
+        BlobFiles(s.Case.Id).Should().BeEmpty();
+        ledger.Today(s.OwnerId).Should().Be(0);
+
+        var started = await StartOkAsync(s.Owner, s.Case.Id, content, name);
+        (await PutAsync(s.Owner, started.UploadId, 0, content)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AccountTests.AssertProblemAsync(await s.Owner.PostAsync($"/api/uploads/{started.UploadId}/complete", null, Ct), HttpStatusCode.Forbidden, "Slides.NotEnabled");
+        NothingStored(s).Should().BeTrue();
+        BlobFiles(s.Case.Id).Should().BeEmpty();
+        ledger.Today(s.OwnerId).Should().Be(0);
+
+        // Not slide scans: an ordinary zip, a picture, a loose .dat.
+        foreach (var (bytes, fileName, type) in new[]
+        {
+            (WsiContent.PlainZip(), "notes.zip", "application/zip"),
+            (TestContent.ImageBytes(ImageMagick.MagickFormat.Jpeg, 16, 16), "photo.jpg", "image/jpeg"),
+            (WsiContent.Text("loose data"), "Data0000.dat", "application/octet-stream"),
+        })
+        {
+            var ok = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, bytes, fileName, type);
+            ok.StatusCode.Should().Be(HttpStatusCode.Created, $"{fileName}: {await ok.Content.ReadAsStringAsync(Ct)}");
+        }
+
+        await _factory.SetSlideScanAsync(s.Community, true, Ct);
+        var accepted = await CaseEntryTests.UploadAsync(s.Owner, s.Case.Id, content, name, contentType);
+        accepted.StatusCode.Should().Be(HttpStatusCode.Created, await accepted.Content.ReadAsStringAsync(Ct));
+        var done = await s.Owner.PostAsync($"/api/uploads/{started.UploadId}/complete", null, Ct);
+        done.StatusCode.Should().Be(HttpStatusCode.Created, await done.Content.ReadAsStringAsync(Ct));
+        (await _factory.WithDbContextAsync(db => db.CaseDocuments.CountAsync(d => d.CaseId == s.Case.Id && d.Kind == CaseDocumentKind.Wsi, Ct))).Should().Be(0, "they stay plain files, no slide");
+        (await _factory.WithDbContextAsync(db => db.CaseImages.CountAsync(i => i.CaseId == s.Case.Id && i.OriginalFileName == name, Ct))).Should().Be(2);
+    }
+
     private async Task<bool> CanAddSlidesAsync(Scene s) =>
         (await s.Owner.GetFromJsonAsync<CaseDto>($"/api/cases/{s.Case.Id}", Json, Ct))!.Can.AddSlides;
 

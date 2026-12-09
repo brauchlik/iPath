@@ -32,6 +32,19 @@ public static class WsiContent
         return stream.ToArray();
     }
 
+    // WSI2b: the folder of an MRXS scan as one zip (Slidedat.ini and a .dat file); not a .dzi.zip.
+    public static byte[] ScanDataZip()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            Add(zip, "scan/Slidedat.ini", Text("[GENERAL]\nSLIDE_ID=x"), CompressionLevel.Optimal);
+            Add(zip, "scan/Data0000.dat", Text("data"), CompressionLevel.Optimal);
+        }
+
+        return stream.ToArray();
+    }
+
     // A tiled, JPEG-compressed TIFF with three levels (512, 256 and 128 pixels wide). ycbcr: as Aperio writes them (checked
     // against real files): photometric 6 (YCbCr) with the Aperio description on the first page; the tile samples are the
     // YCbCr numbers of the tissue colour and the photometric tag of every page is set to 6, so a correct decoder gives the
