@@ -139,6 +139,9 @@ public sealed record UploadClassification(CaseDocumentKind Kind, string ContentT
 public interface IUploadClassifier
 {
     Task<UploadClassification> ClassifyAsync(string storageProfileId, string blobKey, string? imageType, string fileType, CancellationToken ct);
+
+    // WSI2b: a stored zip that holds the data of an MRXS or VSI scan (entry names only, see SlideScanFiles); it is not a slide to the app, only to the Slide Scan switch.
+    Task<bool> HoldsSlideScanDataAsync(string storageProfileId, string blobKey, CancellationToken ct);
 }
 
 // "Files:MaxUploadBytes": the size cap of one uploaded file of any kind (4 GB by default), checked while the upload

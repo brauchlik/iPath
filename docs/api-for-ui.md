@@ -1864,6 +1864,8 @@ What a link adds to a case is the creator's own audit entry (`ImageAdded`) with 
 
 A file that the server classifies as a slide (kind `Wsi`: a pyramid TIFF or SVS, a `.dzi.zip`) is stored only where **Slide Scan upload** is on. **Default: off.** The word in every user text is "Slide Scan"; `Wsi` stays the technical kind.
 
+**MRXS and VSI count by file type (WSI2b).** They are not TIFF-based, so the app keeps them as plain files (no viewer, nothing else changes), but for this switch a new upload counts as a slide scan when its file name ends in `.mrxs` or `.vsi` (any case), or when it is a zip that holds a `.mrxs`/`.vsi` entry, a `Slidedat.ini` or `.ets` entries (entry names only, nothing extracted); it is refused with the same `403 Slides.NotEnabled` on every route below. A loose `.dat`, `.ini` or `.ets` file is not gated.
+
 **The setting.** Community: on or off (a new community starts off). Group: `inherit` (default), `on` or `off`. The group's own value counts, else the community's. Stored in the settings JSON (no column; an absent property reads as off / inherit).
 
 | Where | Call | Notes |

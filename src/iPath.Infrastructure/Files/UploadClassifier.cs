@@ -28,6 +28,25 @@ public sealed class UploadClassifier(IBlobStorage blobs, IImageInspector inspect
         return new UploadClassification(CaseDocumentKind.File, fileType, ImageInspection.Ok);
     }
 
+    public async Task<bool> HoldsSlideScanDataAsync(string storageProfileId, string blobKey, CancellationToken ct)
+    {
+        await using var content = await blobs.OpenReadAsync(storageProfileId, blobKey, ct);
+        if (content is null || !content.CanSeek)
+        {
+            return false;
+        }
+
+        try
+        {
+            // Only the central directory is read (bounded entry count and name length), nothing is extracted.
+            return ZipDirectory.Entries(content, DziZip.MaxEntries).Any(e => !e.IsDirectory && SlideScanFiles.IsScannerDataEntry(e.Name));
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or ArgumentException or OverflowException)
+        {
+            return false;
+        }
+    }
+
     private async Task<bool> IsPyramidTiffAsync(string profile, string key, CancellationToken ct)
     {
         await using var content = await blobs.OpenReadAsync(profile, key, ct);
