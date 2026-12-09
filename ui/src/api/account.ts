@@ -17,6 +17,17 @@ export interface ExternalProvider {
 
 export const getExternalProviders = () => request<ExternalProvider[]>('GET', '/api/account/external-providers');
 
+// GOOG2: what the provider verified about the person whose external sign-in is waiting in this browser (401 when there is none).
+export interface PendingExternalSignIn {
+  email: string;
+  givenName: string | null;
+  familyName: string | null;
+  providerDisplayName: string;
+}
+
+export const getPendingExternalSignIn = (provider: string) =>
+  request<PendingExternalSignIn>('GET', `/api/account/${provider}/pending`);
+
 // Finishes the external sign-in that ended on the registration page; the email and its confirmation come from the provider.
 export const completeExternalRegistration = (provider: string, body: { userName: string; firstName: string | null; familyName: string | null }) =>
   request<void>('POST', `/api/account/${provider}/complete`, body);
