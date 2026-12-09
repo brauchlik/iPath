@@ -75,6 +75,8 @@ async function refreshGroup(groupId: string): Promise<void> {
   if (row) {
     row.unreadCount = result.data.unreadCount;
     row.totalCount = result.data.totalCount;
+    row.newCasesCount = result.data.newCasesCount;
+    row.newCommentsCount = result.data.newCommentsCount;
   }
 }
 

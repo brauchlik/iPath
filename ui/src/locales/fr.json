@@ -759,6 +759,8 @@
   "shell.util.help": "Aide et actualités",
   "shell.myGroups.role": "Votre rôle",
   "shell.myGroups.cases": "Cas",
+  "shell.myGroups.legendCases": "Nouveaux cas que vous n’avez pas encore ouverts",
+  "shell.myGroups.legendComments": "Nouveaux commentaires depuis votre dernière visite",
   "shell.myGroups.inCommunity": "Vos groupes dans {name}",
   "shell.myGroups.showAll": "Afficher tous les groupes",
   "shell.myGroups.noneInCommunity": "Vous n’êtes dans aucun groupe de cette communauté.",

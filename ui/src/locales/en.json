@@ -909,6 +909,8 @@
   "shell.util.help": "Help & news",
   "shell.myGroups.role": "Your role",
   "shell.myGroups.cases": "Cases",
+  "shell.myGroups.legendCases": "New cases you have not opened yet",
+  "shell.myGroups.legendComments": "New comments since your last visit",
   "shell.myGroups.inCommunity": "Your groups in {name}",
   "shell.myGroups.showAll": "Show all groups",
   "shell.myGroups.noneInCommunity": "You are not in a group of this community.",
