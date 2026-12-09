@@ -9,14 +9,13 @@ import { brokenRules } from '../account/passwordRules';
 import { repeatProblem } from '../account/passwordRepeat';
 import { usePasswordRules } from '../account/usePasswordRules';
 import { useRegistration } from '../account/useRegistration';
-import { readingMinutes } from '../account/readingMinutes';
 import CommunityChip from '../components/CommunityChip.vue';
 import ExternalSignIn from '../components/ExternalSignIn.vue';
-import MarkdownView from '../components/MarkdownView.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
 import PasswordField from '../components/PasswordField.vue';
 import PasswordRules from '../components/PasswordRules.vue';
+import RegistrationTerms from '../components/RegistrationTerms.vue';
 import TextField from '../components/TextField.vue';
 
 type Field = 'firstName' | 'familyName' | 'email' | 'userName' | 'password' | 'repeat' | 'terms' | 'message';
@@ -62,13 +61,6 @@ const closedHeading = ref<HTMLElement | null>(null);
 const joining = computed(() => (page.value?.open ? page.value.name : null));
 const general = computed(() => page.value?.generalTerms ?? null);
 const community = computed(() => page.value?.communityTerms ?? null);
-const acceptKey = computed(() =>
-  general.value && community.value
-    ? 'account.register.acceptBoth'
-    : general.value
-      ? 'account.register.acceptGeneral'
-      : 'account.register.acceptCommunity',
-);
 
 function clearErrors() {
   for (const field of fieldOrder) {
@@ -223,31 +215,10 @@ async function submit() {
         autocomplete="new-password" no-toggle :error="errors.repeat ? t(errors.repeat) : ''"
       />
       <PasswordRules v-if="passwordRules" :id="`${fieldIds.password}-rules`" :rules="passwordRules" :value="form.password" />
-      <template v-if="general || community">
-        <h2 class="secttl">{{ t('account.register.termsTitle') }}</h2>
-        <details v-if="general" class="terms" data-testid="general-terms" open>
-          <summary>
-            {{ t('account.register.generalTitle') }}
-            <small>{{ t('account.register.termsMeta', { version: general.version, minutes: readingMinutes(general.text) }) }}</small>
-          </summary>
-          <MarkdownView class="tbody" tabindex="0" :source="general.text" :heading-offset="2" />
-        </details>
-        <details v-if="community" class="terms" data-testid="community-terms">
-          <summary>
-            {{ t('account.register.communityTitle', { name: page.name ?? '' }) }}
-            <small>{{ t('account.register.termsMeta', { version: community.version, minutes: readingMinutes(community.text) }) }}</small>
-          </summary>
-          <MarkdownView class="tbody" tabindex="0" :source="community.text" :heading-offset="2" />
-        </details>
-        <label class="row start terms-accept">
-          <input
-            :id="fieldIds.terms" v-model="accepted" type="checkbox" :aria-invalid="errors.terms ? 'true' : undefined"
-            :aria-describedby="errors.terms ? 'rg-terms-error' : undefined"
-          >
-          <span>{{ t(acceptKey) }}</span>
-        </label>
-        <p v-if="errors.terms" id="rg-terms-error" class="err terms-err">{{ t(errors.terms) }}</p>
-      </template>
+      <RegistrationTerms
+        :id="fieldIds.terms" v-model="accepted" :general="general" :community="community" :community-name="page.name"
+        :error="errors.terms ? t(errors.terms) : ''"
+      />
       <button
         v-if="joining" type="button" class="linkbtn disclose" :aria-expanded="messageOpen ? 'true' : 'false'" aria-controls="rg-message-field"
         @click="openMessage"
