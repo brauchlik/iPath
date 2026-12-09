@@ -15,21 +15,30 @@ namespace iPath.Application.Notifications;
 // NOTIF3: NewCaseMail is "an e-mail for every new case of this group", beside the bell row (NewCase); off by default. In an answer it is the value that counts
 // (the group's own choice, or the profile default while the group uses it); in a request it is the group's own choice and counts only when the group does not
 // use the profile default (SetGroupSubscription.MailUsesProfile).
-public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase, bool CommentOnMyCase, bool NewCaseMail = false)
+// NOTIF4: NewCaseContent is "include the case description in the mail"; like NewCaseMail it is the value that counts in an answer (the group's own choice, or the profile
+// default) and the group's own choice in a request (read only when SetGroupSubscription.ContentUsesProfile is false).
+public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase, bool CommentOnMyCase, bool NewCaseMail = false, bool NewCaseContent = MailContentDefaults.UserIncludesCaseContent)
 {
-    // The bell bits; the mail bits are read by the caller (GroupSubscriptions), which knows the profile default.
+    // The bell bits; the mail and description bits are read by the caller (GroupSubscriptions), which knows the profile defaults.
     public static NotificationSourcesDto Of(NotificationSources sources) => new(
         sources.HasFlag(NotificationSources.NewCase),
         sources.HasFlag(NotificationSources.CommentOnAnyCase),
         sources.HasFlag(NotificationSources.CommentOnMyCase),
-        sources.HasFlag(NotificationSources.NewCaseMail));
+        sources.HasFlag(NotificationSources.NewCaseMail),
+        sources.HasFlag(NotificationSources.NewCaseContent));
 
-    // mailUsesProfile: no mail bits are stored, so the profile default decides.
-    public NotificationSources ToFlags(bool mailUsesProfile = true) =>
+    // The bell bits only; the e-mail channel's bits come from MailFlags and ContentFlags.
+    public NotificationSources ToFlags() =>
         (NewCase ? NotificationSources.NewCase : 0)
         | (CommentOnAnyCase ? NotificationSources.CommentOnAnyCase : 0)
-        | (CommentOnMyCase ? NotificationSources.CommentOnMyCase : 0)
-        | (mailUsesProfile ? 0 : NotificationSources.NewCaseMailOwn | (NewCaseMail ? NotificationSources.NewCaseMail : 0));
+        | (CommentOnMyCase ? NotificationSources.CommentOnMyCase : 0);
+
+    // usesProfile: no bits are stored, so the profile default decides.
+    public NotificationSources MailFlags(bool usesProfile) =>
+        usesProfile ? 0 : NotificationSources.NewCaseMailOwn | (NewCaseMail ? NotificationSources.NewCaseMail : 0);
+
+    public NotificationSources ContentFlags(bool usesProfile) =>
+        usesProfile ? 0 : NotificationSources.NewCaseContentOwn | (NewCaseContent ? NotificationSources.NewCaseContent : 0);
 }
 
 // ProfileVersion: the profile's version token after this call (a save moves it), so the profile form needs no reload.
@@ -37,6 +46,7 @@ public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase,
 // NOTIF2: CaseTypes is the default case-type filter; MailLanguage the language of the mails that exist in it (null: English).
 // NOTIF3: EmailNewCases is "E-mail me about new cases in all my groups" (a group's own choice beats it) and EmailUnreadMessages "E-mail me when I have unread
 // messages"; both off by default.
+// NOTIF4: EmailIncludesCaseContent is "include the case description in the mail" for all my groups (a group's own choice beats it); on by default (MailContentDefaults).
 public sealed record NotificationSettingsDto(
     IReadOnlyList<string> BodySiteCodes,
     string ProfileVersion,
@@ -44,7 +54,8 @@ public sealed record NotificationSettingsDto(
     IReadOnlyList<string>? CaseTypes = null,
     string? MailLanguage = null,
     bool EmailNewCases = false,
-    bool EmailUnreadMessages = false);
+    bool EmailUnreadMessages = false,
+    bool EmailIncludesCaseContent = MailContentDefaults.UserIncludesCaseContent);
 
 public sealed record GetMyNotificationSettings : IQuery<Result<NotificationSettingsDto, Error>>;
 
@@ -63,21 +74,22 @@ public static class GetMyNotificationSettingsHandler
         }
 
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == actor.Value.UserId, ct);
-        return new NotificationSettingsDto(profile?.NotificationBodySites ?? [], profile?.Version ?? "0", profile?.EmailTaskAlerts ?? false, profile?.NotificationCaseTypes ?? [], profile?.MailLanguage, profile?.EmailNewCases ?? false, profile?.EmailUnreadMessages ?? false);
+        return new NotificationSettingsDto(profile?.NotificationBodySites ?? [], profile?.Version ?? "0", profile?.EmailTaskAlerts ?? false, profile?.NotificationCaseTypes ?? [], profile?.MailLanguage, profile?.EmailNewCases ?? false, profile?.EmailUnreadMessages ?? false, profile?.EmailIncludesCaseContent ?? MailContentDefaults.UserIncludesCaseContent);
     }
 }
 
 // The default body-site filter ("my organs"; an empty list clears it), "Email me about tasks", the default case-type filter (NOTIF2; an empty list clears
 // it) and the language of the new-case mail (NOTIF2: en, de or fr; "" back to English). A field left out (null) stays as it is. All are stored in the
 // profile's JSON, so the profile's version moves when one changes.
-// NOTIF3: EmailNewCases and EmailUnreadMessages are the two opt-in mail switches (the same rule: null leaves them).
+// NOTIF3: EmailNewCases and EmailUnreadMessages are the two opt-in mail switches (the same rule: null leaves them). NOTIF4: so is EmailIncludesCaseContent.
 public sealed record SetMyNotificationSettings(
     IReadOnlyList<string?>? BodySiteCodes,
     bool? EmailTaskAlerts = null,
     IReadOnlyList<string?>? CaseTypes = null,
     string? MailLanguage = null,
     bool? EmailNewCases = null,
-    bool? EmailUnreadMessages = null);
+    bool? EmailUnreadMessages = null,
+    bool? EmailIncludesCaseContent = null);
 
 public static class SetMyNotificationSettingsHandler
 {
@@ -165,12 +177,18 @@ public static class SetMyNotificationSettingsHandler
             changed = true;
         }
 
+        if (command.EmailIncludesCaseContent is { } includesContent && profile.EmailIncludesCaseContent != includesContent)
+        {
+            profile.SetEmailIncludesCaseContent(includesContent);
+            changed = true;
+        }
+
         if (isNew && changed)
         {
             db.UserProfiles.Add(profile);
         }
 
-        return new NotificationSettingsDto(profile.NotificationBodySites, changed ? VersionToken.Of(clock.UtcNow) : profile.Version, profile.EmailTaskAlerts, profile.NotificationCaseTypes, profile.MailLanguage, profile.EmailNewCases, profile.EmailUnreadMessages);
+        return new NotificationSettingsDto(profile.NotificationBodySites, changed ? VersionToken.Of(clock.UtcNow) : profile.Version, profile.EmailTaskAlerts, profile.NotificationCaseTypes, profile.MailLanguage, profile.EmailNewCases, profile.EmailUnreadMessages, profile.EmailIncludesCaseContent);
     }
 }
 
@@ -208,7 +226,9 @@ public sealed record GroupSubscriptionDto(
     IReadOnlyList<string>? CaseTypes = null,
     IReadOnlyList<string>? EffectiveCaseTypes = null,
     IReadOnlyList<string>? GroupCaseTypes = null,
-    bool MailUsesProfile = true);
+    bool MailUsesProfile = true,
+    bool ContentUsesProfile = true,
+    bool CommunityAllowsContent = MailContentDefaults.CommunityCaseContentInMails);
 
 internal static class GroupSubscriptions
 {
@@ -219,9 +239,9 @@ internal static class GroupSubscriptions
         var mine = EffectiveMembers.GroupIdsOf(db, userId);
         var groups = (await db.Groups.AsNoTracking()
             .Where(g => mine.Contains(g.Id) && (groupId == null || g.Id == groupId))
-            .Join(db.Communities, g => g.CommunityId, c => c.Id, (g, c) => new { Group = g, CommunityName = c.Name })
+            .Join(db.Communities, g => g.CommunityId, c => c.Id, (g, c) => new { Group = g, CommunityName = c.Name, c.Settings })
             .ToListAsync(ct))
-            .Select(g => new { g.Group.Id, g.Group.Name, g.CommunityName, g.Group.CaseTypes })
+            .Select(g => new { g.Group.Id, g.Group.Name, g.CommunityName, g.Group.CaseTypes, AllowsContent = g.Settings.CaseContentInMails ?? MailContentDefaults.CommunityCaseContentInMails })
             .ToList();
         var ids = groups.Select(g => g.Id).ToList();
         var rows = await db.GroupSubscriptions.AsNoTracking()
@@ -231,26 +251,28 @@ internal static class GroupSubscriptions
         var profileFilter = profile?.NotificationBodySites ?? [];
         var profileCaseTypes = profile?.NotificationCaseTypes ?? [];
         var profileMail = profile?.EmailNewCases ?? false;
+        var profileContent = profile?.EmailIncludesCaseContent ?? MailContentDefaults.UserIncludesCaseContent;
         return groups
             .OrderBy(g => g.CommunityName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Id)
-            .Select(g => Dto(g.Id, g.Name, g.CommunityName, rows.GetValueOrDefault(g.Id), profileFilter, profileCaseTypes, g.CaseTypes, profileMail))
+            .Select(g => Dto(g.Id, g.Name, g.CommunityName, rows.GetValueOrDefault(g.Id), profileFilter, profileCaseTypes, g.CaseTypes, profileMail, profileContent, g.AllowsContent))
             .ToList();
     }
 
     private static GroupSubscriptionDto Dto(
-        Guid groupId, string groupName, string communityName, GroupSubscription? row, IReadOnlyList<string> profileFilter, IReadOnlyList<string> profileCaseTypes, IReadOnlyList<string> groupCaseTypes, bool profileMail)
+        Guid groupId, string groupName, string communityName, GroupSubscription? row, IReadOnlyList<string> profileFilter, IReadOnlyList<string> profileCaseTypes, IReadOnlyList<string> groupCaseTypes, bool profileMail, bool profileContent, bool allowsContent)
     {
         var sources = row?.Sources ?? GroupSubscription.DefaultSources;
         var useProfile = row?.UseProfileFilter ?? true;
         IReadOnlyList<string> own = row?.BodySiteCodes ?? [];
         IReadOnlyList<string> ownTypes = row?.CaseTypeCodes ?? [];
         var mail = GroupSubscription.EffectiveNewCaseMail(row?.Sources, profileMail);
+        var content = GroupSubscription.EffectiveNewCaseContent(row?.Sources, profileContent);
         return new GroupSubscriptionDto(
-            groupId, groupName, communityName, NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On },
+            groupId, groupName, communityName, NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On, NewCaseContent = content.On },
             useProfile, own, useProfile ? profileFilter : own, row?.DailySummary ?? false, row is null,
-            ownTypes, useProfile ? profileCaseTypes : ownTypes, groupCaseTypes, mail.UsesProfile);
+            ownTypes, useProfile ? profileCaseTypes : ownTypes, groupCaseTypes, mail.UsesProfile, content.UsesProfile, allowsContent);
     }
 }
 
@@ -280,6 +302,8 @@ public static class ListMyGroupSubscriptionsHandler
 // NOTIF3: MailUsesProfile (default true) says the e-mail for new cases follows the profile default; false makes Sources.NewCaseMail the group's own choice,
 // which beats the profile default (on or off). Left out, the stored row's own mail choice stays as it is (an older client's bell-only save keeps it); a body
 // without Sources is the reset and follows the profile. A row exists only while something differs from the defaults, so an own mail choice (even "off") keeps one.
+// NOTIF4: ContentUsesProfile / Sources.NewCaseContent are the same pair for "include the case description in the mail" (the omitted-field rule applies to each pair on its own:
+// a request that names only one of them leaves the other's stored bits as they are). The community's switch is not set here: while it is off the choice is kept and ignored.
 public sealed record SetGroupSubscription(
     Guid GroupId,
     NotificationSourcesDto? Sources,
@@ -287,7 +311,8 @@ public sealed record SetGroupSubscription(
     IReadOnlyList<string?>? FilterCodes,
     bool? DailySummary,
     IReadOnlyList<string?>? CaseTypes = null,
-    bool? MailUsesProfile = null);
+    bool? MailUsesProfile = null,
+    bool? ContentUsesProfile = null);
 
 public static class SetGroupSubscriptionHandler
 {
@@ -330,13 +355,12 @@ public static class SetGroupSubscriptionHandler
         {
             sources = GroupSubscription.DefaultSources;
         }
-        else if (command.MailUsesProfile is { } usesProfile)
-        {
-            sources = command.Sources.ToFlags(usesProfile);
-        }
         else
         {
-            sources = command.Sources.ToFlags(true) | ((row?.Sources ?? NotificationSources.None) & GroupSubscription.MailSources);
+            var stored = row?.Sources ?? NotificationSources.None;
+            sources = command.Sources.ToFlags()
+                | (command.MailUsesProfile is { } mailUsesProfile ? command.Sources.MailFlags(mailUsesProfile) : stored & GroupSubscription.MailSources)
+                | (command.ContentUsesProfile is { } contentUsesProfile ? command.Sources.ContentFlags(contentUsesProfile) : stored & GroupSubscription.ContentSources);
         }
 
         var useProfile = command.UseProfileFilter ?? true;
@@ -364,10 +388,12 @@ public static class SetGroupSubscriptionHandler
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct);
         var current = (await GroupSubscriptions.ListAsync(db, userId, command.GroupId, ct)).Single();
         var mail = GroupSubscription.EffectiveNewCaseMail(sources, profile?.EmailNewCases ?? false);
+        var content = GroupSubscription.EffectiveNewCaseContent(sources, profile?.EmailIncludesCaseContent ?? MailContentDefaults.UserIncludesCaseContent);
         return current with
         {
-            Sources = NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On },
+            Sources = NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On, NewCaseContent = content.On },
             MailUsesProfile = mail.UsesProfile,
+            ContentUsesProfile = content.UsesProfile,
             UseProfileFilter = useProfile,
             FilterCodes = codes.Value,
             EffectiveFilterCodes = useProfile ? profile?.NotificationBodySites ?? [] : codes.Value,
@@ -420,7 +446,8 @@ internal sealed class RecipientSettings(
     IReadOnlyDictionary<Guid, string[]> profileFilters,
     IReadOnlyDictionary<Guid, string[]> profileCaseTypes,
     IReadOnlyDictionary<Guid, string> mailLanguages,
-    IReadOnlySet<Guid> profileNewCaseMail)
+    IReadOnlySet<Guid> profileNewCaseMail,
+    IReadOnlyDictionary<Guid, bool> profileContent)
 {
     // others: the people the caller already has in mind (the owner, the members); the people with a row of the group are added.
     public static async Task<RecipientSettings> LoadAsync(IAppDbContext db, Guid groupId, IEnumerable<Guid> others, CancellationToken ct)
@@ -437,7 +464,8 @@ internal sealed class RecipientSettings(
             profiles.Where(p => p.Data.NotificationBodySites is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationBodySites!),
             profiles.Where(p => p.Data.NotificationCaseTypes is { Length: > 0 }).ToDictionary(p => p.Id, p => p.Data.NotificationCaseTypes!),
             profiles.Where(p => p.Data.MailLanguage is not null && MailLanguages.Supported.Contains(p.Data.MailLanguage)).ToDictionary(p => p.Id, p => p.Data.MailLanguage!),
-            profiles.Where(p => p.Data.EmailNewCases).Select(p => p.Id).ToHashSet());
+            profiles.Where(p => p.Data.EmailNewCases).Select(p => p.Id).ToHashSet(),
+            profiles.Where(p => p.Data.EmailIncludesCaseContent is not null).ToDictionary(p => p.Id, p => p.Data.EmailIncludesCaseContent!.Value));
     }
 
     // Rows of the group whose person asked for comments on any case: candidates beside the owner.
@@ -466,6 +494,11 @@ internal sealed class RecipientSettings(
         WantsNewCaseMail(userId)
         && BodySiteFilter.Passes(FilterOf(userId), caseBodySite)
         && CaseTypeFilter.Passes(CaseTypesOf(userId), caseType);
+
+    // NOTIF4: the person's wish for the description in the mail (the row's own choice, else the profile default, else MailContentDefaults). Only the person's side: the mailer
+    // also needs the community's switch, and only ever asks for a person who gets the mail.
+    public bool WantsCaseContent(Guid userId) =>
+        GroupSubscription.EffectiveNewCaseContent(rows.TryGetValue(userId, out var row) ? row.Sources : null, profileContent.TryGetValue(userId, out var own) ? own : MailContentDefaults.UserIncludesCaseContent).On;
 
     public string MailLanguageOf(Guid userId) => mailLanguages.GetValueOrDefault(userId) ?? MailLanguages.English;
 

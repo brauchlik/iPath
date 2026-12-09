@@ -19,6 +19,12 @@ public enum NotificationSources
     // NOTIF3: the row carries the person's own mail choice for this group (the NewCaseMail bit), which beats the profile default. Stored in the same
     // integer column, so a row written before NOTIF3 (bits 1 to 4 only) reads as "use the profile default", i.e. no mail unless the profile says so.
     NewCaseMailOwn = 16,
+
+    // NOTIF4: "include the case description in the new-case mail": the row's own choice (NewCaseContent, valid with NewCaseContentOwn) beats the profile default.
+    // The same two-bit pattern as the mail bits, so a row written before NOTIF4 has neither and follows the profile default (MailContentDefaults).
+    NewCaseContent = 32,
+
+    NewCaseContentOwn = 64,
 }
 
 public static class NotificationFilterErrors
@@ -133,6 +139,9 @@ public sealed class GroupSubscription : AuditableEntity
     // NOTIF3: the two e-mail bits together.
     public const NotificationSources MailSources = NotificationSources.NewCaseMail | NotificationSources.NewCaseMailOwn;
 
+    // NOTIF4: the two description bits together.
+    public const NotificationSources ContentSources = NotificationSources.NewCaseContent | NotificationSources.NewCaseContentOwn;
+
     // The bell defaults. The mail bits are deliberately not here (NOTIF3: e-mail is opt-in).
     public const NotificationSources DefaultSources = NotificationSources.NewCase | NotificationSources.CommentOnMyCase;
 
@@ -176,6 +185,13 @@ public sealed class GroupSubscription : AuditableEntity
     public static (bool On, bool UsesProfile) EffectiveNewCaseMail(NotificationSources? rowSources, bool profileOn) =>
         rowSources is { } sources && sources.HasFlag(NotificationSources.NewCaseMailOwn)
             ? (sources.HasFlag(NotificationSources.NewCaseMail), false)
+            : (profileOn, true);
+
+    // NOTIF4: the same for "include the case description": the row's own choice, else the profile default (profileOn: MailContentDefaults.UserIncludesCaseContent while the
+    // profile never chose). Whether the community allows content is a separate, stronger rule (the mailer and the settings answer apply it): this is the person's wish only.
+    public static (bool On, bool UsesProfile) EffectiveNewCaseContent(NotificationSources? rowSources, bool profileOn) =>
+        rowSources is { } sources && sources.HasFlag(NotificationSources.NewCaseContentOwn)
+            ? (sources.HasFlag(NotificationSources.NewCaseContent), false)
             : (profileOn, true);
 
     public static GroupSubscription Create(Guid id, Guid userId, Guid groupId) => new(id, userId, groupId);

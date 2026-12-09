@@ -1,3 +1,4 @@
+using iPath.Domain.Notifications;
 using iPath.Domain.Common;
 
 namespace iPath.Domain.Accounts;
@@ -117,6 +118,11 @@ public sealed class UserProfile : AuditableEntity
 
     public void SetEmailUnreadMessages(bool on) => Data = Data with { EmailUnreadMessages = on };
 
+    // NOTIF4: the profile default of "include the case description in the mail" (a group's own choice beats it); absent reads as MailContentDefaults.UserIncludesCaseContent.
+    public bool EmailIncludesCaseContent => Data.EmailIncludesCaseContent ?? MailContentDefaults.UserIncludesCaseContent;
+
+    public void SetEmailIncludesCaseContent(bool on) => Data = Data with { EmailIncludesCaseContent = on };
+
     // A new account starts with its names; everything else is filled in later.
     public static Result<UserProfile, Error> Create(Guid userId, string? firstName, string? familyName)
     {
@@ -179,6 +185,7 @@ public sealed class UserProfile : AuditableEntity
             EmailTaskAlerts = Data.EmailTaskAlerts,
             EmailNewCases = Data.EmailNewCases,
             EmailUnreadMessages = Data.EmailUnreadMessages,
+            EmailIncludesCaseContent = Data.EmailIncludesCaseContent,
             NotificationCaseTypes = Data.NotificationCaseTypes,
             MailLanguage = Data.MailLanguage,
         };
@@ -291,4 +298,8 @@ public sealed record ProfileData
     public bool EmailNewCases { get; init; }
 
     public bool EmailUnreadMessages { get; init; }
+
+    // NOTIF4: the profile default of "include the case description in the mail"; null (absent, every profile stored before) reads as MailContentDefaults.UserIncludesCaseContent.
+    // iPath-owned, kept by Update; the import never writes it.
+    public bool? EmailIncludesCaseContent { get; init; }
 }

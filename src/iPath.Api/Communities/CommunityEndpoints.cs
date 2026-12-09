@@ -52,6 +52,12 @@ public sealed record EditCommunityRequest
 
     // NOTIF2: the new-case mail's subject names body site and case type (default on); null = untouched. Community admins and system admins.
     public bool? CaseDetailsInMailSubject { get; init; }
+
+    // NOTIF4: the new-case mail's subject names the case title (default on, MailContentDefaults); null = untouched. Community admins and system admins.
+    public bool? CaseTitleInMailSubject { get; init; }
+
+    // NOTIF4: the new-case mail may carry the case description (default on, MailContentDefaults); null = untouched. Community admins and system admins.
+    public bool? CaseContentInMails { get; init; }
 }
 
 // TOKEN1: only the two value sets; the community version of the read. null = unchanged, "" = back to the default.
@@ -101,7 +107,7 @@ public static class CommunityEndpoints
 
         group.MapPut("/{id:guid}", async (Guid id, EditCommunityRequest request, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
             {
-                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject);
+                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject, request.CaseTitleInMailSubject, request.CaseContentInMails);
                 var result = await gate.RunAsync(CommunityKey(id), () => bus.InvokeAsync<Result<CommunityDto, Error>>(command, ct), ct);
                 return result.ToHttpResult(TypedResults.Ok);
             })
