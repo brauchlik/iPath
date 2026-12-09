@@ -17,14 +17,20 @@ Use the real host name instead of `docs.example.org`. The repository does not st
 
 The site is in `docs/manual/.vitepress/dist/`. The script runs `npm ci` the first time.
 
-Two settings, both environment variables:
+Settings (environment variables):
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `DOCS_DOMAIN` | none (required) | Public host name. It goes into the `CNAME` file and the sitemap. This is the one place where you choose `doc.` or `docs.`. |
+| `DOCS_PUBLISH` | `1` when `DOCS_BASE` is `/`, else `0` | `1` builds the clean copy: no `TODO` lines, no draft banners, no Open-points page. The build stops with an error if review text is left. `0` is the review version. |
 | `DOCS_BASE` | `/` | Path prefix. Keep `/` for the custom domain. For a preview in a folder, set it to the folder (no `DOCS_DOMAIN` and no `CNAME` then). |
 
-Example for a preview in a folder: `DOCS_BASE=/manual/ ./build.sh`.
+Examples for a preview in a folder:
+
+- Review version (with the `TODO` lines): `DOCS_BASE=/manual/ ./build.sh`
+- What will be published: `DOCS_BASE=/manual-final/ DOCS_PUBLISH=1 ./build.sh`
+
+The clean copy is made by `scripts/prepare-publish.mjs` in `.publish-src/` (not tracked). If a page changes so that one of its page-specific replacements no longer matches, the script stops and names the page.
 
 To look at the site on your machine: `npm run dev` (live) or `npm run preview` (after a build).
 
@@ -76,6 +82,8 @@ Do not add an `A` record for this name. The record can take from a few minutes t
 
 ## Before the first real publication
 
-- The manual is a draft. Lines that start with `TODO (Kurt):` and the page **Open points** are for the review. Remove them first (see `open-points.md`), then rebuild.
-- The logo is the original iPath wordmark (`public/logo.png`, from the old PHP version). Replace the file to change it. The browser tab icon uses the same file. The size in the top bar is set in `.vitepress/theme/custom.css`.
-- The screenshots are placeholders (`<!-- SCREENSHOT: ... -->`).
+- Go through every `TODO (Kurt):` line and the page **Open points**. The clean build only removes the lines. It does not answer the questions, so the text under them must be right.
+- Answer the two `TODO` lines in `history.md` (the years after 2006, why the new version).
+- Replace the logo (`public/logo.png`) if you want another. The browser tab icon uses the same file. The size in the top bar is set in `.vitepress/theme/custom.css`.
+- The screenshots are placeholders (`<!-- SCREENSHOT: ... -->`). They are not visible on the site.
+- Run `tools/check-private-strings.sh` (with the private patterns) and `tools/check-doc-links.sh`.

@@ -6,13 +6,16 @@ import { defineConfig } from 'vitepress'
 const base = process.env.DOCS_BASE || '/'
 const domain = process.env.DOCS_DOMAIN || ''
 const repo = 'https://github.com/brauchlik/iPath'
+// DOCS_PUBLISH=1 builds the clean copy made by scripts/prepare-publish.mjs (no TODO lines, no review pages).
+const publish = process.env.DOCS_PUBLISH === '1'
 
 export default defineConfig({
   title: 'manual',
   description: 'How to use iPath: cases, images, whole slide images, comments and the Slide Converter.',
   lang: 'en',
   base,
-  srcExclude: ['**/node_modules/**', 'PUBLISHING.md'],
+  srcDir: publish ? '.publish-src' : '.',
+  srcExclude: ['**/node_modules/**', 'PUBLISHING.md', 'scripts/**', '.publish-src/**'],
   cleanUrls: false,
   lastUpdated: false,
   sitemap: domain ? { hostname: `https://${domain}/` } : undefined,
@@ -47,10 +50,10 @@ export default defineConfig({
         ],
       },
       { text: 'For administrators', items: [{ text: "Administrator's guide", link: '/admin/' }] },
-      { text: 'Review', items: [{ text: 'Open points (draft only)', link: '/open-points' }] },
+      ...(publish ? [] : [{ text: 'Review', items: [{ text: 'Open points (draft only)', link: '/open-points' }] }]),
     ],
     search: { provider: 'local' },
     outline: { level: [2, 3] },
-    footer: { message: 'Draft. English only.' },
+    footer: { message: publish ? 'English only.' : 'Draft. English only.' },
   },
 })
