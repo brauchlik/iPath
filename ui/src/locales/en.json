@@ -874,7 +874,7 @@
   "admin.chip.banned": "Banned",
   "admin.chip.notConfirmed": "Not confirmed",
   "admin.chip.imported": "Imported",
-  "admin.chip.pending": "Pending registration",
+  "admin.chip.pending": "Without community",
   "admin.chip.admin": "Admin",
   "admin.allCommunities": "All communities",
   "admin.perPage": "Rows per page",

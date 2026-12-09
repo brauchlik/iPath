@@ -118,7 +118,7 @@ describe('AdminUsersPage', () => {
     const chips = listProps.value.chips as { key: string; label: string }[];
     const columns = listProps.value.columns as { key: string; sortable?: boolean }[];
     expect(chips.map((c) => c.key)).toContain('pending');
-    expect(chips.find((c) => c.key === 'pending')?.label).toBe('Pending registration');
+    expect(chips.find((c) => c.key === 'pending')?.label).toBe('Without community');
     expect(columns.find((c) => c.key === 'created')?.sortable).toBe(true);
     expect(root.querySelector('[data-testid="pending-registration"]')?.textContent).toBe('Pending registration');
     expect(root.textContent).toContain('2026');

@@ -723,7 +723,7 @@
   "admin.chip.banned": "Exclus",
   "admin.chip.notConfirmed": "Non confirmés",
   "admin.chip.imported": "Importés",
-  "admin.chip.pending": "Inscription en attente",
+  "admin.chip.pending": "Sans communauté",
   "admin.chip.admin": "Admin",
   "admin.allCommunities": "Toutes les communautés",
   "admin.perPage": "Lignes par page",
