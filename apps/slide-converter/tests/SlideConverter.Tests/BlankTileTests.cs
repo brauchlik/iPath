@@ -24,7 +24,6 @@ public class BlankTileTests
     {
         var on = ConversionPipeline.VipsWriteArguments("a.ndpi", "t", TileFormat.Webp, 80, 254, scannerFile: true, skipBlanks: 5);
         on.Should().ContainInOrder("--skip-blanks", "5", "--background", "255");
-        ConversionPipeline.VipsWriteArguments("a.mrxs", "t", TileFormat.Webp, 80, 254, scannerFile: true, skipBlanks: 5, blankValue: 0).Should().ContainInOrder("--skip-blanks", "5", "--background", "0");
         var off = ConversionPipeline.VipsWriteArguments("a.ndpi", "t", TileFormat.Webp, 80, 254, scannerFile: true);
         off.Should().NotContain("--skip-blanks").And.NotContain("--background");
         ConversionPipeline.TileSuffix(TileFormat.Jpeg, 80, reducedColour: true).Should().StartWith(".jpg[Q=80,keep=none,optimize-coding");
@@ -57,16 +56,29 @@ public class BlankTileTests
     }
 
     [Fact]
-    public async Task A_MIRAX_skips_black_because_OpenSlide_gives_black_outside_the_scanned_area()
+    public async Task A_MIRAX_is_opened_without_rgb_so_that_the_empty_area_is_white_and_skips_white_like_the_others()
     {
         using var f = new Fixture();
         var recorder = new RecordingRunner(new ProcessRunner());
         var pipeline = new ConversionPipeline(f.Engines, recorder, f.Paths, f.Log, new PipelineOptions { FreeSpace = _ => long.MaxValue });
         var request = Request(f, f.Slide("m.mrxs", "behavior=ok blanks=3"));
         (await pipeline.RunAsync(request, Fixture.NoProgress, CancellationToken.None)).Outcome.Should().Be(Outcome.Done);
-        recorder.Specs.Single(s => s.Arguments[0] == "dzsave").Arguments.Should().ContainInOrder("--background", "0");
-        recorder.Specs.Select(s => s.Arguments[0]).Should().NotContain("invert", "the shared tile of a MIRAX is black: no inversion");
+        var dz = recorder.Specs.Single(s => s.Arguments[0] == "dzsave").Arguments;
+        dz[1].Should().EndWith("m.mrxs[level=0]", "no 'rgb': with it the area outside the scan is black, without it white");
+        dz.Should().ContainInOrder("--skip-blanks", "5", "--background", "255");
+        recorder.Specs.Select(s => s.Arguments[0]).Should().ContainInOrder("dzsave", "black", "invert");
         OutputCheck.Verify(request.OutputPath).Ok.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Only_a_MIRAX_is_opened_without_rgb_and_the_background_is_named_even_without_skipping()
+    {
+        var mirax = ConversionPipeline.VipsWriteArguments("a.mrxs", "t", TileFormat.Webp, 80, 254, scannerFile: true, keepAlpha: true);
+        mirax[1].Should().Be("a.mrxs[level=0]");
+        mirax.Should().ContainInOrder("--background", "255").And.NotContain("--skip-blanks");
+        var ndpi = ConversionPipeline.VipsWriteArguments("a.ndpi", "t", TileFormat.Webp, 80, 254, scannerFile: true);
+        ndpi[1].Should().Be("a.ndpi[level=0,rgb]");
+        ndpi.Should().NotContain("--background");
     }
 
     [Fact]
@@ -240,6 +252,59 @@ public class BlankTileTests
         var stats = await runner.RunAsync(new ProcessSpec(vips!, ["avg", blank!], f.Root, env, TimeSpan.FromMinutes(1)), statsOut.Add, CancellationToken.None);
         stats.Success.Should().BeTrue();
         double.Parse(statsOut[0], System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThan(254.0, "the shared tile is white");
+    }
+
+    /// <summary>
+    /// Real vips: a picture with an alpha channel, as vips' OpenSlide loader gives a MIRAX when it is NOT opened with "rgb" (the area outside the scan is OPAQUE white, measured on the
+    /// public sample; "rgb" turns it black). Through dzsave with JPEG and WebP tiles: the white area is skipped as a blank, the tissue is unchanged, no tile carries an alpha channel
+    /// (the result passes the check, which refuses a WebP alpha chunk), and the filled-in tile is white.
+    /// </summary>
+    [Theory]
+    [InlineData(PictureFormat.Webp)]
+    [InlineData(PictureFormat.Jpeg)]
+    public async Task Real_vips_takes_an_RGBA_picture_with_a_white_empty_area_through_the_tiles_without_alpha(PictureFormat format)
+    {
+        var vips = Environment.GetEnvironmentVariable("SLIDECONV_VIPS");
+        Assert.SkipUnless(vips is not null && File.Exists(vips), "No real vips configured (SLIDECONV_VIPS).");
+        using var f = new Fixture();
+        var runner = new ProcessRunner();
+        var env = new Dictionary<string, string> { ["TMPDIR"] = f.Root };
+        async Task Run(params string[] args)
+        {
+            var r = await runner.RunAsync(new ProcessSpec(vips!, args, f.Root, env, TimeSpan.FromMinutes(3)), null, CancellationToken.None);
+            r.Success.Should().BeTrue(string.Join(' ', args.Take(2)) + ": " + string.Join('\n', r.Tail));
+        }
+
+        string Path_(string name) => Path.Combine(f.Root, name);
+        await Run("black", Path_("c0.v"), "4096", "4096", "--bands", "4");
+        await Run("linear", Path_("c0.v"), Path_("c1.v"), "1", "255 255 255 255", "--uchar");     // opaque white everywhere
+        await Run("copy", Path_("c1.v"), Path_("canvas.v"), "--interpretation", "srgb");
+        await Run("black", Path_("p0.v"), "700", "700", "--bands", "4");
+        await Run("linear", Path_("p0.v"), Path_("p1.v"), "1", "200 100 150 255", "--uchar");     // opaque tissue colour
+        await Run("copy", Path_("p1.v"), Path_("tissue.v"), "--interpretation", "srgb");
+        await Run("insert", Path_("canvas.v"), Path_("tissue.v"), Path_("combined.v"), "300", "300");
+        var source = Path_("source.tif");
+        await Run("copy", Path_("combined.v"), source + "[tile,tile-width=256,tile-height=256,compression=deflate,bigtiff]");
+
+        var tileFormat = format == PictureFormat.Jpeg ? TileFormat.Jpeg : TileFormat.Webp;
+        var vipsBase = Path_("tiles");
+        var write = ConversionPipeline.VipsWriteArguments(source, vipsBase, tileFormat, 80, 254, scannerFile: false, skipBlanks: 5);
+        await Run([.. write.Where(a => a != "--vips-progress")]);
+
+        var extension = TileFormats.Extension(tileFormat);
+        var levelDir = Path.Combine(vipsBase + "_files", DziTiling.TopLevel(4096, 4096).ToString());
+        File.Exists(Path.Combine(levelDir, $"2_2.{extension}")).Should().BeTrue("the tissue is written");
+        File.Exists(Path.Combine(levelDir, $"15_15.{extension}")).Should().BeFalse("the opaque white area is a skipped blank");
+        var average = new List<string>();
+        (await runner.RunAsync(new ProcessSpec(vips!, ["avg", Path.Combine(levelDir, $"2_2.{extension}")], f.Root, env, TimeSpan.FromMinutes(1)), average.Add, CancellationToken.None)).Success.Should().BeTrue();
+        double.Parse(average[0], System.Globalization.CultureInfo.InvariantCulture).Should().BeInRange(140, 160, "(200 + 100 + 150) / 3: the tissue colour is not changed");
+
+        var pipeline = new ConversionPipeline(f.Engines with { Vips = vips }, runner, f.Paths, f.Log);
+        var zipPath = Path_("rgba.dzi.zip");
+        DziPackager.Pack(vipsBase, zipPath, CancellationToken.None, await BlankTilesFor(pipeline, vips!, f.Root, env, vipsBase, tileFormat, 255));
+        var check = OutputCheck.Verify(zipPath);
+        check.Ok.Should().BeTrue("no tile may carry an alpha channel: " + check.Detail);
+        check.Tiles.Should().Be(DziTiling.TileCount(4096, 4096, 254));
     }
 
     /// <summary>Real vips: the black outside a MIRAX scan is skipped (background 0), a dark stain (20) and the white halo along the tissue are kept, the result passes the check and the filled-in tile is black.</summary>

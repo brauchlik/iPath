@@ -96,12 +96,14 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
     /// which has none of these options (vips' TIFF loader refuses "level"), so it is opened as it is. No metadata goes into the tiles. JPEG tiles are baseline
     /// with their own Huffman tables (smaller), and the colour sampling is named (never left to the encoder, which would pick full colour from quality 90).
     /// </summary>
-    public static IReadOnlyList<string> VipsWriteArguments(string source, string target, TileFormat format, int quality, int tileSize, bool scannerFile, bool reducedColour = true, int skipBlanks = 0, int blankValue = 255)
+    public static IReadOnlyList<string> VipsWriteArguments(string source, string target, TileFormat format, int quality, int tileSize, bool scannerFile, bool reducedColour = true, int skipBlanks = 0, int blankValue = 255, bool keepAlpha = false)
     {
         var arguments = new List<string>
         {
             "dzsave",
-            scannerFile ? $"{source}[level=0,rgb]" : source,
+            // A MIRAX is opened without "rgb": with "rgb" vips gives BLACK outside the scanned area, without it that area is opaque WHITE (measured on the public sample) and the alpha
+            // band is dropped by dzsave for JPEG and WebP tiles alike (tiles have no alpha; the check refuses one), so the empty area is white like the glass of the other formats.
+            scannerFile ? (keepAlpha ? $"{source}[level=0]" : $"{source}[level=0,rgb]") : source,
             target,
             "--tile-size", tileSize.ToString(CultureInfo.InvariantCulture),
             "--overlap", DziTiling.Overlap.ToString(CultureInfo.InvariantCulture),
@@ -110,9 +112,12 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         };
         if (skipBlanks > 0)
         {
-            // Tiles that are empty (every pixel within the threshold of the background: white glass, or the black that OpenSlide gives outside what a MIRAX scan covers)
-            // are not written; the packager fills them in (see MakeBlankTileAsync).
+            // Tiles that are empty (every pixel within the threshold of the background colour) are not written; the packager fills them in (see MakeBlankTileAsync).
             arguments.AddRange(["--skip-blanks", skipBlanks.ToString(CultureInfo.InvariantCulture), "--background", blankValue.ToString(CultureInfo.InvariantCulture)]);
+        }
+        else if (keepAlpha)
+        {
+            arguments.AddRange(["--background", "255"]);     // what dzsave flattens an alpha band onto
         }
         arguments.Add("--vips-progress");
         return arguments;
@@ -303,8 +308,8 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             var vipsInput = request.Source;
             // Skipping blank tiles compares with white (255): sure for the 8-bit picture of an OpenSlide format; for a VSI only when its picture is 8-bit too (checked below).
             var skipBlanks = format == SlideFormat.Vsi ? 0 : _options.SkipBlanks;
-            // What an empty tile looks like: OpenSlide gives white for the glass of an SVS or NDPI, but black outside the area a MIRAX scan covers (the transparent part is dropped, not flattened).
-            var blankValue = format == SlideFormat.Mrxs ? 0 : 255;
+            // What an empty tile looks like: white (the glass of an SVS or NDPI, the area outside a MIRAX scan; see VipsWriteArguments).
+            const int blankValue = 255;
             if (format == SlideFormat.Vsi)
             {
                 progress.Report(new StepInfo(2, steps, "Unpacking the scanner file", null));
@@ -395,7 +400,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                 {
                     best = 0.0;
                     write = await runner.RunAsync(
-                        new ProcessSpec(engines.Vips!, VipsWriteArguments(vipsInput, tiles, tileFormat, quality, tileSize, format != SlideFormat.Vsi, reducedColour, skipBlanks, blankValue), job, env, _options.Timeout),
+                        new ProcessSpec(engines.Vips!, VipsWriteArguments(vipsInput, tiles, tileFormat, quality, tileSize, format != SlideFormat.Vsi, reducedColour, skipBlanks, blankValue, keepAlpha: format == SlideFormat.Mrxs), job, env, _options.Timeout),
                         line =>
                         {
                             if (VipsPercent().Match(line) is { Success: true } m

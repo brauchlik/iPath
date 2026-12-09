@@ -269,7 +269,8 @@ public class PipelineReviewTests
         var dz = recorder.Specs.Single(s => s.Arguments[0] == "dzsave").Arguments;
         if (scanner)
         {
-            dz[1].Should().EndWith(name + "[level=0,rgb]");
+            // A MIRAX keeps its alpha channel (flattened onto white by dzsave); SVS and NDPI have none and are opened as RGB.
+            dz[1].Should().EndWith(name + (name.EndsWith(".mrxs", StringComparison.Ordinal) ? "[level=0]" : "[level=0,rgb]"));
         }
         else
         {
