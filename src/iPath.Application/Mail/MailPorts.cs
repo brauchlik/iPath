@@ -55,9 +55,6 @@ public interface IMailConfiguration
 {
     Task<MailSource> SourceAsync(CancellationToken ct);
 
-    // Whether the Mail:* configuration alone could send (the fallback when the settings hold no server).
-    bool ConfigurationIsSet { get; }
-
     // SETSRC1: what the sender would use for this row of the system settings, decided by the very code the sender runs (so the admin page shows what is used).
     // Worked out from the row given (the answer of a save shows the saved state). Never carries a secret: the password is only "set" or not.
     MailEffective Describe(SystemSettings? row);

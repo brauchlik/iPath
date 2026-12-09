@@ -89,6 +89,7 @@ public abstract class SignInSourceTests(ApiFactory factory)
     public async Task Effective_ConfigurationThenSettingsThenConfiguration_ShowsTheSourceAndNeverASecret()
     {
         const string PageSecret = "Fake-Page-Secret-3J6w!";
+        const string OidcPageSecret = "Fake-Oidc-Page-Secret-5N8v!";
         await ResetAsync();
         var (admin, _) = await _factory.SignedInClientAsync("source3", Ct, Roles.Admin);
         var bodies = new List<string> { await admin.GetStringAsync("/api/admin/sign-in-providers", Ct) };
@@ -105,7 +106,18 @@ public abstract class SignInSourceTests(ApiFactory factory)
         bodies.Add(await admin.GetStringAsync("/api/admin/sign-in-providers", Ct));
         (await ReadAsync(admin)).Google.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Configuration, ClientId = "cfg-google-client", SecretSet = true });
 
-        bodies.Should().NotContain(b => b.Contains(PageSecret, StringComparison.Ordinal) || b.Contains("test-secret", StringComparison.Ordinal));
+        // The OpenID Connect page values: authority and name from the page, the secret only as "set".
+        var oidc = await Put(admin, "oidc", new { enabled = true, clientId = "page-oidc-client", authority = "https://page-idp.example.org", displayName = "Page SSO", clientSecret = OidcPageSecret });
+        bodies.Add(await oidc.Content.ReadAsStringAsync(Ct));
+        oidc.StatusCode.Should().Be(HttpStatusCode.OK, bodies[^1]);
+        bodies.Add(await admin.GetStringAsync("/api/admin/sign-in-providers", Ct));
+        (await ReadAsync(admin)).Oidc.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Settings, Active = true, ClientId = "page-oidc-client", Authority = "https://page-idp.example.org", DisplayName = "Page SSO", SecretSet = true });
+
+        (await Put(admin, "oidc", new { enabled = false, clientId = (string?)null, authority = (string?)null, displayName = (string?)null, clearSecret = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        bodies.Add(await admin.GetStringAsync("/api/admin/sign-in-providers", Ct));
+        (await ReadAsync(admin)).Oidc.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Configuration, ClientId = "test-client-id", SecretSet = true });
+
+        bodies.Should().NotContain(b => b.Contains(PageSecret, StringComparison.Ordinal) || b.Contains(OidcPageSecret, StringComparison.Ordinal) || b.Contains("test-secret", StringComparison.Ordinal));
     }
 
     private async Task<HttpResponseMessage> Put(HttpClient admin, string provider, object fields)

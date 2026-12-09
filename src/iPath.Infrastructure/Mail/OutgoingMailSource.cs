@@ -43,8 +43,6 @@ public sealed class OutgoingMailSource(
 {
     private int _warned;
 
-    public bool ConfigurationIsSet => configured.IsConfigured;
-
     public async Task<MailSource> SourceAsync(CancellationToken ct) => (await ResolveAsync(ct)).Source;
 
     public async Task<MailRoute> ResolveAsync(CancellationToken ct)

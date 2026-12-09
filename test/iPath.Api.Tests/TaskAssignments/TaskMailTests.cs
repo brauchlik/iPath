@@ -293,8 +293,6 @@ public abstract class TaskMailTests(ApiFactory factory) : IAsyncDisposable
     {
         public Task<MailSource> SourceAsync(CancellationToken ct) => Task.FromResult(source);
 
-        public bool ConfigurationIsSet => source == MailSource.Configuration;
-
         public MailEffective Describe(SystemSettings? row) => MailEffective.NotConfigured with { Source = source };
     }
 
