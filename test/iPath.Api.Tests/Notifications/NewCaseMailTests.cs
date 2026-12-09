@@ -1,20 +1,25 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using iPath.Application.Accounts;
 using iPath.Application.Communities;
 using iPath.Application.Mail;
 using iPath.Application.Notifications;
+using iPath.Domain.Cases;
 using iPath.Domain.Communities;
 using iPath.Domain.Groups;
 using iPath.Domain.Mail;
 using iPath.Domain.Notifications;
+using iPath.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace iPath.Api.Tests.Notifications;
 
-// NOTIF2: one mail per new case to each person who gets the case's "new case" event, subject "New case: <body site> · <material>". Break checks: mail a
+// NOTIF2/NOTIF4: one mail per new case to each person who gets the case's "new case" event, subject "New case: <title> · <body region> (<code>) · <material>", and, for
+// the people who want it while the community allows it, the case description in the body (all defaults on). Break checks: mail a
 // person whose body-site or case-type filter does not match (the filter row of the recipients test); mail a daily-summary person (the same row); put the
 // title, subtitle, accession number, text, an unlisted case type or a person into a model (the marker test); ignore the community setting (the subject
 // test); skip the hourly cap (the cap test).
@@ -68,26 +73,27 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         }
 
         // The mails arrive as the templates render them: the recipient's language, for the body site and the material.
-        var forA = await MessageAsync(a, "New case: Sample site two, part zero · Biopsy");
+        var forA = await MessageAsync(a, "New case: A case · Sample site two, part zero (C92.0) · Biopsy");
         forA.Text.Should().Contain(s.GroupName).And.Contain(s.CommunityName).And.Contain($"{ApiFactory.PublicBaseUrl}cases/");
         forA.HTML.Should().Contain($"{ApiFactory.PublicBaseUrl}cases/");
-        await MessageAsync(f, "Neuer Fall: Beispielort zwei, Teil null · Biopsie");
+        await MessageAsync(f, "Neuer Fall: A case · Beispielort zwei, Teil null (C92.0) · Biopsie");
     }
 
     // The subject: a case type that is only one of the group's own list is shown, one that is not (an import's or a form's free text) is not; no body site;
-    // nothing at all; the community setting off. French for the third language.
+    // nothing at all; the community setting off. French for the third language. The title is switched off here (it has its own test): the code stays in the subject.
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task NewCase_Subject_NoBodySite_ListedCaseType_NothingKnown_SettingOff()
     {
         var s = await SceneAsync("nc-subj");
         var a = await MemberAsync(s, "nc-subj-a");
+        await SetCommunityAsync(s, title: false);
 
         await PublishAsync(s, caseType: "cytology", site: null);
         await MessageAsync(a, "New case: Cytology");
 
         // A group without a case-type list takes any text; it is not one of the known names and not listed, so it is not shown.
         await PublishAsync(s, caseType: Marker, site: "C91");
-        await MessageAsync(a, "New case: Sample site one");
+        await MessageAsync(a, "New case: Sample site one (C91)");
 
         await PublishAsync(s, caseType: null, site: null);
         await MessageAsync(a, $"New case in {s.GroupName}");
@@ -100,18 +106,52 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await _factory.SaveAsync(db => db.Groups.Single(x => x.Id == s.Group).SetCaseTypes(["Skin biopsy"], _factory.Time.GetUtcNow()), Ct);
         await SetProfileAsync(a, mailLanguage: "en");
         await PublishAsync(s, caseType: "Skin biopsy", site: "C91");
-        await MessageAsync(a, "New case: Sample site one · Skin biopsy");
+        await MessageAsync(a, "New case: Sample site one (C91) · Skin biopsy");
 
-        await _factory.SaveAsync(db => db.Communities.Single(x => x.Id == s.Community).SetCaseDetailsInMailSubject(false, _factory.Time.GetUtcNow()), Ct);
-        await PublishAsync(s, caseType: "Skin biopsy", site: "C92.0");
+        await SetCommunityAsync(s, details: false);
+        await PublishAsync(s, caseType: "Skin biopsy", site: "C92.0", title: Marker + "-TITLE-OFF");
         var off = await MessageAsync(a, $"New case in {s.GroupName}");
-        (off.Text + off.HTML).Should().NotContain("C92").And.NotContain("Sample site").And.NotContain("iopsy", "with the setting off nothing of the case is in the mail");
+        (off.Subject + off.Text + off.HTML).Should().NotContain("C92").And.NotContain("Sample site").And.NotContain("iopsy").And.NotContain(Marker, "with the master setting off the subject is only the group, title and code included");
     }
 
-    // The key privacy test: a case whose title, subtitle, accession number, text and (unlisted) case type hold a distinctive string, and a recipient and a
-    // publisher with their names: the string and the names are in no model, no subject and no body of any mail of the case.
+    // NOTIF4: the title is in the subject by default (a fresh community), with the body region name and the ICD-O code; with the title setting off the code is still there;
+    // a long title is cut first, never the region, code or material; the title is one line whatever it holds.
     [Fact(Timeout = TestTimeouts.Flow)]
-    public async Task NewCase_TitleSubtitleTextAccessionAndPeople_AreInNoModelSubjectOrBody()
+    public async Task NewCase_Subject_TitleDefaultOn_CodeInBothCases_LongTitleCutFirst_OneLine()
+    {
+        var s = await SceneAsync("nc4-title");
+        var a = await MemberAsync(s, "nc4-title-a");
+        var f = await MemberAsync(s, "nc4-title-f");
+        await SetProfileAsync(f, mailLanguage: "de");
+        var admin = (await _factory.SignedInClientAsync("nc4-title-admin", Ct, Roles.Admin)).Client;
+        var fresh = await ReadAsync(admin, s.Community);
+        fresh.CaseTitleInMailSubject.Should().Be(true, "the title is in the subject by default");
+        fresh.CaseContentInMails.Should().Be(true, "the case content is allowed by default");
+
+        await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: "Mamma-PE links");
+        await MessageAsync(a, "New case: Mamma-PE links · Sample site two, part zero (C92.0) · Biopsy");
+        await MessageAsync(f, "Neuer Fall: Mamma-PE links · Beispielort zwei, Teil null (C92.0) · Biopsie");
+
+        await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: new string('x', 190));
+        var longOne = (await MessageMatchingAsync(a, x => x.StartsWith("New case: xxx", StringComparison.Ordinal), "a subject with the long title")).Subject;
+        longOne.Length.Should().BeLessThanOrEqualTo(NewCaseSubject.MaxLength);
+        longOne.Should().EndWith("… · Sample site two, part zero (C92.0) · Biopsy");
+
+        await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: "Line one\r\nBcc: x@example.test");
+        var oneLine = (await MessageMatchingAsync(a, x => x.Contains("Line one", StringComparison.Ordinal), "a subject with the two-line title")).Subject;
+        oneLine.Should().Be("New case: Line one Bcc: x@example.test · Sample site two, part zero (C92.0) · Biopsy");
+
+        await SetCommunityAsync(s, title: false);
+        await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: Marker + "-TITLE");
+        var off = await MessageAsync(a, "New case: Sample site two, part zero (C92.0) · Biopsy");
+        (off.Subject + off.Text + off.HTML).Should().NotContain(Marker, "the title setting is off");
+    }
+
+    // The key privacy test (NOTIF2, adapted for NOTIF4): a case whose title, subtitle, accession number, text and (unlisted) case type hold a distinctive string, and a recipient and
+    // a publisher with their names. Title and content switched off: the string and the names are in no model, no subject and no body of any mail of the case. Then the master
+    // "case details" off with the title and the content ON: the subject is only "New case in <group>"; the title and the content are then ONLY what their own switches allow.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_TitleSubtitleTextAccessionAndPeople_AreInNoModelSubjectOrBody_WithTitleAndContentOff()
     {
         var s = await SceneAsync("nc-priv");
         var a = await MemberAsync(s, "nc-priv-a");
@@ -119,6 +159,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await SetProfileAsync(f, mailLanguage: "de");
         var h = await MemberAsync(s, "nc-priv-h");
         await SetProfileAsync(h, mailLanguage: "fr");
+        await SetCommunityAsync(s, title: false, content: false);
         await PublishAsync(s, caseType: Marker + "-TYPE", site: "C92.0", title: Marker + "-TITLE", subtitle: Marker + "-SUB", accession: Marker + "-ACC", description: Marker + "-TEXT");
 
         foreach (var person in new[] { a, f, h })
@@ -132,7 +173,20 @@ public abstract class NewCaseMailTests(ApiFactory factory)
             }
 
             message.Subject.Should().StartWith(person == f ? "Neuer Fall: " : person == h ? "Nouveau cas : " : "New case: ").And.NotContain("\n");
+            message.Subject.Should().Contain("(C92.0)", "the code is in the subject with the title off");
         }
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_MasterSwitchOff_SubjectIsOnlyTheGroup_TitleAndCodeIncluded_NothingElseLeaksWithContentOff()
+    {
+        var s = await SceneAsync("nc4-master");
+        var a = await MemberAsync(s, "nc4-master-a");
+        await SetCommunityAsync(s, details: false, title: true, content: false);
+        await PublishAsync(s, caseType: Marker + "-TYPE", site: "C92.0", title: Marker + "-TITLE", subtitle: Marker + "-SUB", accession: Marker + "-ACC", description: Marker + "-TEXT");
+
+        var message = await MessageAsync(a, $"New case in {s.GroupName}");
+        (message.Subject + message.HTML + message.Text).Should().NotContain(Marker).And.NotContain("C92").And.NotContain("Sample site");
     }
 
     // Comments stay as they were: a comment on a case makes no mail and no NewCase mail, whatever the case's mails are; the bell row is written as before.
@@ -201,6 +255,24 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await ReadAsync(admin, community.Id)).CaseDetailsInMailSubject.Should().Be(false);
         (await member.GetFromJsonAsync<CommunityDto>($"/api/communities/{community.Id}", Json, Ct))!.CaseDetailsInMailSubject.Should().BeNull();
         (await _factory.CommunityAuditAsync(community.Id, Ct)).Should().Contain(x => x.Payload.Contains("CaseDetailsInMailSubject") && x.Payload.Contains("\"New\":\"Off\""));
+
+        // NOTIF4: the two new settings default ON, switch alone, are untouched when left out, are not shown to a member and are audited.
+        after.CaseTitleInMailSubject.Should().Be(true);
+        after.CaseContentInMails.Should().Be(true);
+        var titleOff = await PutAsync(admin, community.Id, after, caseDetails: null, title: false);
+        titleOff.StatusCode.Should().Be(HttpStatusCode.OK, await titleOff.Content.ReadAsStringAsync(Ct));
+        var afterTitle = await ReadAsync(admin, community.Id);
+        afterTitle.CaseTitleInMailSubject.Should().Be(false);
+        afterTitle.CaseContentInMails.Should().Be(true, "left out means untouched");
+        afterTitle.Version.Should().Be(after.Version + 1);
+        (await PutAsync(admin, community.Id, afterTitle, caseDetails: null, content: false)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var afterContent = await ReadAsync(admin, community.Id);
+        afterContent.CaseContentInMails.Should().Be(false);
+        afterContent.CaseTitleInMailSubject.Should().Be(false);
+        var seenByMember = (await member.GetFromJsonAsync<CommunityDto>($"/api/communities/{community.Id}", Json, Ct))!;
+        seenByMember.CaseTitleInMailSubject.Should().BeNull();
+        seenByMember.CaseContentInMails.Should().BeNull();
+        (await _factory.CommunityAuditAsync(community.Id, Ct)).Should().Contain(x => x.Payload.Contains("CaseTitleInMailSubject")).And.Contain(x => x.Payload.Contains("CaseContentInMails"));
     }
 
     // The filter in the settings: a group's own case types and the profile default, the effective list, bad values refused, a row that holds only case types is
@@ -523,6 +595,189 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await NewCaseMailCountAsync(bellOn)).Should().Be(0, "the summary counts this case");
     }
 
+    // ---- NOTIF4: the case description in the mail ----
+
+    private static string ResponseJson(string answer) =>
+        "{\"resourceType\":\"QuestionnaireResponse\",\"status\":\"in-progress\",\"item\":[{\"linkId\":\"g0.q\",\"answer\":[{\"valueString\":" + JsonSerializer.Serialize(answer) + "}]}]}";
+
+    private async Task<Func<Guid, Task>> WithFormAnswerAsync(string answer)
+    {
+        var form = await TestQuestionnaires.SeedAsync(_factory, TestQuestionnaires.NewId("nc4"), Ct);
+        var version = await _factory.WithDbContextAsync(db => db.QuestionnaireVersions.AsNoTracking().Where(v => v.QuestionnaireId == form).Select(v => v.Id).SingleAsync(Ct));
+        return caseId => _factory.SaveAsync(db => db.QuestionnaireResponses.Add(QuestionnaireResponse.Create(Guid.CreateVersion7(), caseId, form, version, ResponseJson(answer))), Ct);
+    }
+
+    private static bool HasContent(MailpitMessage m) => m.Text.Contains("Body site:", StringComparison.Ordinal) || m.Text.Contains("Material:", StringComparison.Ordinal);
+
+    // Both switches on (the defaults): exactly the allowed parts are in the mail. The title only in the subject; the description (facts, the form's text as the case page reads it,
+    // the sender's text) in the body, escaped in the HTML part and unchanged in the text part; never the subtitle, the accession number, a person, an image, an attachment or a
+    // reply address; the one link to the case (and the settings link, as before).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_Content_BothOn_ExactlyTheAllowedParts_EscapedInHtml_NoImagesAttachmentsOrReplyLinks()
+    {
+        var s = await SceneAsync("nc4-content");
+        var a = await MemberAsync(s, "nc4-content-a");
+        var answer = "<script>alert(1)</script> & \"q\" " + Marker + "-ANSWER";
+        var caseId = await PublishAsync(
+            s, caseType: "biopsy", site: "C92.0", title: Marker + "-TITLE", subtitle: Marker + "-SUB", accession: Marker + "-ACC",
+            description: "Free <b>text</b> & more\nsecond line " + Marker + "-FREE", beforePublish: await WithFormAnswerAsync(answer));
+
+        var m = await MessageMatchingAsync(a, x => x.Contains(Marker + "-TITLE", StringComparison.Ordinal), "the case's mail");
+        m.Subject.Should().Be($"New case: {Marker}-TITLE · Sample site two, part zero (C92.0) · Biopsy");
+        var text = m.Text.ReplaceLineEndings("\n");
+        text.Should().Contain("Body site: Sample site two, part zero (C92.0)\nMaterial: Biopsy");
+        text.Should().Contain("Question 0: " + answer, "the form's text, as the case page reads the answer list");
+        text.Should().Contain("Sender's comment\nFree <b>text</b> & more\nsecond line " + Marker + "-FREE", "plain text, unchanged");
+        text.Should().Contain(" · form\n");
+
+        // Not in the mail: the title outside the subject, the subtitle, the accession number, people.
+        var all = m.Text + m.HTML;
+        (m.Text + m.HTML).Should().NotContain(Marker + "-TITLE").And.NotContain(Marker + "-SUB").And.NotContain(Marker + "-ACC");
+        foreach (var name in new[] { s.Publisher.Account.UserName, a.Account.UserName })
+        {
+            all.Should().NotContain(name);
+        }
+
+        // HTML: the same text, escaped; nothing from the case is markup.
+        m.HTML.Should().Contain("&lt;script&gt;alert(1)&lt;/script&gt;").And.NotContain("<script").And.NotContain("<b>text</b>").And.Contain("Free &lt;b&gt;text&lt;/b&gt; &amp; more");
+        var links = Regex.Matches(m.HTML, "href=\"([^\"]+)\"").Select(x => x.Groups[1].Value).ToList();
+        links.Should().HaveCount(2, "the link to the case and the notification settings, nothing else");
+        links.Should().Contain($"{ApiFactory.PublicBaseUrl}cases/{caseId}").And.Contain(x => x.EndsWith("my/notification-settings", StringComparison.Ordinal));
+        m.HTML.Should().NotContain("<img").And.NotContain("mailto:");
+        all.ToLowerInvariant().Should().NotContain("send images").And.NotContain("add a comment").And.NotContain("reply");
+        Regex.Matches(m.Text, "https?://").Count.Should().Be(2);
+    }
+
+    // Community off overrides the user's on; user off with the community on is the short mail; the user's own choice per group beats the profile default; a community that
+    // switches content off keeps the user's option (ignored, not deleted) and it counts again when the community switches it on.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_Content_CommunityOffOverridesUser_UserOffIsShort_GroupChoiceBeatsProfile_OptionKept()
+    {
+        var s = await SceneAsync("nc4-switch");
+        var dflt = await MemberAsync(s, "nc4-sw-default");
+        var profileOff = await MemberAsync(s, "nc4-sw-profoff");
+        var groupOn = await MemberAsync(s, "nc4-sw-grpon");
+        var groupOff = await MemberAsync(s, "nc4-sw-grpoff");
+        await SetProfileAsync(profileOff, includeContent: false);
+        await SetProfileAsync(groupOn, includeContent: false);
+        await SubscribeAsync(groupOn, s.Group, content: true);
+        await SubscribeAsync(groupOff, s.Group, content: false);
+        var all = new[] { dflt, profileOff, groupOn, groupOff };
+
+        async Task<Dictionary<Person, bool>> PublishAndReadAsync(string title)
+        {
+            await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: title, description: Marker + "-FREE-" + title);
+            var result = new Dictionary<Person, bool>();
+            foreach (var person in all)
+            {
+                var message = await MessageMatchingAsync(person, x => x.Contains(title, StringComparison.Ordinal), title);
+                message.Text.Contains(Marker + "-FREE-" + title, StringComparison.Ordinal).Should().Be(HasContent(message), "the description and the facts come together");
+                result[person] = HasContent(message);
+            }
+
+            return result;
+        }
+
+        var first = await PublishAndReadAsync("First");
+        first[dflt].Should().BeTrue("both switches are on by default");
+        first[profileOff].Should().BeFalse("the person switched it off in the profile");
+        first[groupOn].Should().BeTrue("the group's own choice beats the profile default (off)");
+        first[groupOff].Should().BeFalse("the group's own choice beats the profile default (on)");
+
+        await SetCommunityAsync(s, content: false);
+        var second = await PublishAndReadAsync("Second");
+        second.Values.Should().AllSatisfy(x => x.Should().BeFalse("the community does not allow case content: the user's on is ignored"));
+        var kept = await GroupSubscriptionAsync(groupOn, s.Group);
+        kept["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeTrue("the option is kept, not deleted");
+        kept["communityAllowsContent"]!.GetValue<bool>().Should().BeFalse();
+
+        await SetCommunityAsync(s, content: true);
+        var third = await PublishAndReadAsync("Third");
+        third[dflt].Should().BeTrue();
+        third[groupOn].Should().BeTrue("the kept option counts again");
+        third[profileOff].Should().BeFalse();
+    }
+
+    // The settings routes: the profile default is on, a group follows it until it has its own choice, the own choice goes both ways, a save that leaves the field out keeps it
+    // (a bell-only save from an older client; a profile save of other fields), a bare body is the reset, and a DELETE returns to following the profile.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Settings_IncludeCaseContent_DefaultOn_GroupOverridesProfile_OmittedFieldKeepsIt()
+    {
+        var s = await SceneAsync("nc4-set");
+        var a = await MemberAsync(s, "nc4-set-a");
+
+        var profile = (await a.Client.GetFromJsonAsync<JsonObject>("/api/users/me/notification-settings", Json, Ct))!;
+        profile["emailIncludesCaseContent"]!.GetValue<bool>().Should().BeTrue("on by default");
+        var fresh = await GroupSubscriptionAsync(a, s.Group);
+        fresh["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeTrue();
+        fresh["contentUsesProfile"]!.GetValue<bool>().Should().BeTrue();
+        fresh["communityAllowsContent"]!.GetValue<bool>().Should().BeTrue();
+
+        await SubscribeAsync(a, s.Group, content: false);
+        var own = await GroupSubscriptionAsync(a, s.Group);
+        own["contentUsesProfile"]!.GetValue<bool>().Should().BeFalse();
+        own["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeFalse("the group's own off beats the profile default (on)");
+
+        // An older client's bell-only save names neither mailUsesProfile nor contentUsesProfile: both own choices stay.
+        var bellOnly = await a.Client.PutAsJsonAsync(
+            $"/api/groups/{s.Group}/subscription",
+            new { sources = new { newCase = false, commentOnAnyCase = true, commentOnMyCase = true }, useProfileFilter = true, filterCodes = Array.Empty<string>(), dailySummary = false },
+            Ct);
+        bellOnly.StatusCode.Should().Be(HttpStatusCode.OK, await bellOnly.Content.ReadAsStringAsync(Ct));
+        var afterBell = await GroupSubscriptionAsync(a, s.Group);
+        afterBell["sources"]!["newCase"]!.GetValue<bool>().Should().BeFalse("the bell change was saved");
+        afterBell["contentUsesProfile"]!.GetValue<bool>().Should().BeFalse();
+        afterBell["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeFalse("the omitted field did not turn the own choice back to the profile default");
+
+        // The profile: a save of other fields keeps the option; naming it changes it; a group that follows the profile shows the new value.
+        (await a.Client.PutAsJsonAsync("/api/users/me/notification-settings", new { mailLanguage = "de" }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await a.Client.GetFromJsonAsync<JsonObject>("/api/users/me/notification-settings", Json, Ct))!["emailIncludesCaseContent"]!.GetValue<bool>().Should().BeTrue();
+        await SetProfileAsync(a, includeContent: false);
+        (await a.Client.GetFromJsonAsync<JsonObject>("/api/users/me/notification-settings", Json, Ct))!["emailIncludesCaseContent"]!.GetValue<bool>().Should().BeFalse();
+        (await GroupSubscriptionAsync(a, s.Group))["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeFalse("own choice, off");
+
+        (await a.Client.PutAsJsonAsync($"/api/groups/{s.Group}/subscription", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var reset = await GroupSubscriptionAsync(a, s.Group);
+        reset["contentUsesProfile"]!.GetValue<bool>().Should().BeTrue("a body without sources is the reset");
+        reset["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeFalse("it follows the profile default, now off");
+
+        await SubscribeAsync(a, s.Group, content: true);
+        (await GroupSubscriptionAsync(a, s.Group))["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeTrue("the group's own on beats the profile default (off)");
+        (await a.Client.DeleteAsync($"/api/groups/{s.Group}/subscription", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await GroupSubscriptionAsync(a, s.Group))["sources"]!["newCaseContent"]!.GetValue<bool>().Should().BeFalse("back to following the profile default (off)");
+    }
+
+    // Visibility: the content goes only to a person who is an effective member of the group right now (the rule that lets a person see a published case). The recipients
+    // of a publication are members already; this feeds the mailer a person who is not one and sees that the mail is short, while a member gets the description.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_Content_ARecipientWhoMayNotSeeTheCase_GetsTheShortMail()
+    {
+        var s = await SceneAsync("nc4-vis");
+        var member = await MemberAsync(s, "nc4-vis-m");
+        var outsider = await SignedAsync("nc4-vis-o");
+        await SetProfileAsync(outsider, emailNewCases: true);
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: "Visible", description: Marker + "-FREE");
+
+        var forMember = await MessageMatchingAsync(member, x => x.Contains("Visible", StringComparison.Ordinal), "the member's mail");
+        forMember.Text.Should().Contain(Marker + "-FREE");
+        (await _factory.Mailpit.MessagesToAsync(outsider.Account.Email, Ct)).Where(x => x.Subject.Contains("Visible", StringComparison.Ordinal)).Should().BeEmpty("not a member: no recipient of the publication");
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<User>>();
+            var mailer = scope.ServiceProvider.GetRequiredService<NewCaseMailer>();
+            var published = await db.Cases.SingleAsync(c => c.Id == caseId, Ct);
+            var settings = await RecipientSettings.LoadAsync(db, s.Group, [outsider.Account.Id], Ct);
+            settings.WantsCaseContent(outsider.Account.Id).Should().BeTrue("the person wants the content: only the visibility rule keeps it out");
+            await mailer.QueueAsync(db, users, settings, published, [outsider.Account.Id], new HashSet<Guid>(), _factory.Time.GetUtcNow(), Ct);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var forOutsider = await MessageMatchingAsync(outsider, x => x.Contains("Visible", StringComparison.Ordinal), "the outsider's mail");
+        (forOutsider.Text + forOutsider.HTML).Should().NotContain(Marker).And.NotContain("Body site:");
+    }
+
     // ---- helpers ----
 
     private static readonly System.Text.Json.JsonSerializerOptions Json = D1Scene.JsonOptions;
@@ -558,27 +813,28 @@ public abstract class NewCaseMailTests(ApiFactory factory)
     }
 
     private static async Task SubscribeAsync(
-        Person person, Guid group, bool newCase = true, bool anyComment = false, bool summary = false, string[]? sites = null, string[]? caseTypes = null, bool useProfile = true, bool? mail = null)
+        Person person, Guid group, bool newCase = true, bool anyComment = false, bool summary = false, string[]? sites = null, string[]? caseTypes = null, bool useProfile = true, bool? mail = null, bool? content = null)
     {
         // mail: null leaves the e-mail for new cases to the profile default; true or false is the group's own choice (it beats the profile default).
         var response = await person.Client.PutAsJsonAsync(
             $"/api/groups/{group}/subscription",
             new
             {
-                sources = new { newCase, commentOnAnyCase = anyComment, commentOnMyCase = true, newCaseMail = mail == true },
+                sources = new { newCase, commentOnAnyCase = anyComment, commentOnMyCase = true, newCaseMail = mail == true, newCaseContent = content != false },
                 useProfileFilter = useProfile,
                 filterCodes = sites ?? [],
                 dailySummary = summary,
                 caseTypes = caseTypes ?? [],
                 mailUsesProfile = mail is null,
+                contentUsesProfile = content is null,
             },
             Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
-    private static async Task SetProfileAsync(Person person, string[]? sites = null, string[]? caseTypes = null, string? mailLanguage = null, bool? emailNewCases = null)
+    private static async Task SetProfileAsync(Person person, string[]? sites = null, string[]? caseTypes = null, string? mailLanguage = null, bool? emailNewCases = null, bool? includeContent = null)
     {
-        var response = await person.Client.PutAsJsonAsync("/api/users/me/notification-settings", new { bodySiteCodes = sites, caseTypes, mailLanguage, emailNewCases }, Ct);
+        var response = await person.Client.PutAsJsonAsync("/api/users/me/notification-settings", new { bodySiteCodes = sites, caseTypes, mailLanguage, emailNewCases, emailIncludesCaseContent = includeContent }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
@@ -586,12 +842,17 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await person.Client.GetFromJsonAsync<JsonArray>("/api/users/me/group-subscriptions", Json, Ct))!.Select(x => x!.AsObject()).Single(x => x["groupId"]!.GetValue<Guid>() == group);
 
     private static async Task<Guid> PublishAsync(
-        Scene s, string? caseType, string? site, string title = "A case", string? subtitle = null, string? accession = null, string? description = null)
+        Scene s, string? caseType, string? site, string title = "A case", string? subtitle = null, string? accession = null, string? description = null, Func<Guid, Task>? beforePublish = null)
     {
         var created = await s.Publisher.Client.PostAsJsonAsync($"/api/groups/{s.Group}/cases", new { title, subtitle, accessionNo = accession, caseType, bodySiteCode = site, description }, Ct);
         created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Ct));
         var body = (await created.Content.ReadFromJsonAsync<JsonObject>(Json, Ct))!;
         var id = body["id"]!.GetValue<Guid>();
+        if (beforePublish is not null)
+        {
+            await beforePublish(id);
+        }
+
         var published = await s.Publisher.Client.PostAsJsonAsync($"/api/cases/{id}/publish", new { version = body["version"]!.GetValue<int>() }, Ct);
         published.StatusCode.Should().Be(HttpStatusCode.OK, await published.Content.ReadAsStringAsync(Ct));
         return id;
@@ -602,12 +863,16 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         _factory.WithDbContextAsync(db => db.MailMessages.AsNoTracking().CountAsync(m => m.TemplateName == NewCaseMail.Name && m.Recipient == person.Account.Email, Ct));
 
     // The mail as it arrived (the sender is the real one, into the test mailbox): waits for a message with this subject (null: any).
-    private async Task<MailpitMessage> MessageAsync(Person person, string? subject)
+    private Task<MailpitMessage> MessageAsync(Person person, string? subject) =>
+        MessageMatchingAsync(person, subject is null ? _ => true : x => x == subject, subject);
+
+    private async Task<MailpitMessage> MessageMatchingAsync(Person person, Func<string, bool> matches, string? description)
     {
+        var subject = description;
         var deadline = TimeProvider.System.GetUtcNow().AddSeconds(60);
         while (TimeProvider.System.GetUtcNow() < deadline)
         {
-            var found = (await _factory.Mailpit.MessagesToAsync(person.Account.Email, Ct)).FirstOrDefault(m => subject is null || m.Subject == subject);
+            var found = (await _factory.Mailpit.MessagesToAsync(person.Account.Email, Ct)).FirstOrDefault(m => matches(m.Subject));
             if (found is not null)
             {
                 return await _factory.Mailpit.MessageAsync(found.ID, Ct);
@@ -635,7 +900,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
     private static async Task<CommunityDto> ReadAsync(HttpClient client, Guid community) =>
         (await client.GetFromJsonAsync<CommunityDto>($"/api/communities/{community}", Json, Ct))!;
 
-    private static Task<HttpResponseMessage> PutAsync(HttpClient client, Guid community, CommunityDto read, bool? caseDetails) =>
+    private static Task<HttpResponseMessage> PutAsync(HttpClient client, Guid community, CommunityDto read, bool? caseDetails, bool? title = null, bool? content = null) =>
         client.PutAsJsonAsync(
             $"/api/communities/{community}",
             new
@@ -649,6 +914,32 @@ public abstract class NewCaseMailTests(ApiFactory factory)
                 commentGraceMinutes = read.CommentGraceMinutes,
                 storageProfile = read.StorageProfile,
                 caseDetailsInMailSubject = caseDetails,
+                caseTitleInMailSubject = title,
+                caseContentInMails = content,
+            },
+            Ct);
+
+    // The community's three mail switches straight into its settings (null: leave as it is).
+    private async Task SetCommunityAsync(Scene s, bool? details = null, bool? title = null, bool? content = null) =>
+        await _factory.SaveAsync(
+            db =>
+            {
+                var community = db.Communities.Single(x => x.Id == s.Community);
+                var now = _factory.Time.GetUtcNow();
+                if (details is { } d)
+                {
+                    community.SetCaseDetailsInMailSubject(d, now);
+                }
+
+                if (title is { } t)
+                {
+                    community.SetCaseTitleInMailSubject(t, now);
+                }
+
+                if (content is { } c)
+                {
+                    community.SetCaseContentInMails(c, now);
+                }
             },
             Ct);
 
