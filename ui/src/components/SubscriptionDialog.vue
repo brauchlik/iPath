@@ -3,7 +3,9 @@ import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { deleteGroupSubscription, getGroupSubscriptions, putGroupSubscription } from '../api/notifications';
 import type { GroupSubscription } from '../api/types';
+import SwitchControl from '../admin/SwitchControl.vue';
 import { defaultValueSet, ensureTitles, labelOf } from '../content/valueSets';
+import { mailUsesProfile } from '../notifications/subscriptionText';
 import BodySiteChips from '../questionnaires/BodySiteChips.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 import ModalDialog from './ModalDialog.vue';
@@ -18,6 +20,8 @@ const item = ref<GroupSubscription | null>(null);
 const newCase = ref(true);
 const anyComment = ref(false);
 const myComment = ref(true);
+// NOTIF3: the e-mail channel (off unless the person or the profile default switched it on). The bell switches above are the app channel.
+const newCaseMail = ref(false);
 const useProfile = ref(true);
 const codes = ref<string[]>([]);
 const caseTypes = ref<string[]>([]);
@@ -38,6 +42,7 @@ async function load() {
   newCase.value = found.sources.newCase;
   anyComment.value = found.sources.commentOnAnyCase;
   myComment.value = found.sources.commentOnMyCase;
+  newCaseMail.value = found.sources.newCaseMail;
   useProfile.value = found.useProfileFilter;
   codes.value = [...found.filterCodes];
   caseTypes.value = [...found.caseTypes];
@@ -53,7 +58,8 @@ async function save(close: () => void) {
   saving.value = true;
   failed.value = false;
   const result = await putGroupSubscription(props.groupId, {
-    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value },
+    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value, newCaseMail: newCaseMail.value },
+    mailUsesProfile: item.value ? mailUsesProfile(item.value, newCaseMail.value) : true,
     useProfileFilter: useProfile.value,
     filterCodes: codes.value,
     caseTypes: caseTypes.value,
@@ -92,14 +98,30 @@ onMounted(load);
     <p v-if="status === 'loading'" class="sub" aria-busy="true">{{ t('common.loading') }}</p>
     <p v-else-if="status === 'error'" class="note bad" role="alert">{{ t('common.error.generic') }}</p>
     <form v-else-if="item" class="subform" data-testid="subscription-dialog" @submit.prevent>
-      <fieldset>
+      <fieldset class="channels" data-testid="sub-channels">
         <legend>{{ t('notif.sources') }}</legend>
-        <label class="check"><input v-model="newCase" type="checkbox" data-testid="sub-new-case"> {{ t('notif.source.newCase') }}</label>
-        <label class="check"><input v-model="anyComment" type="checkbox" data-testid="sub-any-comment"> {{ t('notif.source.commentOnAnyCase') }}</label>
-        <label class="check"><input v-model="myComment" type="checkbox" data-testid="sub-my-comment"> {{ t('notif.source.commentOnMyCase') }}</label>
+        <div class="chhead" aria-hidden="true"><span class="chlab" /><span class="chcell">{{ t('notif.channel.app') }}</span><span class="chcell">{{ t('notif.channel.mail') }}</span></div>
+        <div class="chrow">
+          <span class="chlab">{{ t('notif.source.newCase') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="newCase" :label="`${t('notif.source.newCase')}: ${t('notif.channel.app')}`" testid="sub-new-case" /></span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="newCaseMail" :label="`${t('notif.source.newCase')}: ${t('notif.channel.mail')}`" testid="sub-new-case-mail" /></span>
+        </div>
+        <div class="chrow">
+          <span class="chlab">{{ t('notif.source.commentOnAnyCase') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="anyComment" :label="`${t('notif.source.commentOnAnyCase')}: ${t('notif.channel.app')}`" testid="sub-any-comment" /></span>
+          <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
+        </div>
+        <div class="chrow">
+          <span class="chlab">{{ t('notif.source.commentOnMyCase') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="myComment" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.app')}`" testid="sub-my-comment" /></span>
+          <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
+        </div>
+        <p class="hint" data-testid="sub-mail-hint">{{ item.mailUsesProfile && newCaseMail === item.sources.newCaseMail ? t(newCaseMail ? 'notif.mail.followsOn' : 'notif.mail.followsOff') : t('notif.mail.own') }}</p>
+        <p class="hint">{{ t('notif.channel.hint') }}</p>
       </fieldset>
       <fieldset>
         <legend>{{ t('notif.bodySite') }}</legend>
+        <p class="hint first" data-testid="sub-filter-shared">{{ t('notif.filter.shared') }}</p>
         <label class="check"><input v-model="useProfile" type="radio" :value="true" name="sub-filter" data-testid="sub-use-default"> {{ t('notif.useDefault') }}</label>
         <div v-if="useProfile" class="chipsel ro" data-testid="sub-default-codes">
           <span v-for="code in item.effectiveFilterCodes" :key="code" class="c">{{ labelOf(topography, locale, code) }}</span>
@@ -136,5 +158,19 @@ onMounted(load);
 .subform .check { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; }
 .chipsel.ro { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px 22px; }
 .chipsel.ro .c { background: var(--accent-soft); color: var(--accent); border-radius: 12px; padding: 2px 9px; font-size: 12.5px; }
+.chhead, .chrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; align-items: center; gap: 8px; padding: 5px 0; }
+.chhead { font-size: 12px; color: var(--text-3); padding-bottom: 0; }
+.chhead .chcell { justify-content: flex-start; }
+.chrow { border-top: 1px solid var(--line); font-size: 14px; }
+.chcell { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.chcell.none { color: var(--text-3); }
+.cap { display: none; font-size: 12px; color: var(--text-3); min-width: 52px; }
+/* Under 600 px: the label on its own line, then App and E-mail one under the other, each switch with its caption. */
+@media (max-width: 600px) {
+  .chhead { display: none; }
+  .chrow { grid-template-columns: 1fr; gap: 4px; padding: 8px 0; }
+  .cap { display: inline; }
+}
+.hint.first { margin-top: 0; margin-bottom: 8px; }
 .hint { font-size: 12.5px; color: var(--text-3); margin: 6px 0 0; }
 </style>

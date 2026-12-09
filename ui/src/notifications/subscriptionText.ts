@@ -13,7 +13,17 @@ export function filterKind(item: FilterItem): FilterKind {
 }
 
 // The sources that are on, as the keys of their short names, in the dialog's order.
-export function sourceKeys(sources: GroupSubscription['sources']): ('newCase' | 'commentOnAnyCase' | 'commentOnMyCase')[] {
+export function sourceKeys(sources: Pick<GroupSubscription['sources'], 'newCase' | 'commentOnAnyCase' | 'commentOnMyCase'>): ('newCase' | 'commentOnAnyCase' | 'commentOnMyCase')[] {
   const order = ['newCase', 'commentOnAnyCase', 'commentOnMyCase'] as const;
   return order.filter((key) => sources[key]);
 }
+
+// NOTIF3: does this group's e-mail for new cases still follow the profile default after the person set the switch to `mail`? It does only if it followed
+// before and the switch still shows the value that counted when the dialog opened; any other state is the group's own choice (which beats the profile
+// default, on or off). A row that only changed something else (the bell, a filter, the summary) therefore keeps following the profile default.
+export function mailUsesProfile(item: Pick<GroupSubscription, 'mailUsesProfile'> & { sources: Pick<GroupSubscription['sources'], 'newCaseMail'> }, mail: boolean): boolean {
+  return item.mailUsesProfile && mail === item.sources.newCaseMail;
+}
+
+// The e-mail channel as a word for the overview: on or off (the profile default included).
+export const mailOn = (item: { sources: Pick<GroupSubscription['sources'], 'newCaseMail'> }): boolean => item.sources.newCaseMail;

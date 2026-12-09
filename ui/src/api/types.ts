@@ -284,12 +284,17 @@ export interface NotificationSettings {
   // NOTIF2: the default case-type filter (empty: every case type) and the language of the new-case mail (null: English).
   caseTypes: string[];
   mailLanguage: string | null;
+  // NOTIF3: the two opt-in mail switches of the profile (off by default): a mail for every new case of all my groups (a group's own choice beats it), and the unread-messages digest.
+  emailNewCases: boolean;
+  emailUnreadMessages: boolean;
 }
 
 export interface NotificationSources {
   newCase: boolean;
   commentOnAnyCase: boolean;
   commentOnMyCase: boolean;
+  // NOTIF3: the e-mail channel, apart from the bell (the three above). In an answer: the value that counts (the group's own choice or the profile default).
+  newCaseMail: boolean;
 }
 
 export interface GroupSubscription {
@@ -306,9 +311,11 @@ export interface GroupSubscription {
   caseTypes: string[];
   effectiveCaseTypes: string[];
   groupCaseTypes: string[];
+  // NOTIF3: true while the group's e-mail for new cases follows the profile default; false when this group has its own choice (sources.newCaseMail).
+  mailUsesProfile: boolean;
 }
 
-export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary' | 'caseTypes'>;
+export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary' | 'caseTypes' | 'mailUsesProfile'>;
 
 export interface UnreadCount {
   total: number;
