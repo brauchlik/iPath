@@ -28,9 +28,15 @@ public abstract class UnreadDigestTests(ApiFactory factory)
         await digest.RunAsync(scope.ServiceProvider, Ct);
     }
 
-    private async Task<TestAccount> AccountWithUnreadMessagesAsync(string prefix, int count, string? text = null)
+    // NOTIF3: the digest is opt-in ("E-mail me when I have unread messages"), so the accounts of these tests switch it on (optIn: false for the default).
+    private async Task<TestAccount> AccountWithUnreadMessagesAsync(string prefix, int count, string? text = null, bool optIn = true)
     {
         var account = await _factory.CreateAccountAsync(prefix, Ct);
+        if (optIn)
+        {
+            await _factory.SaveAsync(db => db.UserProfiles.Single(p => p.Id == account.Id).SetEmailUnreadMessages(true), Ct);
+        }
+
         await AddMessagesAsync(account.Id, count, text);
         return account;
     }
@@ -91,6 +97,24 @@ public abstract class UnreadDigestTests(ApiFactory factory)
         after.Should().BeEquivalentTo(new { DigestNudgedCount = (int?)3, DigestSentOn = (DateTimeOffset?)_factory.Time.GetUtcNow() });
         after.ConcurrencyStamp.Should().Be(before.ConcurrencyStamp, "the job writes its two columns only");
         after.ModifiedOn.Should().Be(before.ModifiedOn);
+    }
+
+    // NOTIF3: nobody gets the digest unless they switched it on; the two columns of the job stay untouched, so switching it on later still nudges for what is unread.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Digest_NotOptedIn_NoMail_AndAfterOptInTheUnreadAreNudged()
+    {
+        var account = await AccountWithUnreadMessagesAsync("digestoptout", 2, optIn: false);
+
+        await RunDigestAsync();
+
+        (await DigestMailsAsync(account.Email)).Should().BeEmpty("opt-in: off by default");
+        (await _factory.FindUserAsync(account.Id, Ct)).DigestSentOn.Should().BeNull();
+
+        await _factory.SaveAsync(db => db.UserProfiles.Single(p => p.Id == account.Id).SetEmailUnreadMessages(true), Ct);
+        await RunDigestAsync();
+
+        await WaitForDeliveryAsync(account.Email, 1);
+        (await _factory.Mailpit.MessagesToAsync(account.Email, Ct)).Single().Subject.Should().Be("You have 2 unread messages in iPath");
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]

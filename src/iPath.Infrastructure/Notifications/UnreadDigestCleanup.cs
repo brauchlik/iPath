@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace iPath.Infrastructure.Notifications;
 
-// E1 rules D1 to D5: one mail per eligible user, "You have n unread messages", count and link only. It runs in the daily cleanup host
+// E1 rules D1 to D5 (NOTIF3: only for people who switched "E-mail me when I have unread messages" on): one mail per eligible user, "You have n unread messages", count and link only. It runs in the daily cleanup host
 // (at start and every 24 hours), so a restart cannot nudge twice (the 20 hour guard and "the count has grown" see to that).
 // The job writes the mail row and two columns of the user (a set-based update: the account's concurrency and audit stamps are not
 // touched), in one transaction per user; never the profile.
@@ -48,10 +48,17 @@ internal sealed class UnreadDigestCleanup(OutgoingMailSource source, JobWakeUp w
             return;
         }
 
+        // NOTIF3: the digest is opt-in ("E-mail me when I have unread messages", off by default). The whole JSON object is read and the switch taken from it
+        // (as in RecipientSettings). Staying off the list also leaves DigestSentOn / DigestNudgedCount alone, so a person who switches it on later is
+        // nudged for what is unread by then.
         var ids = unread.Keys.ToList();
+        var opted = (await db.UserProfiles.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => new { p.Id, p.Data }).ToListAsync(ct))
+            .Where(p => p.Data.EmailUnreadMessages)
+            .Select(p => p.Id)
+            .ToList();
         var candidates = await db.Users.AsNoTracking()
             .Where(User.CanActWhere)
-            .Where(u => ids.Contains(u.Id) && u.AlertsSuspendedOn == null && u.Email != null)
+            .Where(u => opted.Contains(u.Id) && u.AlertsSuspendedOn == null && u.Email != null)
             .Select(u => new { u.Id, u.UserName, u.Email, u.DigestSentOn, u.DigestNudgedCount })
             .ToListAsync(ct);
         var sent = 0;

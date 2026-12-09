@@ -455,7 +455,7 @@ internal static class CaseNotifications
     }
 
     // The first publication only; the caller checks that the case was never published before.
-    // NOTIF2: the people who get the bell row (sources, body-site and case-type filters) are also the ones NewCaseMailer may write one mail to.
+    // NOTIF3: the bell row and the mail are two channels with their own sources (a person may have either, both or none); the filters are shared.
     public static async Task OnFirstPublicationAsync(
         IAppDbContext db, UserManager<User> users, NewCaseMailer mailer, Case @case, Guid actorId, DateTimeOffset now, CancellationToken ct)
     {
@@ -471,7 +471,8 @@ internal static class CaseNotifications
             db.Notifications.Add(Notification.CaseNew(Guid.CreateVersion7(now), recipient, actorId, @case.Id, now));
         }
 
-        await mailer.QueueAsync(db, users, settings, @case, told, now, ct);
+        var mailed = recipients.Where(id => settings.GetsNewCaseMail(id, @case.BodySiteCode, @case.CaseType)).ToList();
+        await mailer.QueueAsync(db, users, settings, @case, mailed, told.ToHashSet(), now, ct);
     }
 
     private static Task<bool> IsSystemAdminAsync(IAppDbContext db, Guid userId, CancellationToken ct) =>

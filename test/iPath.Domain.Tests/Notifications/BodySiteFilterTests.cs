@@ -74,6 +74,31 @@ public sealed class BodySiteFilterTests
         GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, ["C34"], [], false).Should().BeFalse();
         GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], [], true).Should().BeFalse();
     }
+
+    // NOTIF3 (review S2): the one function for the effective e-mail setting: an own choice beats the profile default either way; no own choice (no row, a bell-only
+    // row, a row from before NOTIF3) follows the profile.
+    [Theory(Timeout = 60_000)]
+    [InlineData(null, false, false, true)]
+    [InlineData(null, true, true, true)]
+    [InlineData(1 | 4, false, false, true)]
+    [InlineData(1 | 4, true, true, true)]
+    [InlineData(16, true, false, false)]
+    [InlineData(16 | 8, false, true, false)]
+    public void EffectiveNewCaseMail_OwnChoiceBeatsTheProfile_OtherwiseFollowsIt(int? row, bool profileOn, bool expectedOn, bool expectedFollows)
+    {
+        var result = GroupSubscription.EffectiveNewCaseMail(row is null ? null : (NotificationSources)row, profileOn);
+
+        result.Should().Be((expectedOn, expectedFollows));
+    }
+
+    // NOTIF3: e-mail is opt-in, so no mail bit is part of the default sources; an own mail choice (even "off") is not the default and keeps a row.
+    [Fact(Timeout = 60_000)]
+    public void DefaultSources_HoldNoMailBit_AndAnOwnMailChoiceIsNotTheDefault()
+    {
+        (GroupSubscription.DefaultSources & (NotificationSources.NewCaseMail | NotificationSources.NewCaseMailOwn)).Should().Be(NotificationSources.None);
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources | NotificationSources.NewCaseMailOwn, true, [], [], false).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources | NotificationSources.NewCaseMailOwn | NotificationSources.NewCaseMail, true, [], [], false).Should().BeFalse();
+    }
 }
 
 // NOTIF2: the case-type filter is the same kind of list, and the group row stores it in the one list it already has.

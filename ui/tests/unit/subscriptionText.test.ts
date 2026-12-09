@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterKind, sourceKeys } from '../../src/notifications/subscriptionText';
+import { filterKind, mailOn, mailUsesProfile, sourceKeys } from '../../src/notifications/subscriptionText';
 
 describe('filterKind', () => {
   it.each([
@@ -23,5 +23,32 @@ describe('sourceKeys', () => {
 
   it('sourceKeys_NoneOn_Empty', () => {
     expect(sourceKeys({ newCase: false, commentOnAnyCase: false, commentOnMyCase: false })).toEqual([]);
+  });
+});
+
+// NOTIF3: the e-mail channel has its own switch; a group keeps following the profile default until the person changes the switch.
+describe('mailUsesProfile', () => {
+  const following = (profileOn: boolean) => ({ mailUsesProfile: true, sources: { newCaseMail: profileOn } });
+  const own = (value: boolean) => ({ mailUsesProfile: false, sources: { newCaseMail: value } });
+
+  it.each([
+    [following(true), true, true],
+    [following(false), false, true],
+    [following(false), true, false],
+    [following(true), false, false],
+    [own(true), true, false],
+    [own(false), false, false],
+  ])('mailUsesProfile_%j_switch%s_is%s', (item, switchValue, expected) => {
+    expect(mailUsesProfile(item, switchValue)).toBe(expected);
+  });
+
+  it('mailUsesProfile_OnlyTheBellChanged_StillFollowsTheProfile', () => {
+    // The dialog opened with the profile default on (mail shown on); the person only turned the bell off: the switch is still on, still following.
+    expect(mailUsesProfile(following(true), following(true).sources.newCaseMail)).toBe(true);
+  });
+
+  it('mailOn_ReadsTheEffectiveValue', () => {
+    expect(mailOn(following(true))).toBe(true);
+    expect(mailOn(own(false))).toBe(false);
   });
 });

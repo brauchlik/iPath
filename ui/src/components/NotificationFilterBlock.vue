@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getNotificationSettings, putNotificationSettings } from '../api/notifications';
 import BodySiteChips from '../questionnaires/BodySiteChips.vue';
+import SwitchControl from '../admin/SwitchControl.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 
 // NOTIF1: the default body-site filter ("my organs") of the profile: chips with code and title, "Add body site" opens the picker of the case wizard
@@ -16,6 +17,11 @@ const codes = ref<string[]>([]);
 // TASKMAIL1: "Email me about tasks", saved with the list (one call, one version token).
 const originalMail = ref(false);
 const emailTaskAlerts = ref(false);
+// NOTIF3: the opt-in mail switches (all off by default): every new case of all my groups, and the unread-messages digest.
+const originalNewCases = ref(false);
+const emailNewCases = ref(false);
+const originalUnread = ref(false);
+const emailUnread = ref(false);
 // NOTIF2: the default case-type filter, saved with the rest. (UIMOB2: the language of the new-case mail is the account language, set in the profile above.)
 const originalTypes = ref<string[]>([]);
 const caseTypes = ref<string[]>([]);
@@ -25,9 +31,15 @@ const failed = ref(false);
 const dirty = computed(() =>
   JSON.stringify(codes.value) !== JSON.stringify(original.value)
   || emailTaskAlerts.value !== originalMail.value
+  || emailNewCases.value !== originalNewCases.value
+  || emailUnread.value !== originalUnread.value
   || JSON.stringify(caseTypes.value) !== JSON.stringify(originalTypes.value));
 
-function take(data: { bodySiteCodes: string[]; emailTaskAlerts: boolean; caseTypes: string[] }) {
+function take(data: { bodySiteCodes: string[]; emailTaskAlerts: boolean; caseTypes: string[]; emailNewCases: boolean; emailUnreadMessages: boolean }) {
+  originalNewCases.value = data.emailNewCases;
+  emailNewCases.value = data.emailNewCases;
+  originalUnread.value = data.emailUnreadMessages;
+  emailUnread.value = data.emailUnreadMessages;
   original.value = [...data.bodySiteCodes];
   codes.value = [...data.bodySiteCodes];
   originalMail.value = data.emailTaskAlerts;
@@ -50,7 +62,7 @@ async function load() {
 async function save() {
   saving.value = true;
   message.value = '';
-  const result = await putNotificationSettings(codes.value, emailTaskAlerts.value, caseTypes.value);
+  const result = await putNotificationSettings(codes.value, emailTaskAlerts.value, caseTypes.value, emailNewCases.value, emailUnread.value);
   saving.value = false;
   failed.value = !result.ok;
   if (!result.ok) {
@@ -66,6 +78,8 @@ async function save() {
 function cancel() {
   codes.value = [...original.value];
   emailTaskAlerts.value = originalMail.value;
+  emailNewCases.value = originalNewCases.value;
+  emailUnread.value = originalUnread.value;
   caseTypes.value = [...originalTypes.value];
   message.value = '';
 }
@@ -87,8 +101,20 @@ onMounted(load);
         <CaseTypeChecks v-model="caseTypes" testid="notif-case-types" />
         <p class="hint">{{ t('notif.defaultCaseTypesHint') }}</p>
         <p class="hint" data-testid="notif-mail-language-hint">{{ t('notif.mailLanguageHint') }}</p>
-        <label class="check"><input v-model="emailTaskAlerts" type="checkbox" data-testid="notif-email-tasks"> {{ t('notif.emailTasks') }}</label>
-        <p class="hint">{{ t('notif.emailTasksHint') }}</p>
+        <h3 class="mailhead">{{ t('notif.mail.title') }}</h3>
+        <p class="hint">{{ t('notif.mail.intro') }}</p>
+        <div class="mrow">
+          <div class="mlab"><span class="mt">{{ t('notif.emailNewCases') }}</span><span class="hint">{{ t('notif.emailNewCasesHint') }}</span></div>
+          <SwitchControl v-model="emailNewCases" :label="t('notif.emailNewCases')" :on-text="t('notif.yes')" :off-text="t('notif.no')" testid="notif-email-new-cases" />
+        </div>
+        <div class="mrow">
+          <div class="mlab"><span class="mt">{{ t('notif.emailUnread') }}</span><span class="hint">{{ t('notif.emailUnreadHint') }}</span></div>
+          <SwitchControl v-model="emailUnread" :label="t('notif.emailUnread')" :on-text="t('notif.yes')" :off-text="t('notif.no')" testid="notif-email-unread" />
+        </div>
+        <div class="mrow">
+          <div class="mlab"><span class="mt">{{ t('notif.emailTasks') }}</span><span class="hint">{{ t('notif.emailTasksHint') }}</span></div>
+          <SwitchControl v-model="emailTaskAlerts" :label="t('notif.emailTasks')" :on-text="t('notif.yes')" :off-text="t('notif.no')" testid="notif-email-tasks" />
+        </div>
         <p class="actions">
           <button type="button" class="sbtn pri" :disabled="!dirty || saving" data-testid="notif-save" @click="save">{{ t('common.save') }}</button>
           <button type="button" class="sbtn" :disabled="!dirty || saving" data-testid="notif-cancel" @click="cancel">{{ t('common.cancel') }}</button>
@@ -104,7 +130,11 @@ onMounted(load);
 .body { padding: 10px 14px 14px; }
 label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
 label.plain { margin-top: 12px; }
-label.check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text); margin-top: 12px; }
 .hint { font-size: 12.5px; color: var(--text-3); margin: 6px 0; }
+.mailhead { font-size: 14px; margin: 18px 0 2px; }
+.mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.mlab { display: flex; flex-direction: column; min-width: 0; }
+.mlab .hint { margin: 2px 0 0; }
+.mt { font-size: 14px; color: var(--text); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 </style>

@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getGroupSubscriptions } from '../api/notifications';
 import type { GroupSubscription } from '../api/types';
-import { filterKind, sourceKeys } from '../notifications/subscriptionText';
+import { filterKind, mailOn, sourceKeys } from '../notifications/subscriptionText';
 import AppShell from '../components/AppShell.vue';
 import Icon from '../components/Icon.vue';
 import SubscriptionDialog from '../components/SubscriptionDialog.vue';
@@ -32,8 +32,10 @@ const filterText = (item: GroupSubscription) => {
   return kind === 'own' ? t('notif.filter.own', { n: item.filterCodes.length + item.caseTypes.length }) : kind === 'default' ? t('notif.filter.default') : t('notif.filter.none');
 };
 const summaryText = (item: GroupSubscription) => (item.dailySummary ? t('notif.yes') : t('notif.no'));
-// The phone shows the group name and one line: sources · filter · summary.
-const line = (item: GroupSubscription) => `${sourcesText(item)} · ${filterText(item)} · ${t('notif.summaryShort')} ${summaryText(item)}`;
+// NOTIF3: the e-mail channel is its own column (the "tell me about" column is the app, the bell).
+const mailText = (item: GroupSubscription) => (mailOn(item) ? t('notif.yes') : t('notif.no'));
+// The phone shows the group name and one line: sources · e-mail · filter · summary.
+const line = (item: GroupSubscription) => `${sourcesText(item)} · ${t('notif.short.mail')} ${mailText(item)} · ${filterText(item)} · ${t('notif.summaryShort')} ${summaryText(item)}`;
 const rows = computed(() => items.value ?? []);
 
 onMounted(load);
@@ -52,7 +54,8 @@ onMounted(load);
           <tr>
             <th scope="col">{{ t('admin.group.one') }}</th>
             <th scope="col" class="hide-phone">{{ t('admin.communityLabel') }}</th>
-            <th scope="col" class="hide-phone">{{ t('notif.sources') }}</th>
+            <th scope="col" class="hide-phone">{{ t('notif.sources') }} ({{ t('notif.channel.app') }})</th>
+            <th scope="col" class="hide-phone">{{ t('notif.short.mail') }}</th>
             <th scope="col" class="hide-phone">{{ t('notif.bodySite') }}</th>
             <th scope="col" class="hide-phone">{{ t('notif.summaryShort') }}</th>
           </tr>
@@ -65,6 +68,7 @@ onMounted(load);
             </td>
             <td class="hide-phone">{{ item.communityName }}</td>
             <td class="hide-phone">{{ sourcesText(item) }}</td>
+            <td class="hide-phone" data-testid="notif-mail-cell">{{ mailText(item) }}</td>
             <td class="hide-phone" data-testid="notif-filter-cell">{{ filterText(item) }}</td>
             <td class="hide-phone">{{ summaryText(item) }}</td>
           </tr>

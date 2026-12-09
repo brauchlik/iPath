@@ -23,8 +23,10 @@ export const sendMessage = (userId: string, text: string, caseId: string | null)
 export const getNotificationSettings = () => request<NotificationSettings>('GET', '/api/users/me/notification-settings');
 
 // UIMOB2: the mail language is the account language now (the profile's Language); this call leaves it out, so it stays as it is.
-export const putNotificationSettings = (bodySiteCodes: string[], emailTaskAlerts: boolean, caseTypes: string[]) =>
-  request<NotificationSettings>('PUT', '/api/users/me/notification-settings', { bodySiteCodes, emailTaskAlerts, caseTypes });
+// NOTIF3: emailNewCases and emailUnreadMessages are the opt-in mail switches (off by default).
+export const putNotificationSettings = (
+  bodySiteCodes: string[], emailTaskAlerts: boolean, caseTypes: string[], emailNewCases: boolean, emailUnreadMessages: boolean) =>
+  request<NotificationSettings>('PUT', '/api/users/me/notification-settings', { bodySiteCodes, emailTaskAlerts, caseTypes, emailNewCases, emailUnreadMessages });
 
 export const getGroupSubscriptions = () => request<GroupSubscription[]>('GET', '/api/users/me/group-subscriptions');
 
