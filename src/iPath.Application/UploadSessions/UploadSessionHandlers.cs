@@ -71,7 +71,7 @@ internal static partial class UploadHashes
 }
 
 // Start an upload for a case: the declared size is checked against the cap, the quotas, the number of files of the case and the room on the disk before anything is stored.
-public sealed record CreateUploadSession(Guid CaseId, string? FileName, long Size, string? Sha256, Guid? ParentId) : IQuery<Result<UploadSessionCreatedDto, Error>>
+public sealed record CreateUploadSession(Guid CaseId, string? FileName, long Size, string? Sha256, Guid? ParentId, long? MaxChunkBytes = null) : IQuery<Result<UploadSessionCreatedDto, Error>>
 {
     private bool PrintMembers(System.Text.StringBuilder builder) => false;
 }
@@ -126,6 +126,11 @@ public static class CreateUploadSessionHandler
             return UploadSessionErrors.SizeInvalid;
         }
 
+        if (command.MaxChunkBytes is < 1)
+        {
+            return UploadSessionErrors.ChunkHintInvalid;
+        }
+
         if (UploadHashes.Normalize(command.Sha256) is not { } sha256)
         {
             return UploadSessionErrors.HashInvalid;
@@ -158,6 +163,9 @@ public static class CreateUploadSessionHandler
             return CaseErrors.DailyQuotaExceeded;
         }
 
+        // CHUNK1: the chunk size of this session is fixed here and stored in its manifest; every later call reads it from the session.
+        var chunkBytes = UploadSessionSettings.ChunkBytesFor(settings.ChunkBytes, command.MaxChunkBytes);
+
         var now = time.GetUtcNow();
         var created = await sessions.CreateAsync(
             new UploadSession(
@@ -168,8 +176,8 @@ public static class CreateUploadSessionHandler
                 fileName,
                 command.Size,
                 sha256,
-                settings.ChunkBytes,
-                UploadSession.ChunksFor(command.Size, settings.ChunkBytes),
+                chunkBytes,
+                UploadSession.ChunksFor(command.Size, chunkBytes),
                 now,
                 now + settings.Lifetime),
             ct);

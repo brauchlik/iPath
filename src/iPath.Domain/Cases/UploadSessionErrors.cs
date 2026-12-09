@@ -10,6 +10,8 @@ public static class UploadSessionErrors
 
     public static readonly Error SizeInvalid = Error.Validation("Upload.SizeInvalid", "size", "The size of the file must be at least one byte.");
 
+    public static readonly Error ChunkHintInvalid = Error.Validation("Upload.ChunkHintInvalid", "maxChunkBytes", "maxChunkBytes, when given, must be a positive whole number of bytes.");
+
     public static readonly Error HashInvalid = Error.Validation("Upload.HashInvalid", "sha256", "The SHA-256 of the file must be 64 hexadecimal characters.");
 
     public static readonly Error ChunkHashInvalid = Error.Validation("Upload.ChunkHashInvalid", "X-Chunk-Sha256", "The header X-Chunk-Sha256 must be the SHA-256 of the chunk in 64 hexadecimal characters.");

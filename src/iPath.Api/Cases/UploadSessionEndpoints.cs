@@ -12,7 +12,8 @@ using Wolverine;
 
 namespace iPath.Api.Cases;
 
-public sealed record UploadSessionRequest(string? FileName, long Size, string? Sha256, Guid? ParentId)
+// MaxChunkBytes (CHUNK1): an optional hint, a positive integer. The session's chunk size is the smaller of Files:UploadChunkBytes and the hint, never below 1 MiB.
+public sealed record UploadSessionRequest(string? FileName, long Size, string? Sha256, Guid? ParentId, long? MaxChunkBytes = null)
 {
     private bool PrintMembers(System.Text.StringBuilder builder) => false;
 }
@@ -39,7 +40,7 @@ public static class UploadSessionEndpoints
 
                 try
                 {
-                    var result = await bus.InvokeAsync<Result<UploadSessionCreatedDto, Error>>(new CreateUploadSession(id, request.FileName, request.Size, request.Sha256, request.ParentId), ct);
+                    var result = await bus.InvokeAsync<Result<UploadSessionCreatedDto, Error>>(new CreateUploadSession(id, request.FileName, request.Size, request.Sha256, request.ParentId, request.MaxChunkBytes), ct);
                     return result.ToHttpResult(created => TypedResults.Created($"/api/uploads/{created.UploadId}", created));
                 }
                 finally
