@@ -77,5 +77,5 @@ Do not add an `A` record for this name. The record can take from a few minutes t
 ## Before the first real publication
 
 - The manual is a draft. Lines that start with `TODO (Kurt):` and the page **Open points** are for the review. Remove them first (see `open-points.md`), then rebuild.
-- The logo (`public/logo.svg`) is a simple stand-in. Replace the file to change it. The browser tab icon uses the same file.
+- The logo is the original iPath wordmark (`public/logo.png`, from the old PHP version). Replace the file to change it. The browser tab icon uses the same file. The size in the top bar is set in `.vitepress/theme/custom.css`.
 - The screenshots are placeholders (`<!-- SCREENSHOT: ... -->`).

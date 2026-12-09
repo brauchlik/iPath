@@ -1,0 +1,11 @@
+/* The old iPath wordmark is wider than the default 24 px logo: make it readable in the top bar. */
+.VPNavBarTitle .logo {
+  height: 44px;
+  width: auto;
+}
+/* On a dark page the dark blue lettering needs a light plate. */
+.dark .VPNavBarTitle .logo {
+  background: #f4f6fb;
+  border-radius: 6px;
+  padding: 2px 6px;
+}

@@ -8,7 +8,7 @@ const domain = process.env.DOCS_DOMAIN || ''
 const repo = 'https://github.com/brauchlik/iPath'
 
 export default defineConfig({
-  title: 'iPath manual',
+  title: 'manual',
   description: 'How to use iPath: cases, images, whole slide images, comments and the Slide Converter.',
   lang: 'en',
   base,
@@ -16,9 +16,9 @@ export default defineConfig({
   cleanUrls: false,
   lastUpdated: false,
   sitemap: domain ? { hostname: `https://${domain}/` } : undefined,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }]],
+  head: [['link', { rel: 'icon', type: 'image/png', href: `${base}logo.png` }]],
   themeConfig: {
-    logo: '/logo.svg',
+    logo: '/logo.png',
     nav: [
       { text: 'Manual', link: '/' },
       { text: 'Releases', link: `${repo}/releases` },
