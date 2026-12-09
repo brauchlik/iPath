@@ -66,6 +66,7 @@ public static partial class DiagnosticReport
         @"|stop reason=[\w-]{1,30} pixels=\d+" +
         @"|blank tiles skipped=\d+ of=\d+" +
         @"|again without skipping blank tiles" +
+        @"|piece size lowered to \d{1,2} MiB after 413" +
         @")$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedLine();
 
