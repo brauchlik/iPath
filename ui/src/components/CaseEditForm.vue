@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { getCaseResponses, getGroupForms } from '../api/content';
 import type { CaseResponseRow, MatchedForm } from '../api/types';
+import { carryOver, type DroppedItem } from '../questionnaires/carryOver';
 import type { FhirQuestionnaire, QuestionnaireResponse } from '../questionnaires/fhir';
 import { defaultForm, droppedForms, editOptions, planWrites, responseText, storedTexts, type AnswerWrite, type FormState } from '../questionnaires/editAnswers';
 import { hasAnswers, parseResponse, sanitizeResponse } from '../questionnaires/sanitizeResponse';
@@ -38,7 +39,12 @@ let pending: Promise<void> = Promise.resolve();
 // Counted up to draw the form again (after Reload), so the answers the server holds now show in the forms the person did not change.
 const redraw = ref(0);
 
-const options = computed(() => editOptions(rows.value, offered.value));
+// UPDQ1: forms whose answers the person moved to the form's active version (confirmed, not saved yet): drawn and written on that version from then on.
+const upgrade = reactive<Record<string, { versionId: string; questionnaire: string }>>({});
+// The question asked before a move: what carries over and what does not, until the person confirms or cancels.
+const asking = ref<{ id: string; active: MatchedForm; response: QuestionnaireResponse; dropped: DroppedItem[] } | null>(null);
+
+const options = computed(() => editOptions(rows.value, offered.value).map((o) => (upgrade[o.questionnaireId] ? { ...o, ...upgrade[o.questionnaireId] } : o)));
 const chosen = computed(() => options.value.find((o) => o.questionnaireId === pick.value) ?? options.value.find((o) => o.questionnaireId === defaultForm(options.value)) ?? null);
 // Only the definition's text is watched, so a new site (new options) does not draw the same form again.
 const definitionText = computed(() => chosen.value?.questionnaire ?? null);
@@ -59,11 +65,19 @@ const shownAnswers = computed(() => {
 // Every form that was drawn, also one a new site no longer offers (its typed answers are then reported, not lost without a word).
 const states = computed<FormState[]>(() => Object.keys(baseline).flatMap((id) => {
   const current = typed[id];
-  return current === undefined ? [] : [{ questionnaireId: id, versionId: versions.get(id) ?? '', stored: id in known.value, baseline: baseline[id]!, current }];
+  return current === undefined ? [] : [{ questionnaireId: id, versionId: upgrade[id]?.versionId ?? versions.get(id) ?? '', stored: id in known.value, baseline: baseline[id]!, current, upgraded: id in upgrade }];
 }));
+const frozen = computed(() => props.readOnly || props.busy || (chosen.value !== null && locked[chosen.value.questionnaireId] === true));
+// UPDQ1: the shown form's stored answers are on a retired version and the form has a newer active one (offered for the site).
+const newer = computed<MatchedForm | null>(() => {
+  const form = chosen.value;
+  if (!form || frozen.value || upgrade[form.questionnaireId]) return null;
+  const row = rows.value.find((r) => r.questionnaireId === form.questionnaireId);
+  const active = offered.value.find((o) => o.questionnaireId === form.questionnaireId);
+  return row && row.versionStatus === 'Retired' && active && active.versionId !== row.versionId ? active : null;
+});
 const writes = computed<AnswerWrite[]>(() => (props.readOnly ? [] : planWrites(states.value, options.value.map((o) => o.questionnaireId).filter((id) => !locked[id]))));
 const dirty = computed(() => writes.value.length > 0);
-const frozen = computed(() => props.readOnly || props.busy || (chosen.value !== null && locked[chosen.value.questionnaireId] === true));
 
 function formsFor(site: string | null): Promise<void> {
   const code = site ?? '';
@@ -128,8 +142,33 @@ function edited() {
   timer = setTimeout(capture, 250);
 }
 
+// UPDQ1: nothing changes yet: the answers as they are in the form now are carried over to the active version, and the person is shown what that does.
+function askUpdate() {
+  const active = newer.value;
+  const form = chosen.value;
+  const row = form ? rows.value.find((r) => r.questionnaireId === form.questionnaireId) : undefined;
+  if (!active || !form || !row) return;
+  capture();
+  try {
+    const result = carryOver(JSON.parse(row.questionnaire) as FhirQuestionnaire, JSON.parse(active.questionnaire) as FhirQuestionnaire, typed[form.questionnaireId] ?? parseResponse(row.response));
+    asking.value = { id: form.questionnaireId, active, response: result.response, dropped: result.dropped };
+  } catch {
+    asking.value = null;
+  }
+}
+
+// The form is drawn again on the new version with the carried-over answers; Save writes them (the baseline stays, so this counts as a change).
+function confirmUpdate() {
+  const ask = asking.value;
+  if (!ask) return;
+  upgrade[ask.id] = { versionId: ask.active.versionId, questionnaire: ask.active.questionnaire };
+  typed[ask.id] = ask.response;
+  asking.value = null;
+}
+
 function choose(id: string) {
   capture();
+  asking.value = null;
   pick.value = id;
 }
 
@@ -190,7 +229,8 @@ defineExpose({
       if (was) baseline[write.questionnaireId] = responseText(was);
     }
 
-    await loadStored();
+    // The stored response is on the new version now.
+    if (await loadStored()) for (const write of done) delete upgrade[write.questionnaireId];
   },
 });
 </script>
@@ -206,6 +246,25 @@ defineExpose({
     </div>
     <h3 class="sec-h" data-testid="edit-form-title">{{ chosen.name }}</h3>
     <p v-if="locked[chosen.questionnaireId]" class="note warn" role="status" data-testid="edit-form-locked">{{ t('shell.caseEdit.formUnreadable') }}</p>
+    <div v-if="newer && asking?.id !== chosen.questionnaireId" class="note updq-newer" data-testid="edit-form-newer">
+      <span>{{ t('shell.caseEdit.newerVersion') }}</span>
+      <button type="button" class="updq-btn" data-testid="edit-form-update" @click="askUpdate">{{ t('shell.caseEdit.updateVersion') }}</button>
+    </div>
+    <div v-if="asking?.id === chosen.questionnaireId" class="note warn updq-ask" role="status" data-testid="edit-form-update-ask">
+      <div>
+        <p>{{ t('shell.caseEdit.updateAsk') }}</p>
+        <template v-if="asking.dropped.length">
+          <p><b>{{ t('shell.caseEdit.notCarried') }}</b></p>
+          <ul data-testid="edit-form-dropped">
+            <li v-for="(item, i) in asking.dropped" :key="i">{{ item.text }}</li>
+          </ul>
+        </template>
+        <div class="updq-actions">
+          <button type="button" class="updq-btn" data-testid="edit-form-update-confirm" @click="confirmUpdate">{{ t('shell.caseEdit.updateConfirm') }}</button>
+          <button type="button" class="updq-btn ghost" data-testid="edit-form-update-cancel" @click="asking = null">{{ t('shell.caseEdit.updateCancel') }}</button>
+        </div>
+      </div>
+    </div>
     <fieldset class="editform-fields" :disabled="frozen">
       <LhcForm
         :key="`${chosen.questionnaireId}:${redraw}`" ref="lhc" :questionnaire="definition" :answers="shownAnswers" testid="edit-lhc"
@@ -217,5 +276,11 @@ defineExpose({
 
 <style scoped>
 .editform { margin-top: 18px; }
+.updq-newer { align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.updq-ask p, .updq-ask ul { margin: 0 0 8px; }
+.updq-ask ul { padding-left: 18px; }
+.updq-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.updq-btn { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.updq-btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
 .editform-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
 </style>
