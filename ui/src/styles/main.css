@@ -186,6 +186,15 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .shell-env:not(:has(.envline)) { display: none; }
 /* The fixed save bar (StickySaveBar) covers the bottom of the viewport, also when it wraps to two lines: keep the line clear of it. */
 .shell-content:has(.sb:not(.ghost)) .shell-env { padding-bottom: 104px; }
+/* UIMOB3 (R36): while the sidebar is open it carries the environment line; the page's line is then hidden (the wide sidebar is always open; the drawer and the phone drawer while open). Hidden, not removed: no layout shift. */
+.side-env { display: none; padding: 8px 10px 4px; margin-top: 8px; }
+.side-env:not(:has(.envline)) { display: none !important; }
+.shell-body.drawer .side-env { display: block; }
+.shell-body.drawer .shell-env { visibility: hidden; }
+@media (min-width: 961px) {
+  .shell:not(.rail) .side-env { display: block; }
+  .shell:not(.rail) .shell-env { display: none; }
+}
 /* The sidebar's background runs the full height of the page; its content stays in view with a scroll of its own. */
 .side { width: 264px; flex: none; background: var(--surface); border-right: 1px solid var(--line); }
 .side-in { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; position: sticky; top: 56px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overflow: hidden auto; }
