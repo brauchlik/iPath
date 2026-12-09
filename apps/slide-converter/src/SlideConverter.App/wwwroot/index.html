@@ -120,7 +120,7 @@
     <div class="field"><span class="lbl">File names</span>
       <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
       <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
-    <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles: it does <b>not</b> carry the pixel size or the magnification, so iPath shows no scale bar for it, and the scanner's colour profile is not carried (the colours are treated as standard sRGB).</p></details>
+    <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles; for an SVS, NDPI or MRXS file it also carries the pixel size and the magnification as plain numbers in one small file (nothing else of the scanner's text; not yet for a VSI; iPath does not show a scale bar yet). The scanner's colour profile is not carried (the colours are treated as standard sRGB).</p></details>
   </div>
   <div class="df"><button class="btn primary" id="dSettingsDone" type="button">Done</button></div>
 </dialog>

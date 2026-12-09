@@ -98,6 +98,26 @@ public class RealEngineTests
             (await new ProcessRunner().RunAsync(new ProcessSpec(Environment.GetEnvironmentVariable("SLIDECONV_VIPS")!, ["avg", tilePath], f.Root, new Dictionary<string, string>(), TimeSpan.FromMinutes(2)), average.Add, CancellationToken.None)).Success.Should().BeTrue();
             double.Parse(average[0], System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThan(254.0, "the area outside the scan is white, not black");
         }
+        // The pixel size of the scanner file (CONV10): the public NDPI gives 0.456 and 0.455 micrometres per pixel at 20x; only these three numbers are in the file.
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(output))
+        {
+            var json = zip.GetEntry("slide.json");
+            if (Path.GetExtension(sample!).Equals(".ndpi", StringComparison.OrdinalIgnoreCase))
+            {
+                json.Should().NotBeNull("the NDPI sample has a pixel size");
+            }
+            if (json is not null)
+            {
+                using var reader = new StreamReader(json.Open());
+                var text = reader.ReadToEnd();
+                SlideJson.IsValid(System.Text.Encoding.ASCII.GetBytes(text)).Should().BeTrue(text);
+                Console.WriteLine("slide.json: " + text);
+                if (Path.GetExtension(sample!).Equals(".ndpi", StringComparison.OrdinalIgnoreCase))
+                {
+                    text.Should().Be("""{"mppX":0.456413,"mppY":0.455063,"magnification":20}""");
+                }
+            }
+        }
         var line = $"{Path.GetExtension(sample!)}: source {SourceInspector.TotalBytes(SlideFormats.FromPath(sample!), sample!)} bytes, result {result.OutputBytes} bytes, {TileFormats.Label(result.TileFormat)} quality {result.Quality}, lowered {result.Lowered}, bigger {result.BiggerThanSource}, {result.Elapsed.TotalSeconds:F0} s, levels {result.Pages}, skipblanks {skip}";
         line += ", " + (new AppLog(f.Paths.Logs).Tail(200).FirstOrDefault(l => l.Contains("blank tiles skipped=")) is { } skipped ? skipped[(skipped.IndexOf("info ", StringComparison.Ordinal) + 5)..] : "no blank tiles skipped");
         Console.WriteLine(line);

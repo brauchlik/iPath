@@ -74,10 +74,88 @@ public static class DziTiling
 }
 
 /// <summary>
+/// The ONE file besides the descriptor and the tiles that a .dzi.zip may hold (CONV10): <c>slide.json</c>, the pixel size of the scanner file and, when it is known,
+/// the objective magnification, as plain numbers: <c>{"mppX":0.4999,"mppY":0.4999,"magnification":20}</c> (micrometres per pixel, 0.01 to 10; magnification 1 to 200, optional).
+/// Nothing else of the scanner's properties is ever written. The converter parses the numbers from the scanner file and writes them in this fixed form; the check accepts exactly
+/// this form (the bytes must be the canonical rendering of the numbers they hold) and refuses every other file name.
+/// </summary>
+public static partial class SlideJson
+{
+    public const string FileName = "slide.json";
+    public const int MaxBytes = 256;
+    public const double MinMicronsPerPixel = 0.01;
+    public const double MaxMicronsPerPixel = 10;
+    public const double MinMagnification = 1;
+    public const double MaxMagnification = 200;
+
+    [GeneratedRegex(@"\A\{""mppX"":([0-9]{1,2}(?:\.[0-9]{1,6})?),""mppY"":([0-9]{1,2}(?:\.[0-9]{1,6})?)(?:,""magnification"":([0-9]{1,3}(?:\.[0-9]{1,2})?))?\}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Shape();
+
+    /// <summary>The file's bytes for these numbers, or null when a number is missing, not finite or outside what is plausible (a magnification outside its range is left out, the pixel size stays).</summary>
+    public static byte[]? Render(double? micronsPerPixelX, double? micronsPerPixelY, double? magnification)
+    {
+        if (micronsPerPixelX is not { } x || micronsPerPixelY is not { } y || !double.IsFinite(x) || !double.IsFinite(y))
+        {
+            return null;
+        }
+        x = Math.Round(x, 6, MidpointRounding.AwayFromZero);
+        y = Math.Round(y, 6, MidpointRounding.AwayFromZero);
+        if (x is < MinMicronsPerPixel or > MaxMicronsPerPixel || y is < MinMicronsPerPixel or > MaxMicronsPerPixel)
+        {
+            return null;
+        }
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"{{\"mppX\":{Number(x, "0.######")},\"mppY\":{Number(y, "0.######")}");
+        if (magnification is { } m && double.IsFinite(m))
+        {
+            m = Math.Round(m, 2, MidpointRounding.AwayFromZero);
+            if (m is >= MinMagnification and <= MaxMagnification)
+            {
+                text.Append(CultureInfo.InvariantCulture, $",\"magnification\":{Number(m, "0.##")}");
+            }
+        }
+        text.Append('}');
+        return Encoding.ASCII.GetBytes(text.ToString());
+    }
+
+    private static string Number(double value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// True only when the bytes are exactly what <see cref="Render"/> writes: the fixed key order, no space, plain decimal numbers in range, no extra key, nothing before or after,
+    /// not longer than <see cref="MaxBytes"/>; the numbers are read from the text and written again, and the two texts must be the same (so "0.50", "00.5", "5e-1" and the like fail).
+    /// </summary>
+    public static bool IsValid(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length is 0 or > MaxBytes)
+        {
+            return false;
+        }
+        foreach (var b in bytes)
+        {
+            if (b is < 0x20 or > 0x7E)
+            {
+                return false;
+            }
+        }
+        var text = Encoding.ASCII.GetString(bytes);
+        if (Shape().Match(text) is not { Success: true } m)
+        {
+            return false;
+        }
+        double? magnification = m.Groups[3].Success ? double.Parse(m.Groups[3].ValueSpan, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : null;
+        var again = Render(
+            double.Parse(m.Groups[1].ValueSpan, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture),
+            double.Parse(m.Groups[2].ValueSpan, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture),
+            magnification);
+        return again is not null && again.AsSpan().SequenceEqual(bytes);
+    }
+}
+
+/// <summary>
 /// The check step: "done" only when the zip is exactly what the converter builds and iPath takes as a Deep Zoom slide, and carries nothing else.
 /// It is also the privacy check, as an allow-list and as a second line of defence behind the packager: the zip structure is read byte by byte
-/// (no comments, no extra fields, no gaps, nothing after the end record, one fixed timestamp), the names are exactly <c>slide.dzi</c> and
-/// <c>slide_files/{level}/{x}_{y}.webp</c>, the descriptor is the very text the converter writes, and every tile is one plain lossy WebP picture
+/// (no comments, no extra fields, no gaps, nothing after the end record, one fixed timestamp), the names are exactly <c>slide.dzi</c>, optionally
+/// <c>slide.json</c> (CONV10, the pixel size, in its one canonical form: <see cref="SlideJson"/>) and <c>slide_files/{level}/{x}_{y}.webp</c> (or .jpg), the descriptor is the very text the converter writes, and every tile is one plain lossy WebP picture
 /// and nothing else. Nothing is decompressed or extracted.
 /// </summary>
 public static partial class OutputCheck
@@ -126,6 +204,7 @@ public static partial class OutputCheck
         }
 
         Entry? descriptor = null;
+        Entry? slideJson = null;
         var tiles = new List<(Entry Entry, int Level, long Column, long Row, string Extension)>();
         foreach (var entry in layout)
         {
@@ -136,6 +215,15 @@ public static partial class OutputCheck
                     return Fail(CheckProblem.EntryNotAllowed, "two descriptors");
                 }
                 descriptor = entry;
+            }
+            else if (entry.Name == SlideJson.FileName)
+            {
+                // The one approved extra file (CONV10); its content is checked below, byte for byte.
+                if (slideJson is not null)
+                {
+                    return Fail(CheckProblem.EntryNotAllowed, "two slide.json");
+                }
+                slideJson = entry;
             }
             else if (TileName().Match(entry.Name) is { Success: true } m)
             {
@@ -166,6 +254,21 @@ public static partial class OutputCheck
         if (!text.AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(DescriptorXml(width, height, tileSize, format))))
         {
             return Fail(CheckProblem.DescriptorBad, "descriptor is not the one the converter writes");
+        }
+
+        if (slideJson is not null)
+        {
+            if (slideJson.Length > SlideJson.MaxBytes)
+            {
+                return Fail(CheckProblem.EntryNotAllowed, "slide.json too long");
+            }
+            var json = new byte[slideJson.Length];
+            stream.Seek(slideJson.DataOffset, SeekOrigin.Begin);
+            stream.ReadExactly(json);
+            if (!SlideJson.IsValid(json))
+            {
+                return Fail(CheckProblem.EntryNotAllowed, "slide.json is not the file the converter writes");
+            }
         }
 
         // Every tile of every level, once, and nothing outside the grid.
@@ -770,10 +873,10 @@ public static partial class DziPackager
     /// <summary>
     /// <paramref name="vipsBase"/> is the path vips was given (no extension): it wrote "base.dzi" and the folder "base_files". The zip gets
     /// "slide.dzi" (written here, from the numbers only) and "slide_files/{level}/{x}_{y}.webp"; vips' own "vips-properties.xml"
-    /// (every property of the source, even with metadata switched off) and anything else is left out. <paramref name="blankTiles"/>: a tile vips did not
+    /// (every property of the source, even with metadata switched off) and anything else is left out; <paramref name="slideJson"/> (the pixel size, CONV10) is the one other file. <paramref name="blankTiles"/>: a tile vips did not
     /// write (it skipped it as blank) gets the shared tile of its size from this list instead, so that the zip holds every tile of the grid.
     /// </summary>
-    public static void Pack(string vipsBase, string zipPath, CancellationToken cancel, IReadOnlyDictionary<(int Width, int Height), string>? blankTiles = null)
+    public static void Pack(string vipsBase, string zipPath, CancellationToken cancel, IReadOnlyDictionary<(int Width, int Height), string>? blankTiles = null, byte[]? slideJson = null)
     {
         using var descriptor = File.OpenRead(vipsBase + ".dzi");
         if (!OutputCheck.ReadDescriptorLenient(descriptor, out var width, out var height, out var tileSize, out var format))
@@ -785,6 +888,15 @@ public static partial class DziPackager
         using var file = new FileStream(zipPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
         using var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: false);
         Add(zip, DziTiling.Name + ".dzi", Encoding.UTF8.GetBytes(OutputCheck.DescriptorXml(width, height, tileSize, format)));
+        if (slideJson is not null)
+        {
+            // The pixel size file (CONV10): only bytes that SlideJson itself wrote are ever given here.
+            if (!SlideJson.IsValid(slideJson))
+            {
+                throw new InvalidDataException("slide.json is not valid");
+            }
+            Add(zip, SlideJson.FileName, slideJson);
+        }
         var folder = vipsBase + "_files";
         var existing = Directory.Exists(folder) ? Directory.EnumerateDirectories(folder).Where(d => LevelFolder().IsMatch(Path.GetFileName(d))).ToDictionary(d => int.Parse(Path.GetFileName(d), CultureInfo.InvariantCulture)) : [];
         var top = blanks is null ? existing.Keys.DefaultIfEmpty(-1).Max() : DziTiling.TopLevel(width, height);
