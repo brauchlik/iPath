@@ -186,7 +186,18 @@ internal static class Program
 
     private static string Version()
     {
-        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        var assembly = Assembly.GetExecutingAssembly();
+        // The informational version carries the label of a test build ("0.7.0-test1"); the "+commit" the SDK may add is cut off.
+        if (assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion is { Length: > 0 } info)
+        {
+            var plus = info.IndexOf('+', StringComparison.Ordinal);
+            var text = plus >= 0 ? info[..plus] : info;
+            if (text.Length is > 0 and <= 40 && char.IsAsciiDigit(text[0]) && text.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
+            {
+                return text;
+            }
+        }
+        var v = assembly.GetName().Version;
         return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 }
