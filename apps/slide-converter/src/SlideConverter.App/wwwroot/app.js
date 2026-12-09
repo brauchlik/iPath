@@ -50,6 +50,7 @@ let dragId = null;            // the row being dragged by its grip
 let menuFor = null;           // row id whose "Send to..." menu is open
 let askMove = null;           // { id, key }: waiting for "yes" before an open upload is stopped
 let lastLinkOk = 0;
+let lastPasteMiss = 0;
 const boxEls = new Map();
 const rowEls = new Map();
 const openDetails = new Set();
@@ -91,7 +92,8 @@ $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('qualitySeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) send('setQuality', { quality: b.dataset.q }); });
-function openPaste() { $('dTarget').close(); showLink = true; draw(); $('linkInput').focus(); }
+// "Paste case link…": the program looks at the clipboard; a good link is added at once, and the field is shown only when there is none (or it is not accepted).
+function openPaste() { $('dTarget').close(); send('pasteCase'); }
 $('pasteCase').onclick = openPaste;
 $('editTarget').onclick = () => $('dTarget').showModal();
 $('editSettings').onclick = () => $('dSettings').showModal();
@@ -141,6 +143,7 @@ function draw() {
   const needSetup = !s.setup.svsReady;
   const ip = s.ipath;
   if (ip.linkOk !== lastLinkOk) { lastLinkOk = ip.linkOk; if (showLink) { showLink = false; $('linkInput').value = ''; } }
+  if (ip.pasteMiss !== lastPasteMiss) { lastPasteMiss = ip.pasteMiss; showLink = true; setTimeout(() => $('linkInput').focus(), 0); }
   const setupVisible = needSetup || showSetup || s.setup.busy;
 
   $('devCard').hidden = !s.dev;

@@ -77,6 +77,61 @@ public class HostBridgeTests
         board.Text.Should().BeNull();
     }
 
+    /// <summary>The state leaves a missing problem out altogether.</summary>
+    private static bool HasProblem(JsonElement ip) => ip.TryGetProperty("problem", out var p) && p.ValueKind == JsonValueKind.Object;
+
+    [Fact]
+    public async Task Pressing_Paste_case_link_adds_a_good_link_from_the_clipboard_without_showing_the_field()
+    {
+        using var u = new UploadFixture();
+        var board = new FakeClipboard { Text = u.Stub.Link };
+        using var bridge = Bridge(u, board, out var state);
+
+        bridge.OnMessage("""{"type":"pasteCase"}""");
+        await Until(() => state().GetProperty("ipath").GetProperty("targets").GetArrayLength() == 1);
+        var ip = state().GetProperty("ipath");
+        ip.GetProperty("pasteMiss").GetInt32().Should().Be(0, "a good link needs no field to paste into");
+        ip.GetProperty("linkOk").GetInt32().Should().Be(1);
+        HasProblem(ip).Should().BeFalse();
+        board.Clears.Should().Be(1, "after the link was accepted the clipboard is cleared, as with the other ways");
+        state().GetProperty("message").GetProperty("text").GetString().Should().Contain("accepted");
+        state().ToString().Should().NotContain(StubIPath.Ticket);
+    }
+
+    [Fact]
+    public void Pressing_Paste_case_link_with_no_link_on_the_clipboard_asks_for_the_field_and_touches_nothing()
+    {
+        using var u = new UploadFixture();
+        var board = new FakeClipboard { Text = "Mueller, Hans, born 1950" };
+        using var bridge = Bridge(u, board, out var state);
+
+        bridge.OnMessage("""{"type":"pasteCase"}""");
+        var ip = state().GetProperty("ipath");
+        ip.GetProperty("pasteMiss").GetInt32().Should().Be(1);
+        HasProblem(ip).Should().BeFalse("an empty clipboard is not an error");
+        ip.GetProperty("targets").GetArrayLength().Should().Be(0);
+        board.Clears.Should().Be(0);
+        u.Stub.Requests.Should().BeEmpty("a text that is no link never leaves the PC");
+        state().ToString().Should().NotContain("Mueller");
+    }
+
+    [Fact]
+    public async Task Pressing_Paste_case_link_with_a_link_the_server_does_not_accept_shows_the_field_and_the_reason()
+    {
+        using var u = new UploadFixture();
+        var oldLink = u.Stub.Link;
+        u.Stub.Rotate("ipu_" + new string('B', 43));          // the link on the clipboard is well formed but the server no longer knows it
+        var board = new FakeClipboard { Text = oldLink };
+        using var bridge = Bridge(u, board, out var state);
+
+        bridge.OnMessage("""{"type":"pasteCase"}""");
+        await Until(() => state().GetProperty("ipath").GetProperty("pasteMiss").GetInt32() == 1);
+        var ip = state().GetProperty("ipath");
+        HasProblem(ip).Should().BeTrue();
+        ip.GetProperty("targets").GetArrayLength().Should().Be(0);
+        board.Clears.Should().Be(0, "a link that was not accepted stays where it is");
+    }
+
     [Fact]
     public async Task A_text_that_is_no_link_is_neither_taken_nor_kept_and_the_state_never_holds_the_ticket()
     {

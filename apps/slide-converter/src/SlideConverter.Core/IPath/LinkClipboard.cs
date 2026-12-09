@@ -13,8 +13,8 @@ public interface IClipboard
 }
 
 /// <summary>
-/// The clipboard rules (decision of 4 Dec 2026): the clipboard is read only when the user presses "Paste from clipboard" or when the
-/// window comes to the front; only a text that is an upload link is ever taken, anything else is neither kept nor logged;
+/// The clipboard rules (decision of 4 Dec 2026, extended on 9 Dec 2026): the clipboard is read only when the user presses "Paste case link…" or
+/// "Paste from clipboard" or when the window comes to the front; only a text that is an upload link is ever taken, anything else is neither kept nor logged;
 /// a link the user said "No" to is not offered again; after a link is accepted the clipboard is cleared if it still holds
 /// exactly that link.
 /// </summary>

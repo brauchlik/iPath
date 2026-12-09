@@ -50,6 +50,8 @@ public sealed class HostBridge : IDisposable
     private LinkCheck? _linkProblem;
     private bool _checking;
     private int _linkOkSeq;
+    /// <summary>Counts the times a press on "Paste case link…" found no usable link: the page then shows the field to paste into.</summary>
+    private int _pasteMissSeq;
     /// <summary>The page has loaded and said "ready": from then on the window may be sent a state.</summary>
     private bool _pageReady;
 
@@ -225,6 +227,26 @@ public sealed class HostBridge : IDisposable
             case "linkCheck":
                 _ = CheckLinkAsync(m.GetProperty("link").GetString());
                 break;
+            case "pasteCase":
+                // The person pressed "Paste case link…": the clipboard is read now (a press is a decision to paste). A link on it is
+                // checked at once and, when it is good, the case is added without any further step; otherwise the page shows the field.
+                lock (_gate)
+                {
+                    _offer = false;
+                }
+                if (_clipboard.Take() is { } pressed)
+                {
+                    _ = CheckLinkAsync(pressed.Text, showFieldIfNotAccepted: true);
+                }
+                else
+                {
+                    lock (_gate)
+                    {
+                        _linkProblem = null;
+                        _pasteMissSeq++;
+                    }
+                }
+                break;
             case "pasteClipboard":
             case "clipboardUse":
                 lock (_gate)
@@ -373,7 +395,7 @@ public sealed class HostBridge : IDisposable
     private string? PathOf(int id) => _service.Snapshot().FirstOrDefault(i => i.Id == id)?.OutputPath;
 
     /// <summary>Checks a link that was typed, pasted into the field or taken from the clipboard. On success the clipboard is cleared if it still holds exactly that link.</summary>
-    private async Task CheckLinkAsync(string? text)
+    private async Task CheckLinkAsync(string? text, bool showFieldIfNotAccepted = false)
     {
         lock (_gate)
         {
@@ -394,12 +416,20 @@ public sealed class HostBridge : IDisposable
                 {
                     _clipboard.ClearIfSame(link);
                 }
+                if (showFieldIfNotAccepted)
+                {
+                    Say("The link from the clipboard was accepted: the case is in the Target box.");
+                }
             }
             else
             {
                 lock (_gate)
                 {
                     _linkProblem = result;
+                    if (showFieldIfNotAccepted)
+                    {
+                        _pasteMissSeq++;
+                    }
                 }
             }
         }
@@ -448,9 +478,11 @@ public sealed class HostBridge : IDisposable
         bool checking;
         LinkCheck? problem;
         int linkOk;
+        int pasteMiss;
         lock (_gate)
         {
             linkOk = _linkOkSeq;
+            pasteMiss = _pasteMissSeq;
             seq = _messageSeq;
             message = _message;
             offer = _offer;
@@ -490,6 +522,7 @@ public sealed class HostBridge : IDisposable
             {
                 checking = checking || _uploads.IsChecking,
                 linkOk,
+                pasteMiss,
                 // Most people work on one server: it is named once, a box names its server only when it is another one.
                 server = targets.Count > 0 ? targets[0].Host : null,
                 targets = targets.Select(t => new
