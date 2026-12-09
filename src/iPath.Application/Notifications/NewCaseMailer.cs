@@ -1,5 +1,8 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Accounts;
+using iPath.Application.Cases;
+using iPath.Application.Files;
+using iPath.Application.Groups;
 using iPath.Application.Mail;
 using iPath.Application.ValueSets;
 using iPath.Domain.Cases;
@@ -25,10 +28,13 @@ namespace iPath.Application.Notifications;
 // mails' hourly caps: the queued mail rows of the template and recipient are counted). The cases over the cap keep their bell row and are in the daily
 // summary for those who use it.
 //
-// What a subject or body may hold: see NewCaseMail. Only the case's body site and case type reach the mail, and only the community setting decides whether.
+// What a subject or body may hold: see NewCaseMail. NOTIF2: the case's body site and case type, while the community's "case details in mail subject" master is on.
+// NOTIF4: also the case title ("case title in the subject", needs the master), and the case description (NewCaseContent) for a person who wants it
+// (RecipientSettings.WantsCaseContent) while the community allows it ("case content in mails") AND the person is, right now, an effective member of the group, which is
+// the rule that lets a person see a published case (ContentAccess.VisibleCases). The defaults of the three switches are MailContentDefaults.
 //
 // Invariant: `db` and the context behind `queue` are the same scoped AppDbContext (as for TaskMailer).
-public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfiguration, AccountSettings account, IValueSetCatalog catalog, ILogger<NewCaseMailer> log)
+public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfiguration, AccountSettings account, IValueSetCatalog catalog, ILegacyHtmlSanitizer sanitizer, ILogger<NewCaseMailer> log)
 {
     public const int PerRecipientPerHour = 30;
 
@@ -97,7 +103,33 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
         var settingsLink = new Uri(account.PublicBaseUrl, "my/notification-settings").ToString();
         var topography = ValueSetChoiceDto.Effective(ValueSetKind.Topography, group, community);
         var withDetails = community.CaseDetailsInMailSubject;
+        var title = withDetails && community.CaseTitleInMailSubject ? MailSafeText.Clean(@case.Title, NewCaseSubject.TitleMaxLength) : null;
         var siteTitles = new Dictionary<string, string?>();
+        var bodySiteCode = Topography.Parse(@case.BodySiteCode) is null ? null : @case.BodySiteCode!.Trim();
+
+        // NOTIF4: who gets the description. The community allows it, the person wants it, and the person may see the case right now (an effective member of the group; the
+        // case is published at this point). A person who fails any of the three gets the short mail. The case's forms and free text are read once, only when someone gets them.
+        var viewers = new HashSet<Guid>();
+        if (community.CaseContentInMails && @case.State == CaseState.Published)
+        {
+            var wanting = people.Where(p => settings.WantsCaseContent(p.Id)).Select(p => p.Id).ToList();
+            if (wanting.Count > 0)
+            {
+                viewers = (await EffectiveMembers.Pairs(db).Where(p => p.GroupId == @case.GroupId && wanting.Contains(p.UserId)).Select(p => p.UserId).ToListAsync(ct)).ToHashSet();
+            }
+        }
+
+        IReadOnlyList<CaseFormInput> forms = [];
+        string? comment = null;
+        if (viewers.Count > 0)
+        {
+            forms = (await CaseResponseReader.ReadAsync(db, @case.Id, ct))
+                .Select(r => new CaseFormInput(r.QuestionnaireName, r.Questionnaire, r.Response, r.TextMode, r.Templates))
+                .ToList();
+            comment = @case.Description is { Length: > 0 } text && @case.DescriptionFormat == DescriptionFormat.LegacyHtml ? sanitizer.ToText(text) : @case.Description;
+        }
+
+        var contents = new Dictionary<string, string?>();
 
         // Everything that can fail is done first; the mail rows are added in the last loop.
         var planned = new List<(string Address, NewCaseMail Model, string Language)>();
@@ -108,16 +140,31 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                 continue;
             }
 
-            string? bodySite = null;
-            string? material = null;
             var language = settings.MailLanguageOf(person.Id);
-            if (withDetails)
+            var wantsContent = viewers.Contains(person.Id);
+            string? bodySite = null;
+            string? siteCode = null;
+            string? material = null;
+            string? content = null;
+            if (withDetails || wantsContent)
             {
-                bodySite = BodySiteText(@case.BodySiteCode, topography, language, siteTitles);
-                material = CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes);
+                var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
+                var caseMaterial = CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes);
+                if (withDetails)
+                {
+                    bodySite = siteName;
+                    siteCode = bodySiteCode;
+                    material = caseMaterial;
+                }
+
+                if (wantsContent && !contents.TryGetValue(language, out content))
+                {
+                    content = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), caseMaterial, forms, comment);
+                    contents[language] = content;
+                }
             }
 
-            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material), language));
+            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content), language));
         }
 
         foreach (var (address, model, language) in planned)
@@ -127,8 +174,9 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
         }
     }
 
-    // The code's title in the recipient's language, else the code itself when it is a topography code (no patient value); null for a case without one.
-    private string? BodySiteText(string? code, string valueSet, string language, Dictionary<string, string?> cache)
+    // The code's display text in the recipient's language, as the case page shows it (the code itself is added by the subject and the content, NewCaseSubject.Region);
+    // null for a case without a body site or a code the value set does not know.
+    private string? BodySiteName(string? code, string valueSet, string language, Dictionary<string, string?> cache)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -138,8 +186,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
         var key = $"{language}|{code}";
         if (!cache.TryGetValue(key, out var text))
         {
-            var title = catalog.Titles(valueSet, [code], language)?.GetValueOrDefault(code);
-            text = MailSafeText.Clean(!string.IsNullOrWhiteSpace(title) ? title : Topography.Parse(code) is null ? null : code);
+            text = MailSafeText.Clean(catalog.Titles(valueSet, [code], language)?.GetValueOrDefault(code));
             cache[key] = text;
         }
 

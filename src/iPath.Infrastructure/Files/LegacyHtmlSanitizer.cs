@@ -25,6 +25,71 @@ public sealed class LegacyHtmlSanitizer : ILegacyHtmlSanitizer
 
     public string Sanitize(string html) => _sanitizer.Sanitize(html);
 
+    private static readonly HashSet<string> Blocks = new(
+        ["P", "DIV", "LI", "TR", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "PRE", "TABLE", "UL", "OL", "DL", "DT", "DD", "HR"], StringComparer.Ordinal);
+
+    // NOTIF4: the sanitised HTML read as text (the page's legacyHtmlToText): text nodes with their white space collapsed, <br> a line break, a block ends its line, a list item
+    // starts with a bullet, a link is "text (address)" (the address alone when that is its text). Nothing of the markup survives.
+    public string ToText(string html)
+    {
+        var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(Sanitize(html));
+        var parts = new List<string>();
+        void Walk(INode node)
+        {
+            if (node.NodeType == NodeType.Text)
+            {
+                parts.Add(System.Text.RegularExpressions.Regex.Replace(node.TextContent ?? string.Empty, @"\s+", " "));
+                return;
+            }
+
+            if (node is not IElement element)
+            {
+                return;
+            }
+
+            var tag = element.TagName.ToUpperInvariant();
+            if (tag == "BR")
+            {
+                parts.Add("\n");
+                return;
+            }
+
+            if (tag == "A")
+            {
+                var text = (element.TextContent ?? string.Empty).Trim();
+                var href = element.GetAttribute("href") ?? string.Empty;
+                parts.Add(href.Length == 0 || text == href ? (text.Length > 0 ? text : href) : text.Length > 0 ? $"{text} ({href})" : href);
+                return;
+            }
+
+            if (tag == "LI")
+            {
+                parts.Add("• ");
+            }
+
+            foreach (var child in element.ChildNodes)
+            {
+                Walk(child);
+            }
+
+            if (Blocks.Contains(tag))
+            {
+                parts.Add("\n");
+            }
+        }
+
+        if (document.Body is { } body)
+        {
+            foreach (var child in body.ChildNodes)
+            {
+                Walk(child);
+            }
+        }
+
+        var lines = string.Concat(parts).Split('\n').Select(l => l.Trim());
+        return System.Text.RegularExpressions.Regex.Replace(string.Join('\n', lines), "\n{3,}", "\n\n").Trim();
+    }
+
     private static HtmlSanitizer Create()
     {
         var options = new HtmlSanitizerOptions
