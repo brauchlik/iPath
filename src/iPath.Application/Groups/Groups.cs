@@ -32,7 +32,9 @@ public sealed record GroupListItemDto(
     GroupMembershipMode MembershipMode,
     GroupAccessDto Access,
     int UnreadCount,
-    int TotalCount);
+    int TotalCount,
+    int NewCasesCount,
+    int NewCommentsCount);
 
 // Members: the Own group's member rows, for those who manage them (moderators, home-community admins, system admins); null otherwise and for an Inherit group (its members
 // are the community's). MemberCount: how many effective members the group has, for everyone who sees the group. Description: the
@@ -73,7 +75,8 @@ public sealed record CommentTypeSettingDto(CommentType Type, bool? Own, bool Eff
 // The caller's own groups: the ones they are an effective member of (a moderator is one), nothing else (R34): the groups an admin
 // only manages are not listed here. Sorted by community, then name.
 // UnreadCount: the published cases that are new or have new comments for the caller (CaseReadState). TotalCount: the published cases the caller can see.
-// Both are counted for all groups in one query each.
+// Both are counted for all groups in one query each. UIMOB3: NewCasesCount (published cases the caller never opened, inside the new window) and NewCommentsCount (published cases with
+// new comments for the caller) are the two reasons behind UnreadCount, counted apart (a case can be in both, so they do not add up to UnreadCount); one grouped query each.
 public sealed record ListMyGroups : IQuery<Result<IReadOnlyList<GroupListItemDto>, Error>>;
 
 public static class ListMyGroupsHandler
@@ -100,6 +103,14 @@ public static class ListMyGroupsHandler
             .Select(g => new { GroupId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
         var unread = await CaseReadState.Unread(db, published, userId, clock.UtcNow, settings)
+            .GroupBy(c => c.GroupId)
+            .Select(g => new { GroupId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
+        var newCases = await published.Where(CaseReadState.IsNew(db, userId, clock.UtcNow, settings))
+            .GroupBy(c => c.GroupId)
+            .Select(g => new { GroupId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
+        var newComments = await CaseReadState.WithNewComments(db, published, userId, clock.UtcNow, settings)
             .GroupBy(c => c.GroupId)
             .Select(g => new { GroupId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
@@ -131,7 +142,9 @@ public static class ListMyGroupsHandler
                 g.MembershipMode,
                 new GroupAccessDto(g.IsMember, g.IsModerator, actor.Value.IsSystemAdmin || g.IsCommunityAdmin, actor.Value.IsSystemAdmin || g.IsModerator || g.IsCommunityAdmin, true),
                 unread.GetValueOrDefault(g.Id),
-                totals.GetValueOrDefault(g.Id)))
+                totals.GetValueOrDefault(g.Id),
+                newCases.GetValueOrDefault(g.Id),
+                newComments.GetValueOrDefault(g.Id)))
             .OrderBy(g => g.CommunityName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -141,7 +154,7 @@ public static class ListMyGroupsHandler
 // LIVE1: one group's two numbers (the same as its row in ListMyGroups, counted with the same VisibleCases filter) and the caller's two sidebar badges, in
 // one small answer: what the client refetches when a live event names the group. A group the caller may not see answers 404,
 // like one that does not exist.
-public sealed record GroupCountsDto(Guid GroupId, int UnreadCount, int TotalCount, MyCountsDto Totals);
+public sealed record GroupCountsDto(Guid GroupId, int UnreadCount, int TotalCount, MyCountsDto Totals, int NewCasesCount, int NewCommentsCount);
 
 public sealed record GetGroupCounts(Guid GroupId) : IQuery<Result<GroupCountsDto, Error>>;
 
@@ -171,7 +184,9 @@ public static class GetGroupCountsHandler
         var published = ContentAccess.VisibleCases(db, actor.Value).Where(c => c.State == CaseState.Published && c.GroupId == query.GroupId);
         var total = await published.CountAsync(ct);
         var unread = await CaseReadState.Unread(db, published, userId, now, settings).CountAsync(ct);
-        return new GroupCountsDto(query.GroupId, unread, total, await MyCounts.LoadAsync(db, actor.Value, now, settings, ct));
+        var newCases = await published.CountAsync(CaseReadState.IsNew(db, userId, now, settings), ct);
+        var newComments = await CaseReadState.WithNewComments(db, published, userId, now, settings).CountAsync(ct);
+        return new GroupCountsDto(query.GroupId, unread, total, await MyCounts.LoadAsync(db, actor.Value, now, settings, ct), newCases, newComments);
     }
 }
 

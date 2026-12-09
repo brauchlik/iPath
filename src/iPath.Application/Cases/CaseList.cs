@@ -91,6 +91,13 @@ public static class CaseReadState
         return c => c.OwnerId != userId && (c.PublishedOn ?? c.EnteredOn) >= since && !db.CaseVisits.Any(v => v.UserId == userId && v.CaseId == c.Id);
     }
 
+    // UIMOB3: the published cases that have new comments for the caller (the second reason of Unread, alone), one uncorrelated set joined once like Unread.
+    public static IQueryable<Case> WithNewComments(IAppDbContext db, IQueryable<Case> cases, Guid userId, DateTimeOffset now, CaseListSettings settings)
+    {
+        var freshIds = NewComments(db, userId, now, settings).Select(m => m.CaseId);
+        return cases.Where(c => freshIds.Contains(c.Id));
+    }
+
     // PERF1: unread = new, or with new comments. The two reasons are united into one set of case ids that is joined to the cases once. The
     // earlier form (new OR EXISTS fresh comment, correlated to each case) sat in the filter of a per-group index scan; once the planner
     // hashed the comment subquery inside that loop it was built again for every group (about 65 ms each on the real import: seconds for a

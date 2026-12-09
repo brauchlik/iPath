@@ -537,6 +537,62 @@ public abstract class CaseListTests(ApiFactory factory)
         after.Should().Match<GroupListItemDto>(g => g.TotalCount == 2 && g.UnreadCount == 1);
     }
 
+    // UIMOB3 (R43): the two reasons behind UnreadCount, counted apart per group (My groups shows one symbol for each). Break checks: count a draft or an
+    // unpublished case (group E turns red); count both reasons in one number (groups A and B turn red); take the sidebar totals instead of the group's own numbers.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task MyGroups_NewCasesAndNewComments_AreCountedApartPerGroup()
+    {
+        var scene = await D1Scene.OfAsync(_factory);
+        var onlyNew = await scene.NewGroupAsync(_factory, Ct);
+        var onlyComment = await scene.NewGroupAsync(_factory, Ct);
+        var both = await scene.NewGroupAsync(_factory, Ct);
+        var none = await scene.NewGroupAsync(_factory, Ct);
+        var hidden = await scene.NewGroupAsync(_factory, Ct);
+        await CaseAsync(scene, onlyNew, CaseState.Published);
+        await CaseAsync(scene, onlyNew, CaseState.Published);
+        var read = await CaseAsync(scene, onlyComment, CaseState.Published);
+        var commented = await CaseAsync(scene, both, CaseState.Published);
+        var seen = await CaseAsync(scene, none, CaseState.Published);
+        await VisitAsync(scene, D1Role.Member, read);
+        await VisitAsync(scene, D1Role.Member, seen);
+        _factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await _factory.AddCommentAsync(read, scene.Ids[D1Role.Owner], "Comment on a case that was opened", _factory.Time.GetUtcNow(), Ct);
+        await _factory.AddCommentAsync(commented, scene.Ids[D1Role.Owner], "Comment on a case that was never opened", _factory.Time.GetUtcNow(), Ct);
+        var draft = await CaseAsync(scene, hidden, CaseState.Draft);
+        var unpublished = await CaseAsync(scene, hidden, CaseState.Unpublished);
+        await _factory.AddCommentAsync(draft, scene.Ids[D1Role.Owner], "On a draft", _factory.Time.GetUtcNow(), Ct);
+        await _factory.AddCommentAsync(unpublished, scene.Ids[D1Role.Owner], "On an unpublished case", _factory.Time.GetUtcNow(), Ct);
+
+        var groups = await MyGroupsAsync(scene, D1Role.Member);
+
+        groups.Single(g => g.Id == onlyNew).Should().Match<GroupListItemDto>(g => g.NewCasesCount == 2 && g.NewCommentsCount == 0 && g.UnreadCount == 2);
+        groups.Single(g => g.Id == onlyComment).Should().Match<GroupListItemDto>(g => g.NewCasesCount == 0 && g.NewCommentsCount == 1 && g.UnreadCount == 1);
+        groups.Single(g => g.Id == both).Should().Match<GroupListItemDto>(g => g.NewCasesCount == 1 && g.NewCommentsCount == 1 && g.UnreadCount == 1, "one case is in both");
+        groups.Single(g => g.Id == none).Should().Match<GroupListItemDto>(g => g.NewCasesCount == 0 && g.NewCommentsCount == 0 && g.UnreadCount == 0);
+        groups.Single(g => g.Id == hidden).Should().Match<GroupListItemDto>(g => g.NewCasesCount == 0 && g.NewCommentsCount == 0 && g.TotalCount == 0, "drafts and unpublished cases are not counted");
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task GroupCounts_NewCasesAndNewComments_AgreeWithTheGroupsRow()
+    {
+        var scene = await D1Scene.OfAsync(_factory);
+        var group = await scene.NewGroupAsync(_factory, Ct);
+        var other = await scene.NewGroupAsync(_factory, Ct);
+        var opened = await CaseAsync(scene, group, CaseState.Published);
+        await CaseAsync(scene, group, CaseState.Published);
+        await CaseAsync(scene, other, CaseState.Published);
+        await VisitAsync(scene, D1Role.Member, opened);
+        _factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await _factory.AddCommentAsync(opened, scene.Ids[D1Role.Owner], "New", _factory.Time.GetUtcNow(), Ct);
+
+        var counts = (await scene.Clients[D1Role.Member].GetFromJsonAsync<GroupCountsDto>($"/api/groups/{group}/counts", JsonOptions, Ct))!;
+
+        var row = (await MyGroupsAsync(scene, D1Role.Member)).Single(g => g.Id == group);
+        counts.NewCasesCount.Should().Be(1).And.Be(row.NewCasesCount);
+        counts.NewCommentsCount.Should().Be(1).And.Be(row.NewCommentsCount);
+        counts.UnreadCount.Should().Be(2);
+    }
+
     // The caller's own drafts and unpublished cases, in all groups, and nothing of anyone else's: not for a moderator,
     // community admin or system admin either.
     [Theory(Timeout = TestTimeouts.Flow)]
