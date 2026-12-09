@@ -3,9 +3,7 @@
   height: 44px;
   width: auto;
 }
-/* On a dark page the dark blue lettering needs a light plate. */
+/* On a dark page the dark blue lettering is lightened, so no plate is needed. */
 .dark .VPNavBarTitle .logo {
-  background: #f4f6fb;
-  border-radius: 6px;
-  padding: 2px 6px;
+  filter: brightness(1.9) saturate(1.1);
 }
