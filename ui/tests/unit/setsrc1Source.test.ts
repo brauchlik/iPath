@@ -10,8 +10,10 @@ import { mailLines } from '../../src/admin/mailEffective';
 import type { MailEffective, MailSettings } from '../../src/api/mail';
 
 // SETSRC1: where a setting comes from. The shared line shows the source and the values the server reports, never a secret; the mail tab shows the
-// effective values at the top.
+// effective values at the top, and asks once before page values replace the server configuration.
 type Call = { url: string; method: string; body: Record<string, unknown> | null };
+HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
 const calls: Call[] = [];
 let answers: { status: number; body: unknown }[] = [];
 
@@ -20,6 +22,12 @@ vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
   const { status, body } = answers.shift() ?? { status: 200, body: {} };
   return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 });
+
+const type = (root: HTMLElement, selector: string, value: string) => {
+  const field = root.querySelector<HTMLInputElement>(selector)!;
+  field.value = value;
+  field.dispatchEvent(new Event('input'));
+};
 
 const mounted: { app: App; root: HTMLElement }[] = [];
 const flush = async () => {
@@ -94,5 +102,69 @@ describe('EmailSettingsTab source', () => {
     await flush();
 
     expect(root.querySelector('[data-testid="mail-settings-source"]')!.textContent).toContain('Not configured');
+  });
+
+  it('Save_PageValuesWhileTheServerConfigurationIsInForce_AsksFirst_AndSendsOnlyAfterTheConfirm', async () => {
+    answers = [{ status: 200, body: settings({ host: 'smtp.page.example.org', source: 'Settings', effective: effective({ source: 'Settings', host: 'smtp.page.example.org' }) }) }];
+    const root = mount(EmailSettingsTab, { settings: settings() });
+    type(root, '[data-testid="mail-host"]', 'smtp.page.example.org');
+    type(root, '[data-testid="mail-port"]', '25');
+    type(root, '[data-testid="mail-from-address"]', 'page@example.org');
+    await flush();
+
+    root.querySelector<HTMLButtonElement>('[data-testid="mail-settings-save"]')!.click();
+    await flush();
+    expect(calls).toHaveLength(0);
+    expect(document.body.querySelector('[data-testid="confirm-message"]')!.textContent).toContain('replace the server configuration for this database');
+    expect(document.body.querySelector('[data-testid="confirm-message"]')!.textContent).toContain('smtp.example.org:587');
+
+    document.body.querySelector<HTMLButtonElement>('[data-testid="confirm-cancel"]')!.click();
+    await flush();
+    expect(calls).toHaveLength(0);
+
+    root.querySelector<HTMLButtonElement>('[data-testid="mail-settings-save"]')!.click();
+    await flush();
+    document.body.querySelector<HTMLButtonElement>('[data-testid="confirm-ok"]')!.click();
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body).toMatchObject({ host: 'smtp.page.example.org' });
+  });
+
+  it('Save_PageValuesAlreadyInForce_NoConfirm', async () => {
+    const current = settings({ host: 'smtp.page.example.org', port: 25, security: 'Auto', fromAddress: 'page@example.org', source: 'Settings', effective: effective({ source: 'Settings' }) });
+    answers = [{ status: 200, body: current }];
+    const root = mount(EmailSettingsTab, { settings: current });
+    type(root, '[data-testid="mail-from-address"]', 'other@example.org');
+    await flush();
+
+    root.querySelector<HTMLButtonElement>('[data-testid="mail-settings-save"]')!.click();
+    await flush();
+
+    expect(document.body.querySelector('[data-testid="confirm-message"]')).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('UseServerConfiguration_PageValuesStored_EmptiesTheFormAndSendsTheRemovalInOneSave_NoConfirm', async () => {
+    const current = settings({ host: 'smtp.page.example.org', port: 25, security: 'Auto', fromAddress: 'page@example.org', passwordSet: true, source: 'Settings', effective: effective({ source: 'Settings' }) });
+    answers = [{ status: 200, body: settings() }];
+    const root = mount(EmailSettingsTab, { settings: current });
+    await flush();
+
+    expect(root.querySelector('[data-testid="mail-fallback-hint"]')!.textContent).toContain('falls back to the server configuration: smtp.example.org:587');
+    root.querySelector<HTMLButtonElement>('[data-testid="mail-use-configuration"]')!.click();
+    await flush();
+    root.querySelector<HTMLButtonElement>('[data-testid="mail-settings-save"]')!.click();
+    await flush();
+
+    expect(document.body.querySelector('[data-testid="confirm-message"]')).toBeNull();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body).toMatchObject({ host: null, fromAddress: null, userName: null, clearPassword: true, password: null });
+  });
+
+  it('Render_NothingStored_NoFallbackHint', async () => {
+    const root = mount(EmailSettingsTab, { settings: settings() });
+    await flush();
+
+    expect(root.querySelector('[data-testid="mail-fallback-hint"]')).toBeNull();
   });
 });

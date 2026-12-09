@@ -77,6 +77,7 @@ test('email settings: the password is write-only, a save sends one request, and 
     await admin.getByTestId('mail-security').selectOption('None');
     await admin.getByTestId('mail-password').fill(SECRET);
     await admin.getByTestId('mail-settings-save').click();
+    await admin.getByTestId('confirm-ok').click(); // SETSRC1: page values replace the server configuration
     await expect(admin.getByTestId('mail-settings-message')).toHaveText('Saved.');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain(SECRET);
