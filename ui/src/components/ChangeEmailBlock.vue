@@ -45,7 +45,7 @@ async function submit() {
 </script>
 
 <template>
-  <section class="grp" data-testid="security-email">
+  <section id="change-email" class="grp" data-testid="security-email">
     <h2>{{ t('security.email.title') }}</h2>
     <form class="body" novalidate @submit.prevent="submit">
       <p class="sub">{{ t('security.email.intro') }}</p>
