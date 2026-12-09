@@ -3,7 +3,7 @@ using iPath.Domain.Common;
 namespace iPath.Application.UploadSessions;
 
 // UPRES1: the resumable chunked upload.
-// Files:UploadChunkBytes (default 8 MiB, 1 to 64 MiB): the chunk size of every new upload, also what GET /api/upload-limits tells a client; a session keeps the size it was made with.
+// Files:UploadChunkBytes (default 8 MiB, 1 to 64 MiB): the chunk size of every new upload, also what GET /api/upload-limits tells a client; a session keeps the size it was made with (CHUNK1: a client may start a session with a smaller size through the optional hint maxChunkBytes).
 // Files:MaxPendingUploadBytesPerUser (default two times Files:MaxUploadBytes): what one user may have declared in sessions that are not complete yet.
 // Files:UploadSessionHours (default 48, 1 to 168): how long a session lives; the sweep removes it after that (and earlier when its case, its owner or the owner's right is gone).
 // Files:MaxPendingUploadBytesTotal (default five times Files:MaxUploadBytes, 0 = off): what ALL users together may have declared in unfinished uploads; the start of one more is refused (503 Upload.StorageFull) when it
@@ -40,6 +40,10 @@ public sealed record UploadSessionSettings(long ChunkBytes, long MaxPendingBytes
     // A chunk has to arrive at this rate or faster (with a floor of a minute): a client that trickles bytes does not keep a request, a slot of its user and a temporary file for hours.
     public const long MinBytesPerSecond = 32 * 1024;
     public static readonly TimeSpan ChunkTimeFloor = TimeSpan.FromMinutes(1);
+
+    // CHUNK1: the chunk size of a new session: the server's size, or the client's hint when that is smaller, never below MinChunkBytes (a smaller hint is raised to it). No hint: the server's size.
+    public static long ChunkBytesFor(long serverChunkBytes, long? hint) =>
+        hint is { } h ? Math.Max(MinChunkBytes, Math.Min(serverChunkBytes, h)) : serverChunkBytes;
 
     public static TimeSpan ChunkTimeBudget(long chunkBytes) => TimeSpan.FromSeconds(Math.Max(ChunkTimeFloor.TotalSeconds, (double)chunkBytes / MinBytesPerSecond));
 }
