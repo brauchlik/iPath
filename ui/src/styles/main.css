@@ -186,6 +186,15 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .shell-env:not(:has(.envline)) { display: none; }
 /* The fixed save bar (StickySaveBar) covers the bottom of the viewport, also when it wraps to two lines: keep the line clear of it. */
 .shell-content:has(.sb:not(.ghost)) .shell-env { padding-bottom: 104px; }
+/* UIMOB3 (R36): while the sidebar is open it carries the environment line; the page's line is then hidden (the wide sidebar is always open; the drawer and the phone drawer while open). Hidden, not removed: no layout shift. */
+.side-env { display: none; padding: 8px 10px 4px; margin-top: 8px; }
+.side-env:not(:has(.envline)) { display: none !important; }
+.shell-body.drawer .side-env { display: block; }
+.shell-body.drawer .shell-env { visibility: hidden; }
+@media (min-width: 961px) {
+  .shell:not(.rail) .side-env { display: block; }
+  .shell:not(.rail) .shell-env { display: none; }
+}
 /* The sidebar's background runs the full height of the page; its content stays in view with a scroll of its own. */
 .side { width: 264px; flex: none; background: var(--surface); border-right: 1px solid var(--line); }
 .side-in { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; position: sticky; top: 56px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overflow: hidden auto; }
@@ -1254,20 +1263,19 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 /* the clinical information box: one line high, grows with its text (AutoGrowTextarea); the height is set by the script */
 textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 
-/* The case list rows in the phone layout (CaseListRow with phoneLayout): the title, and under it "from sender", the date and the counts. */
-.rowlist .crow.pl { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 2px 8px; padding: 10px 12px; }
+/* The case list rows in the phone layout (CaseListRow with phoneLayout): the title, and under it the group (across-groups lists) on the left; on the right the sender (far aligned, no "from"), the date and the counts (UIMOB3). */
+.rowlist .crow.pl { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; grid-template-rows: auto auto; gap: 2px 8px; padding: 10px 12px; }
 .crow.pl .icons { grid-column: 1; grid-row: 1 / span 2; }
-.crow.pl .t { grid-column: 2 / span 2; grid-row: 1; }
+.crow.pl .t { grid-column: 2 / -1; grid-row: 1; }
 .crow.pl .title { display: block; white-space: nowrap; }
-.crow.pl .c2, .crow.pl .c3 { margin: 0; padding: 0; background: none; flex-direction: row; align-items: center; align-self: center; gap: 8px; }
-.crow.pl .c2 { grid-column: 2; grid-row: 2; justify-content: flex-start; text-align: left; }
-.crow.pl .c3 { grid-column: 3; grid-row: 2; justify-content: flex-end; }
-.crow.pl .c2 .who { font-size: 12px; color: var(--text-2); }
-.crow.pl .c2 .who::before { content: attr(data-from) " "; color: var(--text-3); }
+.crow.pl .c2 { display: contents; }
+.crow.pl .c3 { margin: 0; padding: 0; background: none; flex-direction: row; align-items: center; align-self: center; gap: 8px; grid-column: 4; grid-row: 2; justify-content: flex-end; }
+.crow.pl .c2 .who { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-2); text-align: right; }
+.crow.pl .c2 .grp { grid-column: 2; grid-row: 2; align-self: center; min-width: 0; }
 .crow.pl .c2 .ty, .crow.pl .c1, .crow.pl .sec { display: none; }
 .crow.pl .c3 .cn { display: inline-flex; }
 .crow.pl .c3 .date { font-size: 12px; }
-.crow.pl:hover .c2, .crow.pl:hover .c3, .crow.pl:focus-within .c2, .crow.pl:focus-within .c3 { background: none; }
+.crow.pl:hover .c3, .crow.pl:focus-within .c3 { background: none; }
 
 /* MOBILE-UI2: the phone rule is "show only what is needed to choose the row or take the next step; the rest is one tap away". */
 @media (pointer: coarse) { .uploader .hint { display: none; } }
@@ -1291,8 +1299,7 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
      (the person card is one tap away on the case page). */
   .crow .who { pointer-events: none; }
   /* B3: in the phone layout the group name of an across-groups row joins the second line. */
-  .crow.pl .c2 { min-width: 0; }
-  .crow.pl .grp { display: inline; min-width: 0; }
+  .crow.pl .grp { display: block; }
   .admintable .nowrap-num { white-space: nowrap; text-align: right; }
   .admintable td.nowrap-num .bd { display: block; margin: 2px 0 0 auto; width: fit-content; }
 }

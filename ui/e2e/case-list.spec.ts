@@ -99,12 +99,12 @@ test('mark all as read: asks first, then clears the unread cases and the sidebar
 
   await page.goto(`/groups/${group}`);
   await expect(page.getByTestId('icon-new')).toHaveCount(3);
-  // The per-group unread number lives on the My groups page; the sidebar has the two totals.
+  // The per-group "new" mark lives on the My groups page (UIMOB3: a symbol without a number); the sidebar has the two totals.
   const groupCount = async () => {
     await page.goto('/my/groups');
-    return page.locator(`[data-group="${group}"]`).getByTestId('unread-count');
+    return page.locator(`[data-group="${group}"]`).getByTestId('group-new-cases');
   };
-  await expect(await groupCount()).toHaveText('3');
+  await expect(await groupCount()).toBeVisible();
   await expect(page.locator(`[data-group="${group}"]`).getByTestId('total-count')).toHaveText('3');
   await page.goto(`/groups/${group}`);
   await page.getByTestId('mark-all').click();

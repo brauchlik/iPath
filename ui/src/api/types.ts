@@ -79,6 +79,10 @@ export interface GroupSummary {
   unreadCount: number;
   // Published cases of the group the caller can see.
   totalCount: number;
+  // UIMOB3: the two reasons behind unreadCount, counted apart: published cases the caller never opened, and published cases with new comments
+  // (a case can be in both). Absent on a group's details and in a list a phone kept offline before they existed: read as 0.
+  newCasesCount?: number;
+  newCommentsCount?: number;
 }
 
 // LIVE1: one group's numbers and the caller's two sidebar badges (GET /api/groups/{id}/counts), the answer to a live event.
@@ -86,6 +90,8 @@ export interface GroupCounts {
   groupId: string;
   unreadCount: number;
   totalCount: number;
+  newCasesCount: number;
+  newCommentsCount: number;
   totals: { newCases: number; newComments: number };
 }
 

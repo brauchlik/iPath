@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { groupSortFromQuery, groupSortToQuery, sortAfterClick, sortGroups, type GroupSort } from '../content/myGroupsSort';
-import { badgeText, badgeTitle } from '../content/badgeCount';
+import { groupNewSymbols } from '../content/groupNewSymbols';
 import Icon from '../components/Icon.vue';
 import { useGroups } from '../content/useGroups';
 import { useRowLink } from '../content/useRowLink';
 import { useSession } from '../session/useSession';
 import AppShell from '../components/AppShell.vue';
-import SubscriptionDialog from '../components/SubscriptionDialog.vue';
 
-// "My groups": the groups used to be a list in the sidebar; they live on this page now, with their case totals and unread counts.
+// "My groups": the groups used to be a list in the sidebar; they live on this page now, with their case totals and, as symbols without a number, which groups have new cases / new comments (UIMOB3).
 const { t, locale } = useI18n();
 const me = useSession().me;
 const { groups, failed, ensure, refreshCounts } = useGroups();
@@ -36,8 +35,6 @@ const columns = computed<{ key: GroupSort; label: string; cls?: string }[]>(() =
   { key: 'role', label: t('shell.myGroups.role'), cls: 'hide-phone' },
   { key: 'cases', label: t('shell.myGroups.cases'), cls: 'nowrap-num' },
 ]);
-// NOTIF1: the bell of a row opens the subscription dialog of that group.
-const notifying = ref<{ id: string; name: string } | null>(null);
 const clearCommunity = () => router.replace({ path: route.path, query: { ...route.query, community: undefined } });
 
 // The shared list is loaded once per sign-in and kept right by the live stream; opening the page takes the server's answer once more (without
@@ -73,30 +70,35 @@ onMounted(() => {
                 {{ c.label }} <Icon v-if="arrow(c.key)" :name="arrow(c.key)!" size="18" />
               </button>
             </th>
-            <th scope="col"><span class="sr-only">{{ t('notif.dialog.title') }}</span></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="group in shown" :key="group.id" :data-group="group.id" v-bind="rowLink(`/groups/${group.id}`)">
-            <td><RouterLink class="link" :to="`/groups/${group.id}`">{{ group.name }}</RouterLink></td>
+            <td>
+              <RouterLink class="link" :to="`/groups/${group.id}`">{{ group.name }}</RouterLink>
+              <span v-if="groupNewSymbols(group).cases" class="gsym" role="img" :title="t('shell.nav.newCases')" :aria-label="t('shell.nav.newCases')" data-testid="group-new-cases"><Icon name="new_releases" size="18" /></span>
+              <span v-if="groupNewSymbols(group).comments" class="gsym" role="img" :title="t('shell.nav.newComments')" :aria-label="t('shell.nav.newComments')" data-testid="group-new-comments"><Icon name="comment" size="18" /></span>
+            </td>
             <td class="hide-phone">{{ group.communityName }}</td>
             <td class="hide-phone">
               <span v-if="group.access.isModerator" class="bd imp">{{ t('admin.group.moderator') }}</span>
               <span v-if="group.access.canManage && !group.access.isModerator" class="bd adm">{{ t('admin.group.manager') }}</span>
             </td>
-            <td class="nowrap-num">
-              <span data-testid="total-count">{{ group.totalCount }}</span>
-              <span v-if="group.unreadCount > 0" class="bd lock" data-testid="unread-count" :title="badgeTitle(group.unreadCount) ?? t('shell.nav.unread')">{{ badgeText(group.unreadCount) }}</span>
-            </td>
-            <td class="nowrap-num">
-              <button type="button" class="sbtn" :title="t('notif.dialog.open')" :aria-label="t('notif.dialog.open')" data-testid="group-bell" @click="notifying = { id: group.id, name: group.name }">
-                <Icon name="notifications" size="18" />
-              </button>
-            </td>
+            <td class="nowrap-num" data-testid="total-count">{{ group.totalCount }}</td>
           </tr>
         </tbody>
       </table>
-      <SubscriptionDialog v-if="notifying" :group-id="notifying.id" :group-name="notifying.name" @close="notifying = null" />
+      <p v-if="shown.length > 0" class="hint gleg" data-testid="groups-legend">
+        <span class="gsym"><Icon name="new_releases" size="18" /></span>{{ t('shell.myGroups.legendCases') }}
+        <span class="gsym"><Icon name="comment" size="18" /></span>{{ t('shell.myGroups.legendComments') }}
+      </p>
     </main>
   </AppShell>
 </template>
+
+<style scoped>
+.gsym { display: inline-flex; vertical-align: middle; margin-left: 8px; color: var(--accent); }
+.gleg { margin: 10px 0 0; color: var(--text-3); font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.gleg .gsym { margin-left: 0; }
+.gleg .gsym:not(:first-child) { margin-left: 12px; }
+</style>

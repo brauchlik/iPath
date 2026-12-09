@@ -149,11 +149,11 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
 .qln { font-weight: 600; overflow-wrap: anywhere; }
 .qlscroll { overflow-x: auto; margin: 8px 0; }
 .qltable td { vertical-align: middle; }
-.qltitle { width: 1%; white-space: nowrap; }
-/* the name stays on one line; only a really long name is cut (the full name is in the title attribute) */
-.qlname { display: inline-block; max-width: 44ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; overflow-wrap: normal; }
-.qlsites { width: 99%; }
-.qlchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qltitle { width: 99%; min-width: 14rem; }
+/* the full name is shown: one line where there is room, wrapped to two lines where not (never cut) */
+.qlname { display: inline-block; vertical-align: middle; overflow-wrap: break-word; }
+.qlsites { width: 1%; }
+.qlchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 22rem; }
 .qlbtns { white-space: nowrap; text-align: right; }
 /* phone: a row stacks (title and buttons on the first line, the sites below) instead of scrolling the buttons out of sight */
 @media (max-width: 760px) {
@@ -161,12 +161,14 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
   .qltable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .qltable tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--line); }
   .qltable td { border-bottom: 0; }
-  .qltitle { width: auto; white-space: normal; }
-  .qlname { white-space: normal; max-width: none; overflow-wrap: anywhere; }
+  .qltitle { width: auto; min-width: 0; grid-column: 1; grid-row: 1; }
+  .qlname { overflow-wrap: anywhere; }
+  .qlbtns { grid-column: 2; grid-row: 1; }
   .qlsites { grid-column: 1 / -1; grid-row: 2; width: auto; padding-top: 0; }
+  .qlchips { max-width: none; }
 }
 .qladd { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-.qladd .inp { flex: 1 1 200px; min-width: 0; }
+.qladd .inp { flex: 1 1 200px; min-width: 0; width: min(100%, 36rem); max-width: min(100%, 36rem); }
 .chip { font: inherit; font-size: 12.5px; padding: 1px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
 .chip:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

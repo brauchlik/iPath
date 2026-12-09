@@ -320,6 +320,8 @@ onBeforeUnmount(() => {
               <Icon class="ic" name="newspaper" /><span class="lab">{{ t('shell.util.help') }}</span>
             </RouterLink>
           </div>
+          <!-- UIMOB3 (R36): the environment and version line at the end of the open sidebar (always open on a wide page, open while the drawer is open elsewhere); it scrolls with the drawer. The page's own line is hidden meanwhile (styles/main.css), so one screen never shows it twice. -->
+          <div class="side-env" data-testid="side-env"><EnvLine /></div>
         </div>
       </nav>
       <div v-if="drawerOpen" class="scrim" aria-hidden="true" @click="closeDrawer" />
