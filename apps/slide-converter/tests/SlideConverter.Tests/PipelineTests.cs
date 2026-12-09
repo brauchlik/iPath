@@ -82,7 +82,10 @@ public class PipelineTests
     {
         using var f = new Fixture();
         var request = Request(f, f.Slide("e.svs", spec));
-        var result = await f.Pipeline().RunAsync(request, Fixture.NoProgress, CancellationToken.None);
+        // A tile that is missing is only a defect when empty tiles are not being skipped: with skipping on, a tile vips did not write is by definition an empty one
+        // and is filled in (BlankTileTests). The check itself still refuses a zip with a hole (OutputCheckTests).
+        var options = spec.Contains("missing-tile", StringComparison.Ordinal) ? new PipelineOptions { FreeSpace = _ => long.MaxValue, SkipBlanks = 0 } : null;
+        var result = await f.Pipeline(options).RunAsync(request, Fixture.NoProgress, CancellationToken.None);
         result.Error.Should().Be(ErrorKind.CheckFailed);
         File.Exists(request.OutputPath).Should().BeFalse();
         Directory.GetFiles(Path.GetDirectoryName(request.OutputPath)!).Should().BeEmpty("the partial file is removed");

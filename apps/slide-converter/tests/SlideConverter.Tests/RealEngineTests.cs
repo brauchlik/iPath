@@ -75,12 +75,15 @@ public class RealEngineTests
         using var f = new Fixture();
         var engines = EngineSet.Locate(new EngineManifest { Components = [] }, new EngineStore(f.Paths.Engines));
         var output = Path.Combine(f.Root, "real-openslide.dzi.zip");
-        var result = await f.Pipeline(engines: engines, options: new PipelineOptions())
+        // SLIDECONV_IT_SKIPBLANKS=0 switches the skipping of blank tiles off (to measure the difference).
+        var skip = int.TryParse(Environment.GetEnvironmentVariable("SLIDECONV_IT_SKIPBLANKS"), out var skipValue) ? skipValue : new PipelineOptions().SkipBlanks;
+        var result = await f.Pipeline(engines: engines, options: new PipelineOptions { SkipBlanks = skip })
             .RunAsync(new ConversionRequest(sample!, output, Quality.Same, format), Fixture.NoProgress, CancellationToken.None);
         result.Outcome.Should().Be(Outcome.Done, result.Detail);
         result.TileFormat.Should().Be(format == PictureFormat.Jpeg ? TileFormat.Jpeg : TileFormat.Webp);
         OutputCheck.Verify(output).Ok.Should().BeTrue();
-        var line = $"{Path.GetExtension(sample!)}: source {SourceInspector.TotalBytes(SlideFormats.FromPath(sample!), sample!)} bytes, result {result.OutputBytes} bytes, {TileFormats.Label(result.TileFormat)} quality {result.Quality}, lowered {result.Lowered}, bigger {result.BiggerThanSource}, {result.Elapsed.TotalSeconds:F0} s, levels {result.Pages}";
+        var line = $"{Path.GetExtension(sample!)}: source {SourceInspector.TotalBytes(SlideFormats.FromPath(sample!), sample!)} bytes, result {result.OutputBytes} bytes, {TileFormats.Label(result.TileFormat)} quality {result.Quality}, lowered {result.Lowered}, bigger {result.BiggerThanSource}, {result.Elapsed.TotalSeconds:F0} s, levels {result.Pages}, skipblanks {skip}";
+        line += ", " + (new AppLog(f.Paths.Logs).Tail(200).FirstOrDefault(l => l.Contains("blank tiles skipped=")) is { } skipped ? skipped[(skipped.IndexOf("info ", StringComparison.Ordinal) + 5)..] : "no blank tiles skipped");
         Console.WriteLine(line);
         if (Environment.GetEnvironmentVariable("SLIDECONV_IT_REPORT") is { Length: > 0 } reportPath)
         {

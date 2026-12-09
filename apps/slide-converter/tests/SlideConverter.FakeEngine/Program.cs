@@ -131,6 +131,22 @@ if (args.Length >= 3 && args[0] == "flatten")
     return 0;
 }
 
+if (args.Length >= 5 && args[0] == "black")
+{
+    // vips black <out> <w> <h> --bands 3 : out is a small marker file, or (a black MIRAX tile) the tile itself ("name.jpg[options]").
+    WriteBlank(args[1], int.Parse(args[2]), int.Parse(args[3]));
+    return 0;
+}
+if (args.Length >= 3 && args[0] == "invert")
+{
+    WriteBlank(args[2], 256, 256);
+    return 0;
+}
+if (args.Length >= 3 && args[0] == "copy")
+{
+    WriteBlank(args[2], 256, 256);
+    return 0;
+}
 if (args.Length >= 3 && args[0] == "dzsave")
 {
     // vips dzsave "<input>[level=0,rgb]" <target> --tile-size N --overlap 1 --suffix ".webp[Q=n,keep=none]" --keep none
@@ -167,17 +183,33 @@ if (args.Length >= 3 && args[0] == "dzsave")
     }
     var files = target + "_files";
     var missing = behavior == "missing-tile";
+    // "blanks=K" in the first line of the stand-in slide: with --skip-blanks the fake leaves out every K-th tile (as vips does for empty glass) and the whole of level 0.
+    var skipBlanks = ArgAfter("--skip-blanks") is not null;
+    if (skipBlanks && Behavior(spec) == "blank-fail")
+    {
+        // A slide that is blank from edge to edge: vips has no tile to write and fails on its properties file.
+        Console.Error.WriteLine("vips__file_open_write: unable to open file \"./t_files/vips-properties.xml\" for writing");
+        return 1;
+    }
+    var blanks = skipBlanks ? Dim(spec, "blanks", 0) : 0;
     for (var level = 0; level <= top; level++)
     {
         var shift = top - level;
         var lw = Math.Max(1, (width + (1L << shift) - 1) >> shift);
         var lh = Math.Max(1, (height + (1L << shift) - 1) >> shift);
-        Directory.CreateDirectory(Path.Combine(files, level.ToString()));
+        if (!(blanks > 0 && level == 0))
+        {
+            Directory.CreateDirectory(Path.Combine(files, level.ToString()));
+        }
         for (var x = 0L; x < (lw + tileSize - 1) / tileSize; x++)
         {
             for (var y = 0L; y < (lh + tileSize - 1) / tileSize; y++)
             {
                 if (missing && level == top && x == 0 && y == 0)
+                {
+                    continue;
+                }
+                if (blanks > 0 && (level == 0 || (x + y) % blanks == blanks - 1))
                 {
                     continue;
                 }
@@ -196,6 +228,22 @@ if (args.Length >= 3 && args[0] == "dzsave")
         var at = Array.IndexOf(args, name);
         return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
     }
+}
+
+static void WriteBlank(string target, int width, int height)
+{
+    // "name.jpg[Q=80,...]" or "name.webp[Q=80,...]": a tile of the stand-in format; anything else (a .v file) is only a marker.
+    var bracketAt = target.IndexOf('[');
+    var path = bracketAt >= 0 ? target[..bracketAt] : target;
+    var options = bracketAt >= 0 ? target[bracketAt..] : "";
+    if (!path.EndsWith(".jpg", StringComparison.Ordinal) && !path.EndsWith(".webp", StringComparison.Ordinal))
+    {
+        File.WriteAllText(path, "marker");
+        return;
+    }
+    var quality = int.TryParse(System.Text.RegularExpressions.Regex.Match(options, @"Q=(\d+)").Groups[1].Value, out var q) ? q : 75;
+    var side = Math.Max(width, height);
+    File.WriteAllBytes(path, path.EndsWith(".jpg", StringComparison.Ordinal) ? JpegTile(false, quality, !options.Contains("subsample-mode=off", StringComparison.Ordinal), side) : Tile(false, quality, side));
 }
 
 static byte[] JpegTile(bool withExif, int payload, bool reduced, int side)

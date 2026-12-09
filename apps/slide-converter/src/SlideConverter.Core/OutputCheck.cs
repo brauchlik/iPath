@@ -703,32 +703,134 @@ public static partial class DziPackager
     }
 
     /// <summary>
+    /// The size in pixels of the tile at (<paramref name="column"/>, <paramref name="row"/>) of a level the way vips cuts it: the tile grid of
+    /// <paramref name="tileSize"/> with the overlap added on every inner side, clipped to the level.
+    /// </summary>
+    public static (int Width, int Height) TileDimensions(long levelWidth, long levelHeight, int tileSize, long column, long row)
+    {
+        static int Side(long length, int tileSize, long index)
+        {
+            var start = (index * tileSize) - (index > 0 ? DziTiling.Overlap : 0);
+            var end = Math.Min(length, ((index + 1) * tileSize) + DziTiling.Overlap);
+            return (int)(end - start);
+        }
+        return (Side(levelWidth, tileSize, column), Side(levelHeight, tileSize, row));
+    }
+
+    /// <summary>
+    /// The tiles of the full grid (the one the descriptor names) that vips did not write because it skipped them as blank, counted by their size in pixels
+    /// (an inner tile, a tile on the edge and a tiny tile of a low level differ, and so does what a blank one costs in the zip).
+    /// </summary>
+    public static IReadOnlyDictionary<(int Width, int Height), long> MissingTileSizes(string vipsBase)
+    {
+        var sizes = new Dictionary<(int, int), long>();
+        using var descriptor = File.OpenRead(vipsBase + ".dzi");
+        if (!OutputCheck.ReadDescriptorLenient(descriptor, out var width, out var height, out var tileSize, out var format))
+        {
+            return sizes;
+        }
+        var extension = TileFormats.Extension(format);
+        for (var level = 0; level <= DziTiling.TopLevel(width, height); level++)
+        {
+            var present = PresentTiles(Path.Combine(vipsBase + "_files", level.ToString(CultureInfo.InvariantCulture)), extension);
+            var (levelWidth, levelHeight) = DziTiling.LevelSize(width, height, level);
+            for (var column = 0L; column < (levelWidth + tileSize - 1) / tileSize; column++)
+            {
+                for (var row = 0L; row < (levelHeight + tileSize - 1) / tileSize; row++)
+                {
+                    if (!present.Contains((column << 32) | row))
+                    {
+                        var size = TileDimensions(levelWidth, levelHeight, tileSize, column, row);
+                        sizes[size] = sizes.GetValueOrDefault(size) + 1;
+                    }
+                }
+            }
+        }
+        return sizes;
+    }
+
+    private static HashSet<long> PresentTiles(string levelDir, string extension)
+    {
+        var present = new HashSet<long>();
+        if (!Directory.Exists(levelDir))
+        {
+            return present;
+        }
+        foreach (var name in Directory.EnumerateFiles(levelDir).Select(Path.GetFileName))
+        {
+            if (TileFile().Match(name!) is { Success: true } m && m.Groups[3].Value == extension
+                && long.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var column) && long.TryParse(m.Groups[2].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var row))
+            {
+                present.Add((column << 32) | row);
+            }
+        }
+        return present;
+    }
+
+    /// <summary>
     /// <paramref name="vipsBase"/> is the path vips was given (no extension): it wrote "base.dzi" and the folder "base_files". The zip gets
     /// "slide.dzi" (written here, from the numbers only) and "slide_files/{level}/{x}_{y}.webp"; vips' own "vips-properties.xml"
-    /// (every property of the source, even with metadata switched off) and anything else is left out.
+    /// (every property of the source, even with metadata switched off) and anything else is left out. <paramref name="blankTiles"/>: a tile vips did not
+    /// write (it skipped it as blank) gets the shared tile of its size from this list instead, so that the zip holds every tile of the grid.
     /// </summary>
-    public static void Pack(string vipsBase, string zipPath, CancellationToken cancel)
+    public static void Pack(string vipsBase, string zipPath, CancellationToken cancel, IReadOnlyDictionary<(int Width, int Height), string>? blankTiles = null)
     {
         using var descriptor = File.OpenRead(vipsBase + ".dzi");
         if (!OutputCheck.ReadDescriptorLenient(descriptor, out var width, out var height, out var tileSize, out var format))
         {
             throw new InvalidDataException("the descriptor of the tiles could not be read");
         }
+        var blanks = blankTiles?.ToDictionary(p => p.Key, p => File.ReadAllBytes(p.Value));
+        var extension = TileFormats.Extension(format);
         using var file = new FileStream(zipPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
         using var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: false);
         Add(zip, DziTiling.Name + ".dzi", Encoding.UTF8.GetBytes(OutputCheck.DescriptorXml(width, height, tileSize, format)));
         var folder = vipsBase + "_files";
-        foreach (var levelDir in Directory.EnumerateDirectories(folder).Where(d => LevelFolder().IsMatch(Path.GetFileName(d))).OrderBy(d => int.Parse(Path.GetFileName(d), CultureInfo.InvariantCulture)))
+        var existing = Directory.Exists(folder) ? Directory.EnumerateDirectories(folder).Where(d => LevelFolder().IsMatch(Path.GetFileName(d))).ToDictionary(d => int.Parse(Path.GetFileName(d), CultureInfo.InvariantCulture)) : [];
+        var top = blanks is null ? existing.Keys.DefaultIfEmpty(-1).Max() : DziTiling.TopLevel(width, height);
+        for (var level = 0; level <= top; level++)
         {
-            var level = int.Parse(Path.GetFileName(levelDir), CultureInfo.InvariantCulture);
-            foreach (var tile in Directory.EnumerateFiles(levelDir).Where(f => TileFile().Match(Path.GetFileName(f)) is { Success: true } m && m.Groups[3].Value == TileFormats.Extension(format)))
+            var present = new HashSet<long>();
+            if (existing.TryGetValue(level, out var levelDir))
             {
-                cancel.ThrowIfCancellationRequested();
-                var entry = zip.CreateEntry($"{DziTiling.Name}_files/{level}/{Path.GetFileName(tile)}", System.IO.Compression.CompressionLevel.NoCompression);
-                Neutral(entry);
-                using var source = File.OpenRead(tile);
-                using var target = entry.Open();
-                source.CopyTo(target);
+                foreach (var tile in Directory.EnumerateFiles(levelDir).Where(f => TileFile().Match(Path.GetFileName(f)) is { Success: true } m && m.Groups[3].Value == extension))
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    var entry = zip.CreateEntry($"{DziTiling.Name}_files/{level}/{Path.GetFileName(tile)}", System.IO.Compression.CompressionLevel.NoCompression);
+                    Neutral(entry);
+                    using var source = File.OpenRead(tile);
+                    using var target = entry.Open();
+                    source.CopyTo(target);
+                    if (TileFile().Match(Path.GetFileName(tile)) is { Success: true } named
+                        && long.TryParse(named.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var column) && long.TryParse(named.Groups[2].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var row))
+                    {
+                        present.Add((column << 32) | row);
+                    }
+                }
+            }
+            if (blanks is null)
+            {
+                continue;
+            }
+            var (levelWidth, levelHeight) = DziTiling.LevelSize(width, height, level);
+            for (var column = 0L; column < (levelWidth + tileSize - 1) / tileSize; column++)
+            {
+                for (var row = 0L; row < (levelHeight + tileSize - 1) / tileSize; row++)
+                {
+                    if (present.Contains((column << 32) | row))
+                    {
+                        continue;
+                    }
+                    if (!blanks.TryGetValue(TileDimensions(levelWidth, levelHeight, tileSize, column, row), out var blank))
+                    {
+                        throw new InvalidDataException("a tile is missing and there is no white tile of its size");
+                    }
+                    cancel.ThrowIfCancellationRequested();
+                    var entry = zip.CreateEntry($"{DziTiling.Name}_files/{level}/{column}_{row}.{extension}", System.IO.Compression.CompressionLevel.NoCompression);
+                    Neutral(entry);
+                    using var target = entry.Open();
+                    target.Write(blank);
+                }
             }
         }
     }

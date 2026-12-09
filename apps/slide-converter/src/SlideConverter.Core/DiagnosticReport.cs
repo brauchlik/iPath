@@ -64,6 +64,8 @@ public static partial class DiagnosticReport
         @"|source kind=\w{1,30} jpegQuality=(\d+|-) chromaReduced=(\w+|-) writing \w{1,20} quality=\d+ tile=\d+" +
         @"|start format=\w{1,20} size=" + Bucket + @" quality=\w{1,30}" +
         @"|stop reason=[\w-]{1,30} pixels=\d+" +
+        @"|blank tiles skipped=\d+ of=\d+" +
+        @"|again without skipping blank tiles" +
         @")$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedLine();
 

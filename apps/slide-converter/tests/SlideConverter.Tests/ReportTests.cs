@@ -132,7 +132,7 @@ public class ReportTests
     {
         // If a log message of the program is changed, this test says so: the report would drop that line (safe, but useless).
         using var u = new UploadFixture();
-        u.Converter.Add([u.F.Slide("a.svs")]);
+        u.Converter.Add([u.F.Slide("a.svs", "behavior=ok blanks=3"), u.F.Slide("c.svs", "behavior=blank-fail")]);
         u.Converter.ConvertAll();
         await u.Converter.WaitIdleAsync(CancellationToken.None);
         (await u.Uploads.UseLinkAsync(u.Stub.Link)).Ok.Should().BeTrue();
@@ -143,7 +143,8 @@ public class ReportTests
         await u.Converter.WaitIdleAsync(CancellationToken.None);
 
         var lines = new AppLog(u.F.Paths.Logs).Tail(200);
-        lines.Should().Contain(l => l.Contains("upload started")).And.Contain(l => l.Contains(" done format=")).And.Contain(l => l.Contains("failed kind="));
+        lines.Should().Contain(l => l.Contains("upload started")).And.Contain(l => l.Contains(" done format=")).And.Contain(l => l.Contains("failed kind="))
+            .And.Contain(l => l.Contains("blank tiles skipped=")).And.Contain(l => l.Contains("again without skipping blank tiles"));
         foreach (var line in lines)
         {
             DiagnosticReport.ScrubLine(line, "nobody-here").Should().Be(line.Trim(), "a log line of the program itself must be allowed: " + line);

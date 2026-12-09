@@ -35,6 +35,12 @@ public sealed class PipelineOptions
     /// <summary>Below this size of the scanner file the "not bigger than the source" guard is not applied (tests, tiny files).</summary>
     public long GuardMinSourceBytes { get; init; } = 1L << 20;
 
+    /// <summary>
+    /// Tiles whose every pixel is within this many levels (of 255) of white are not written by vips (empty glass) and are filled in by the packager with one
+    /// shared white tile of the same format: the zip still holds every tile, and the time and the disk work of encoding the glass are saved. 0 switches it off.
+    /// </summary>
+    public int SkipBlanks { get; init; } = 5;
+
     /// <summary>Free bytes of the drive holding a path; long.MaxValue when unknown (a network share), then the check is skipped.</summary>
     public Func<string, long> FreeSpace { get; init; } = FreeSpaceOf;
 
@@ -90,19 +96,60 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
     /// which has none of these options (vips' TIFF loader refuses "level"), so it is opened as it is. No metadata goes into the tiles. JPEG tiles are baseline
     /// with their own Huffman tables (smaller), and the colour sampling is named (never left to the encoder, which would pick full colour from quality 90).
     /// </summary>
-    public static IReadOnlyList<string> VipsWriteArguments(string source, string target, TileFormat format, int quality, int tileSize, bool scannerFile, bool reducedColour = true) =>
-    [
-        "dzsave",
-        scannerFile ? $"{source}[level=0,rgb]" : source,
-        target,
-        "--tile-size", tileSize.ToString(CultureInfo.InvariantCulture),
-        "--overlap", DziTiling.Overlap.ToString(CultureInfo.InvariantCulture),
-        "--suffix", format == TileFormat.Jpeg
-            ? string.Create(CultureInfo.InvariantCulture, $".jpg[Q={quality},keep=none,optimize-coding,interlace=false,subsample-mode={(reducedColour ? "on" : "off")}]")
-            : string.Create(CultureInfo.InvariantCulture, $".webp[Q={quality},keep=none]"),
-        "--keep", "none",
-        "--vips-progress",
-    ];
+    public static IReadOnlyList<string> VipsWriteArguments(string source, string target, TileFormat format, int quality, int tileSize, bool scannerFile, bool reducedColour = true, int skipBlanks = 0, int blankValue = 255)
+    {
+        var arguments = new List<string>
+        {
+            "dzsave",
+            scannerFile ? $"{source}[level=0,rgb]" : source,
+            target,
+            "--tile-size", tileSize.ToString(CultureInfo.InvariantCulture),
+            "--overlap", DziTiling.Overlap.ToString(CultureInfo.InvariantCulture),
+            "--suffix", TileSuffix(format, quality, reducedColour),
+            "--keep", "none",
+        };
+        if (skipBlanks > 0)
+        {
+            // Tiles that are empty (every pixel within the threshold of the background: white glass, or the black that OpenSlide gives outside what a MIRAX scan covers)
+            // are not written; the packager fills them in (see MakeBlankTileAsync).
+            arguments.AddRange(["--skip-blanks", skipBlanks.ToString(CultureInfo.InvariantCulture), "--background", blankValue.ToString(CultureInfo.InvariantCulture)]);
+        }
+        arguments.Add("--vips-progress");
+        return arguments;
+    }
+
+    /// <summary>The file ending with the encoder options the tiles are written with (and the shared white tile, so that both are the same kind of picture).</summary>
+    public static string TileSuffix(TileFormat format, int quality, bool reducedColour) => format == TileFormat.Jpeg
+        ? string.Create(CultureInfo.InvariantCulture, $".jpg[Q={quality},keep=none,optimize-coding,interlace=false,subsample-mode={(reducedColour ? "on" : "off")}]")
+        : string.Create(CultureInfo.InvariantCulture, $".webp[Q={quality},keep=none]");
+
+    /// <summary>
+    /// The shared tile for the tiles vips skipped as blank: a picture of the background colour (white, or black for a MIRAX) of the given size, written by vips
+    /// itself with the same encoder options as the real tiles (so it is the same plain JPEG or WebP that the check accepts). Null when vips could not make it.
+    /// </summary>
+    internal async Task<(string? Path, RunResult? Failure)> MakeBlankTileAsync(string vips, string job, IReadOnlyDictionary<string, string> env, TileFormat format, int quality, bool reducedColour, int width, int height, int blankValue, CancellationToken cancel)
+    {
+        var w = width.ToString(CultureInfo.InvariantCulture);
+        var h = height.ToString(CultureInfo.InvariantCulture);
+        var tile = System.IO.Path.Combine(job, string.Create(CultureInfo.InvariantCulture, $"blank-{width}x{height}.{TileFormats.Extension(format)}"));
+        var suffix = TileSuffix(format, quality, reducedColour);
+        var options = suffix[suffix.IndexOf('[', StringComparison.Ordinal)..];
+        var black = System.IO.Path.Combine(job, string.Create(CultureInfo.InvariantCulture, $"blank-{width}x{height}.v"));
+        // Black is what vips makes; white is its inverse. The last step saves the tile (by its file name and the options of the real tiles).
+        string[][] steps = blankValue == 0
+            ? [["black", tile + options, w, h, "--bands", "3"]]
+            : [["black", black, w, h, "--bands", "3"], ["invert", black, tile + options]];
+        foreach (var arguments in steps)
+        {
+            var run = await runner.RunAsync(new ProcessSpec(vips, arguments, job, env, TimeSpan.FromMinutes(5)), null, cancel).ConfigureAwait(false);
+            if (!run.Success)
+            {
+                return (null, run);
+            }
+        }
+        DeleteQuietly(black);
+        return File.Exists(tile) ? (tile, null) : (null, null);
+    }
 
     /// <summary>Flattens an alpha channel onto white and keeps the file lossless and tiled (deflate), for the picture that goes to the tiles.</summary>
     public static IReadOnlyList<string> FlattenArguments(string source, string target, int tile, int white = 255) =>
@@ -254,6 +301,10 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
 
             // VSI: step 2, Bio-Formats unpacks the chosen series.
             var vipsInput = request.Source;
+            // Skipping blank tiles compares with white (255): sure for the 8-bit picture of an OpenSlide format; for a VSI only when its picture is 8-bit too (checked below).
+            var skipBlanks = format == SlideFormat.Vsi ? 0 : _options.SkipBlanks;
+            // What an empty tile looks like: OpenSlide gives white for the glass of an SVS or NDPI, but black outside the area a MIRAX scan covers (the transparent part is dropped, not flattened).
+            var blankValue = format == SlideFormat.Mrxs ? 0 : 255;
             if (format == SlideFormat.Vsi)
             {
                 progress.Report(new StepInfo(2, steps, "Unpacking the scanner file", null));
@@ -290,6 +341,10 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                 if (Interrupted(bands, out var bandEarly, Elapsed()))
                 {
                     return bandEarly!;
+                }
+                if (bands.Success && bandLines.Count >= 2 && bandLines[^1].Trim() == "uchar")
+                {
+                    skipBlanks = _options.SkipBlanks;
                 }
                 if (bands.Success && bandLines.Count >= 2 && int.TryParse(bandLines[^2], NumberStyles.None, CultureInfo.InvariantCulture, out var bandCount) && bandCount is 2 or 4)
                 {
@@ -328,24 +383,39 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             var bigger = false;
             var overLimit = false;
             long tileBytes;
+            Dictionary<(int Width, int Height), string>? blankTiles = null;
             log.Info($"source kind={source.Kind} jpegQuality={source.JpegQuality?.ToString(CultureInfo.InvariantCulture) ?? "-"} chromaReduced={source.ChromaReduced?.ToString() ?? "-"} writing {TileFormats.Label(tileFormat)} quality={quality} tile={tileSize}");
             for (var attempt = 0; ; attempt++)
             {
                 var stepName = attempt == 0 ? "Writing the Slide Scan" : "Writing the Slide Scan again, lower, so that it is not bigger than the scanner file";
                 progress.Report(new StepInfo(writeStep, steps, stepName, 0));
                 var best = 0.0;
-                var write = await runner.RunAsync(
-                    new ProcessSpec(engines.Vips!, VipsWriteArguments(vipsInput, tiles, tileFormat, quality, tileSize, format != SlideFormat.Vsi, reducedColour), job, env, _options.Timeout),
-                    line =>
-                    {
-                        if (VipsPercent().Match(line) is { Success: true } m
-                            && double.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var p) && p / 100 > best)
+                RunResult write;
+                while (true)
+                {
+                    best = 0.0;
+                    write = await runner.RunAsync(
+                        new ProcessSpec(engines.Vips!, VipsWriteArguments(vipsInput, tiles, tileFormat, quality, tileSize, format != SlideFormat.Vsi, reducedColour, skipBlanks, blankValue), job, env, _options.Timeout),
+                        line =>
                         {
-                            best = p / 100;
-                            progress.Report(new StepInfo(writeStep, steps, stepName, Math.Min(best, 1)));
-                        }
-                    },
-                    cancel).ConfigureAwait(false);
+                            if (VipsPercent().Match(line) is { Success: true } m
+                                && double.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var p) && p / 100 > best)
+                            {
+                                best = p / 100;
+                                progress.Report(new StepInfo(writeStep, steps, stepName, Math.Min(best, 1)));
+                            }
+                        },
+                        cancel).ConfigureAwait(false);
+                    if (write.Success || skipBlanks == 0 || write.Cancelled || write.TimedOut || cancel.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    // A slide that is blank from edge to edge leaves vips with no tile at all, and it then fails when it writes its properties file: once more, without skipping.
+                    log.Info("again without skipping blank tiles");
+                    skipBlanks = 0;
+                    AppPaths.TryDelete(tiles + "_files");
+                    DeleteQuietly(tiles + ".dzi");
+                }
                 if (Interrupted(write, out var interrupted, Elapsed()))
                 {
                     return interrupted!;
@@ -355,6 +425,31 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                     return Fail(Classify(write, ErrorKind.EngineFailed), Redact(write.Tail, request, job, javaNames), Elapsed());
                 }
                 tileBytes = DziPackager.TileBytes(tiles, tileFormat, out var tileCount);
+                blankTiles = null;
+                if (skipBlanks > 0 && DziPackager.MissingTileSizes(tiles) is { Count: > 0 } missingSizes)
+                {
+                    // Vips left out the tiles that are empty: they are filled in when packing with a shared tile of the background colour, one for each size a tile has
+                    // (inner tiles, tiles on the edge and the tiny ones of the low levels), so the zip holds every tile and costs what the blank tiles would have cost.
+                    blankTiles = [];
+                    long skippedBlank = 0;
+                    foreach (var (size, count) in missingSizes)
+                    {
+                        var made = await MakeBlankTileAsync(engines.Vips!, job, env, tileFormat, quality, reducedColour, size.Width, size.Height, blankValue, cancel).ConfigureAwait(false);
+                        if (made.Failure is not null && Interrupted(made.Failure, out var blankEarly, Elapsed()))
+                        {
+                            return blankEarly!;
+                        }
+                        if (made.Path is null)
+                        {
+                            return Fail(ErrorKind.EngineFailed, made.Failure is null ? "the tile of the background colour could not be made" : Redact(made.Failure.Tail, request, job, javaNames), Elapsed());
+                        }
+                        blankTiles[size] = made.Path;
+                        tileBytes += count * new FileInfo(made.Path).Length;
+                        skippedBlank += count;
+                    }
+                    tileCount += skippedBlank;
+                    log.Info($"blank tiles skipped={skippedBlank} of={tileCount}");
+                }
                 var zipBytes = tileBytes + (tileCount + 1) * DziTiling.EntryOverheadBytes;
                 overLimit = zipBytes > DziTiling.MaxZipBytes;
                 bigger = zipBytes > limit;
@@ -383,7 +478,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             partials?.Add(partial);
             try
             {
-                await Task.Run(() => DziPackager.Pack(tiles, partial, cancel), cancel).ConfigureAwait(false);
+                await Task.Run(() => DziPackager.Pack(tiles, partial, cancel, blankTiles), cancel).ConfigureAwait(false);
             }
             catch (InvalidDataException)
             {
