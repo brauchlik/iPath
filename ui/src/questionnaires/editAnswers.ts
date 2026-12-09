@@ -52,6 +52,8 @@ export interface FormState {
   stored: boolean;
   baseline: string;
   current: QuestionnaireResponse;
+  // UPDQ1: the person moved the answers to the form's newer version and confirmed: Save writes them (on the new version) even when they read the same.
+  upgraded?: boolean;
 }
 
 export type AnswerWrite =
@@ -63,7 +65,7 @@ export type AnswerWrite =
 export function planWrites(states: readonly FormState[], stillOffered: readonly string[]): AnswerWrite[] {
   const writes: AnswerWrite[] = [];
   for (const state of states) {
-    if (!stillOffered.includes(state.questionnaireId) || responseText(state.current) === state.baseline) continue;
+    if (!stillOffered.includes(state.questionnaireId) || (!state.upgraded && responseText(state.current) === state.baseline)) continue;
     if (hasAnswers(state.current)) writes.push({ kind: 'save', questionnaireId: state.questionnaireId, versionId: state.versionId, response: state.current });
     else if (state.stored) writes.push({ kind: 'remove', questionnaireId: state.questionnaireId });
   }
