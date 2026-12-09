@@ -154,6 +154,24 @@ public class SlideJsonTests
         Check(z => { z.Items.Add(new RawZip.Item("slide.json", good)); z.Items.RemoveAll(i => i.Name == "slide.dzi"); }).Ok.Should().BeFalse("no descriptor");
     }
 
+    [Fact]
+    public void The_packager_refuses_bytes_that_are_not_a_valid_slide_json()
+    {
+        using var f = new Fixture();
+        var vipsBase = Path.Combine(f.Root, "t");
+        File.WriteAllText(vipsBase + ".dzi", OutputCheck.DescriptorXml(1, 1, 254, TileFormat.Webp));
+        var act = () => DziPackager.Pack(vipsBase, Path.Combine(f.Root, "bad.zip"), CancellationToken.None, null, Ascii("""{"mppX":0.5,"mppY":0.5,"name":"x"}"""));
+        act.Should().Throw<InvalidDataException>("only the bytes SlideJson itself writes are ever packed");
+    }
+
+    [Fact]
+    public async Task The_reader_takes_a_value_only_when_it_is_one_short_line()
+    {
+        // The fake prints one line for a field it knows; the rule is pinned on a value line that is too long.
+        (await Convert("a.svs", "behavior=ok mppx=0.5 mppy=0.5 power=20")).Json.Should().NotBeNull();
+        (await Convert("a.svs", "behavior=ok mppx=" + new string('0', 70) + ".5 mppy=0.5")).Json.Should().BeNull("a value line longer than 64 characters is not taken");
+    }
+
     // ------------------------------------------------------------------ the conversion
 
     private static ConversionRequest Request(Fixture f, string source) => new(source, Path.Combine(f.Root, "out.dzi.zip"), Quality.Same, PictureFormat.Webp);

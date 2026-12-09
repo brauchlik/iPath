@@ -162,7 +162,9 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         {
             var lines = new List<string>();
             var run = await runner.RunAsync(new ProcessSpec(vipsHeader, ["-f", name, source], job, env, TimeSpan.FromMinutes(2)), lines.Add, cancel).ConfigureAwait(false);
-            return run.Success && lines.Count > 0 && double.TryParse(lines[^1].Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
+            // The value only when vipsheader printed exactly ONE short line: not the last line of two streams mixed together, and no long text held in memory.
+            return run.Success && lines.Count == 1 && lines[0].Length <= 64
+                && double.TryParse(lines[0].Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
         }
 
         var x = await Field("openslide.mpp-x").ConfigureAwait(false);

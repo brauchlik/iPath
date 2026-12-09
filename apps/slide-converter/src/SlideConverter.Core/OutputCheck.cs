@@ -154,8 +154,8 @@ public static partial class SlideJson
 /// <summary>
 /// The check step: "done" only when the zip is exactly what the converter builds and iPath takes as a Deep Zoom slide, and carries nothing else.
 /// It is also the privacy check, as an allow-list and as a second line of defence behind the packager: the zip structure is read byte by byte
-/// (no comments, no extra fields, no gaps, nothing after the end record, one fixed timestamp), the names are exactly <c>slide.dzi</c> and
-/// <c>slide_files/{level}/{x}_{y}.webp</c>, the descriptor is the very text the converter writes, and every tile is one plain lossy WebP picture
+/// (no comments, no extra fields, no gaps, nothing after the end record, one fixed timestamp), the names are exactly <c>slide.dzi</c>, optionally
+/// <c>slide.json</c> (CONV10, the pixel size, in its one canonical form: <see cref="SlideJson"/>) and <c>slide_files/{level}/{x}_{y}.webp</c> (or .jpg), the descriptor is the very text the converter writes, and every tile is one plain lossy WebP picture
 /// and nothing else. Nothing is decompressed or extracted.
 /// </summary>
 public static partial class OutputCheck
