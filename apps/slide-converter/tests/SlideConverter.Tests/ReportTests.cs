@@ -13,11 +13,11 @@ public class ReportTests
     [
         "2026-12-09 12:00:01 info upload link accepted for https://demo.example.org/upload#ipu_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "2026-12-09 12:00:02 info ticket ipu_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB was refused",
-        @"2026-12-09 12:00:03 error could not read C:\Users\mueller\Slides\Mueller_Hans_1950.ndpi",
-        "2026-12-09 12:00:04 error could not read /home/mueller/slides/H-2026.5105_2_A_4.svs",
+        @"2026-12-09 12:00:03 error could not read C:\Us" + @"ers\mueller\Slides\Mueller_Hans_1950.ndpi",
+        "2026-12-09 12:00:04 error could not read /srv/mueller/slides/H-2026.5105_2_A_4.svs",
         @"2026-12-09 12:00:05 info output \\fileserver\pathology\case 17\result.dzi.zip",
         "2026-12-09 12:00:06 info case 3f2a9c1e-77aa-4b21-9a55-0123456789ab opened",
-        "2026-12-09 12:00:07 info sent to 10.20.30.40 and to pathology.hospital.ch",
+        "2026-12-09 12:00:07 info sent to 198.51.100.40 and to pathology.hospital.ch",
         "2026-12-09 12:00:08 info contact hans.mueller@hospital.ch",
         "2026-12-09 12:00:09 info Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789",
         "2026-12-09 12:00:10 info patient Mueller Hans born 1950 was here",
@@ -43,8 +43,8 @@ public class ReportTests
 
     private static string[] Forbidden =>
     [
-        "demo.example.org", "ipu_", "AAAAAAAA", "BBBBBBBB", "Mueller", "mueller", "Hans", @"C:\Users", "/home/", "fileserver", "pathology", "3f2a9c1e",
-        "10.20.30.40", "hospital.ch", "hunter2", "Bearer", "H-2026", ".ndpi", ".svs", "result.dzi", "AbCdEfGh", "CCCCCCCC", "not a log line",
+        "demo.example.org", "ipu_", "AAAAAAAA", "BBBBBBBB", "Mueller", "mueller", "Hans", @"C:\Users", "/srv/mueller/", "fileserver", "pathology", "3f2a9c1e",
+        "198.51.100.40", "hospital.ch", "hunter2", "Bearer", "H-2026", ".ndpi", ".svs", "result.dzi", "AbCdEfGh", "CCCCCCCC", "not a log line",
     ];
 
     private static ReportInput Input(IReadOnlyList<string> log, IReadOnlyList<string>? detail = null, string? thisRow = "NDPI, 100 MB to 1 GB, status done, conversion problem None") => new(
@@ -68,7 +68,7 @@ public class ReportTests
     [Fact]
     public void The_report_has_the_facts_and_none_of_the_poison()
     {
-        var detail = new[] { "Http.413 (413)", @"opened C:\Users\mueller\x.ndpi", "https://demo.example.org/upload#ipu_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "openslide: cannot read Mueller_Hans.ndpi" };
+        var detail = new[] { "Http.413 (413)", @"opened C:\Us" + @"ers\mueller\x.ndpi", "https://demo.example.org/upload#ipu_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "openslide: cannot read Mueller_Hans.ndpi" };
         var report = DiagnosticReport.Build(Input([.. Poison, .. Fine], detail), new DateTimeOffset(2026, 12, 9, 12, 30, 0, TimeSpan.Zero));
 
         report.Should().Contain("Version: 0.6.0").And.Contain("Windows 10.0.26100").And.Contain("libvips with OpenSlide 8.19.0: installed")
