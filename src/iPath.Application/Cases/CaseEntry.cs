@@ -599,7 +599,12 @@ public static class UploadCaseImageHandler
 
             // WSI1: a file that is a slide is stored only where Slide Scan upload is on (read now, after the bytes came in, so a switch-off during a long upload counts). The stored file is
             // removed again and the quota it used is given back; a picture or any other file is not affected.
-            if (classified.Kind == CaseDocumentKind.Wsi && !await SlideScanSetting.IsOnAsync(db, found.GroupId, ct))
+            // WSI2b: MRXS and VSI are no slides to the app (stored as plain files, no viewer) but count as slide scans for this switch: by the file name extension, or a zip holding their data
+            // (names only). What is stored when the switch is on does not change.
+            var slideScan = classified.Kind == CaseDocumentKind.Wsi
+                || SlideScanFiles.IsScannerFileName(fileName)
+                || (classified.Kind == CaseDocumentKind.File && classified.ContentType == "application/zip" && await classifier.HoldsSlideScanDataAsync(stored.StorageProfileId, key, ct));
+            if (slideScan && !await SlideScanSetting.IsOnAsync(db, found.GroupId, ct))
             {
                 await pending.DeleteAllAsync();
                 Refund();
