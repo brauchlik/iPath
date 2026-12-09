@@ -185,7 +185,8 @@ public static class ExternalLoginEndpoints
             .RequireRateLimiting(RateLimits.Account)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static ExternalIdentity IdentityOf(ExternalLoginInfo info) => new(

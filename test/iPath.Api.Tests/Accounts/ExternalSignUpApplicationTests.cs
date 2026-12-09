@@ -25,6 +25,9 @@ public abstract class ExternalSignUpApplicationTests(ApiFactory factory)
     public async Task Complete_UsableDefaultCommunity_FilesTheApplicationWithTheTermsAndAlertsTheCommunityAdmins(bool switchOn)
     {
         var (community, admin) = await DefaultCommunityWithAdminAsync($"Ext{switchOn}", switchOn, communityTerms: true);
+        // The system-wide "new registration" alert has an hourly cap read from the mail rows: move past any earlier one, so an unchanged count
+        // below means the code sent none (a system admin who can act exists: SetSwitchAsync signs one in).
+        _factory.Time.Advance(TimeSpan.FromHours(2));
         var systemAdminAlerts = await SystemAlertRowsAsync();
         var email = Mailpit.Recipient("filed");
         using var browser = _factory.CreateBrowser();
