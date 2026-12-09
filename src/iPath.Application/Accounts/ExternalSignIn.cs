@@ -3,6 +3,7 @@ using iPath.Application.Communities;
 using iPath.Application.Mail;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
+using iPath.Domain.Communities;
 using Microsoft.AspNetCore.Identity;
 
 namespace iPath.Application.Accounts;
@@ -111,7 +112,18 @@ public static class ExternalSignInHandler
 // The second step for a person new to iPath: the account is created from the provider's verified address, with the
 // user name they chose. The names are the page's (prefilled from the provider, editable): an empty one is none and is refused like in
 // the normal registration, it is not filled back in from the provider.
-public sealed record CompleteExternalRegistration(ExternalIdentity Identity, string? UserName, string? FirstName, string? FamilyName);
+//
+// GOOG3: where the normal registration files an application to the default community, so does this: the person names the terms versions
+// the page showed (the general ones and the default community's, exactly as in RegisterAccount; the community has no link here, only the
+// default one counts). With no usable default community (the switch "Open sign-up" is on) the account is made without an application and the
+// versions are not asked.
+public sealed record CompleteExternalRegistration(
+    ExternalIdentity Identity,
+    string? UserName,
+    string? FirstName,
+    string? FamilyName,
+    int? GeneralTermsVersion = null,
+    int? CommunityTermsVersion = null);
 
 public static class CompleteExternalRegistrationHandler
 {
@@ -143,6 +155,14 @@ public static class CompleteExternalRegistrationHandler
         if (open.IsFailure)
         {
             return open.Error;
+        }
+
+        // GOOG3: a usable default community takes the application, with the terms the page showed (as RegisterAccount checks them).
+        var target = open.Value;
+        var terms = target is null ? null : await ApplicationTerms.CheckAsync(db, target.Id, command.GeneralTermsVersion, command.CommunityTermsVersion, ct);
+        if (terms is { IsFailure: true })
+        {
+            return terms.Error;
         }
 
         var email = AccountRules.ValidEmail(identity.Email);
@@ -182,8 +202,28 @@ public static class CompleteExternalRegistrationHandler
         (await users.AddToRoleAsync(user, Roles.User)).ThrowIfFailed("Adding the User role");
         db.UserProfiles.Add(profile.Value);
 
-        // REG1: this account has no community and no application, and its address is proven: it waits for an administrator.
-        await PendingRegistrationAlerts.HandOnAsync(db, users, mail, settings, user, clock.UtcNow, ct);
+        var now = clock.UtcNow;
+        if (target is null)
+        {
+            // REG1: this account has no community and no application, and its address is proven: it waits for an administrator.
+            await PendingRegistrationAlerts.HandOnAsync(db, users, mail, settings, user, now, ct);
+            return id;
+        }
+
+        // GOOG3: the application, and the terms recorded as for the normal registration. The provider has already proven the address, so the
+        // application goes on at once (the "received" mail and the alert to the community's admins or contact, with their hourly cap). It
+        // is an application now, so the account is no pending registration and the system admins get no alert of their own.
+        var application = CommunityApplication.Submit(
+            Guid.CreateVersion7(now),
+            target.Id,
+            id,
+            null,
+            command.GeneralTermsVersion,
+            command.CommunityTermsVersion,
+            now);
+        db.CommunityApplications.Add(application);
+        await ApplicationTerms.RecordAsync(db, user, isNew: true, terms!.Value, now, ct);
+        await ApplicationAlerts.HandOnAsync(db, users, mail, settings, user, target, application, now, ct);
         return id;
     }
 }

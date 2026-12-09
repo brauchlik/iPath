@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using iPath.Api.Tests.Admin;
 using iPath.Application.Accounts;
 using iPath.Application.Communities;
+using iPath.Domain.Accounts;
 using iPath.Domain.Communities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -179,14 +181,27 @@ public abstract class TermsGateTests(ApiFactory factory, LegacyMySql legacy)
             return (browser, imported.Id);
         }
 
-        await _factory.OpenFrontPageRegistrationAsync();
+        // GOOG3: with a default community the sign-up files an application with the terms accepted; the gated account is the one made by open sign-up (no community).
+        var front = await _factory.OpenFrontPageRegistrationAsync();
+        await SetOpenSignUpAsync(true);
+        await _factory.SetDefaultCommunityAsync(null, Ct);
         var email = Mailpit.Recipient("gategoogle");
         (await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("gategoogle"), firstName = "Grace", familyName = "Hopper" }, Ct))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await SetOpenSignUpAsync(false);
+        await _factory.SetDefaultCommunityAsync(front.Id, Ct);
         var user = await _factory.WithDbContextAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct));
         user.MustAcceptTerms.Should().BeTrue();
         return (browser, user.Id);
+    }
+
+    private async Task SetOpenSignUpAsync(bool on)
+    {
+        var (admin, _) = await _factory.SignedInClientAsync("gateadmin", Ct, Roles.Admin);
+        var current = JsonNode.Parse(await admin.GetStringAsync("/api/admin/settings", Ct))!.AsObject();
+        current["openSignUp"] = on;
+        (await admin.PutAsJsonAsync("/api/admin/settings", current, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private async Task<int> EnsureGeneralTermsAsync()
