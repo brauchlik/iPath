@@ -135,7 +135,7 @@ onMounted(load);
                       <button v-if="!isOwnAccount" type="button" class="ib2" :title="t(editing === 'email' ? 'common.save' : 'admin.user.edit')" data-testid="edit-email" @click="edit('email')"><Icon :name="editing === 'email' ? 'check' : 'edit'" size="18" /></button>
                       <button v-if="editing === 'email'" type="button" class="ib2" :title="t('common.cancel')" @click="editing = null"><Icon name="close" size="18" /></button>
                     </div>
-                    <p v-if="isOwnAccount" class="sub" data-testid="own-email-hint">{{ t('admin.user.ownEmail') }} <RouterLink to="/account/security">{{ t('security.title') }}</RouterLink></p>
+                    <p v-if="isOwnAccount" class="sub" data-testid="own-email-hint">{{ t('admin.user.ownEmail') }} <RouterLink :to="{ path: '/account/security', hash: '#change-email' }">{{ t('security.title') }}</RouterLink></p>
                   </div>
                 </div>
                 <div class="fld2">

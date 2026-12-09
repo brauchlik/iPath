@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useSession } from '../session/useSession';
 import AppShell from '../components/AppShell.vue';
@@ -11,6 +13,18 @@ import TwoFactorBlock from '../components/TwoFactorBlock.vue';
 // the profile), the link to "My devices" and the list of the tokens that act as the person. Every call is the server's to judge.
 const { t } = useI18n();
 const me = useSession().me;
+const route = useRoute();
+
+// PROF1: /account/security#change-email (the link on My profile) scrolls to the email form and focuses its first field. The router keeps the hash but does not scroll
+// (the form is only there once the session has loaded), so this waits for both.
+watch([() => route?.hash, me], async ([hash, who]) => {
+  if (hash !== '#change-email' || !who) return;
+  await nextTick();
+  const form = document.getElementById('change-email');
+  if (!form) return;
+  form.scrollIntoView?.({ block: 'start' });
+  document.getElementById('ce-email')?.focus({ preventScroll: true });
+}, { immediate: true });
 </script>
 
 <template>

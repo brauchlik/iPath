@@ -17,7 +17,11 @@ const version = ref<string | undefined>(undefined);
   <AppShell>
     <main class="page-wide">
       <h1 tabindex="-1">{{ t('shell.nav.myProfile') }}</h1>
-      <p v-if="me" class="sub">{{ me.account.userName }} · {{ me.account.email }}</p>
+      <p v-if="me" class="sub ids" data-testid="profile-ids">
+        <span class="id"><span class="lbl">{{ t('account.register.userName') }}:</span> {{ me.account.userName }}</span>
+        <span class="id"><span class="lbl">{{ t('account.register.email') }}:</span> {{ me.account.email }}
+          <RouterLink :to="{ path: '/account/security', hash: '#change-email' }" data-testid="profile-email-change" :title="t('security.email.title')">{{ t('profile.changeEmail') }}</RouterLink></span>
+      </p>
       <p class="sub">{{ t('profile.intro') }}</p>
       <section v-if="me" class="grp">
         <ProfilePanel :user-id="me.account.id" :version="version" />
@@ -29,3 +33,9 @@ const version = ref<string | undefined>(undefined);
     </main>
   </AppShell>
 </template>
+
+<style scoped>
+.ids { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.id { overflow-wrap: anywhere; }
+.lbl { color: var(--text-3); }
+</style>
