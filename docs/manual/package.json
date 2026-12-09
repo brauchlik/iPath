@@ -1,0 +1,15 @@
+{
+  "name": "ipath-manual",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The iPath user manual as a static website (VitePress).",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

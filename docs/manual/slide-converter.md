@@ -1,0 +1,211 @@
+# The Slide Converter
+
+> **Draft.** This page describes version 0.5.x of the converter. Lines marked `TODO (Kurt)` are open questions.
+>
+> The converter is a test version. The program is still being developed and is not a medical product.
+
+## What it does
+
+A slide scanner writes very large files in its own format. A web browser cannot show these files. The **Slide Converter** is a program for your own computer that fixes this:
+
+1. It reads the scanner file. It supports **.svs** (Aperio), **.ndpi** (Hamamatsu), **.mrxs** (3DHISTECH) and **.vsi** (Olympus / Evident).
+2. It writes a new file that iPath can show in the browser. We call it a **Slide Scan**. It is a `.dzi.zip` file: the slide cut into small picture tiles, packed in a zip.
+3. It **removes the label picture and the overview picture** of the slide. It also leaves out the scanner's own data: barcode, slide name, scan date and operator.
+4. It saves the new file on your computer, under a name you choose.
+5. If you give it the **upload link** of a case, it also sends a copy to that case in iPath.
+
+The work happens on your computer. Nothing leaves your computer, except when you send a Slide Scan to a case. The converter sends it only to the iPath server of that case.
+
+> TODO (Kurt): Your brief said "pyramid BigTIFF". That was true until version 0.3. Since version 0.4.0 the converter writes a `.dzi.zip` (code and README agree). I wrote `.dzi.zip`. Please confirm.
+
+<!-- SCREENSHOT: the converter window with one Slide Scan converted and sent ("In iPath") -->
+
+### What you should know about privacy
+
+- Removing the label and overview picture helps a lot, but it is **not anonymisation**. The converter does not look at the picture itself. Writing or marks that are part of the tissue image stay in it.
+- A **file name** can contain a patient's name or number. iPath stores the file name that you send. You can use neutral names (see below).
+- Please use only files that contain **no patient data**.
+
+### What changes in the picture
+
+- The converted slide has **no pixel size and no magnification**. iPath shows no scale bar for it.
+- The scanner's **colour profile** is not kept. iPath treats the colours as standard sRGB.
+- The converter never writes a better quality than the scanner file had, and the result is never bigger than the scanner file.
+- The colour is stored at half the resolution of the brightness, as in most web pictures.
+
+## Before you start
+
+You need:
+
+- A Windows PC. It needs the internet for the first start (or a USB stick with the parts, see below).
+- A case in iPath, where you may add images. This means: you started the case, or you are a moderator or administrator of its group.
+- For sending: **Slide Scan upload** must be switched on for the community or the group (see [Uploading images](user/upload-images.md)). If it is off, the converter can still convert and save files.
+
+## Download and install
+
+Download the program from the [GitHub Releases page](https://github.com/brauchlik/iPath/releases) of the iPath project.
+
+> TODO (Kurt): I assumed that the converter releases are published on the Releases page of the public iPath repository. Please confirm. If the converter gets its own repository, change the link here and in the top bar.
+
+Each release has:
+
+- `iPathSlideConverter-win-Setup.exe`: the installer,
+- `iPathSlideConverter-win-Portable.zip`: no installation, unzip it into a folder and start `iPath Slide Converter.exe`,
+- `SHA256SUMS`: the checksums, if you want to check your download.
+
+The program is **not signed yet**. Windows SmartScreen therefore shows "Windows protected your PC". This is expected. Press **More info**, then **Run anyway**.
+
+> TODO (Kurt): The release notes say "Windows only". The release checklist also lists a Linux AppImage. Which is correct? Should the manual mention Linux?
+
+The converter has **no automatic update**. When a new version comes out, download and install it again.
+
+## First start: download the converter's parts
+
+The converter uses free programs from other projects. They are not part of the installer. On the first start, the window **Set up the converter** appears.
+
+| Part | Needed for | Size (about) |
+|---|---|---|
+| libvips with OpenSlide | .svs, .ndpi, .mrxs and writing the Slide Scan | 20 MB |
+| Bio-Formats | .vsi | 54 MB |
+| Java runtime | .vsi (Bio-Formats needs it) | 49 MB |
+
+Press **Download and install**. The converter downloads each part from the project's own website, checks it against a fixed checksum, and keeps it on your computer.
+
+- **Only standard scanners (SVS)** downloads only the first part. You cannot convert .vsi files then.
+- **Install from a file…** takes the same files from a USB stick, for a computer without internet.
+
+You do this once. The **Setup** button at the top shows the parts later.
+
+> TODO (Kurt): The button says "Only standard scanners (SVS)", but the first part also reads .ndpi and .mrxs. Please check the label with the maintainer of the converter.
+
+## Make the upload link in iPath
+
+The link belongs to **one case**. You make it on the case page.
+
+1. Open the case in iPath.
+2. Press **Add images**.
+3. Scroll to **Slide Converter** and press **Upload with Slide Converter**.
+4. A window shows the **Link for the Slide Converter**. Press the copy button.
+5. Press **Done**.
+
+<!-- SCREENSHOT: the "Link for the Slide Converter" window with the link and the copy button -->
+
+Please note:
+
+- **The link is shown only once.** If you lose it, make a new one.
+- **The link is like a password.** Anyone who has it can see the title of the case and the name of the group. They can also add Slide Scans to this case until the link ends. Do not paste it into emails, chats or screenshots.
+- The link works only for this case and only for Slide Scan uploads. It needs no login.
+- A link works for a limited time, usually **24 hours**. The window says "The link works until …". The administrators can change this time.
+- A case can have at most 10 active links.
+
+The list under the button shows the active links of the case: when each was made and by whom, when it ends, and when it was last used. Press **Revoke** to stop a link at once. Slide Scans that were already sent stay in the case. Everyone who may add images to the case can revoke its links.
+
+If **Slide Scan upload** is off for the group, the button is greyed out. Ask your administrator.
+
+## Convert and send
+
+### 1. Give the converter the link
+
+Use one of these ways:
+
+- Press **Paste case link…** (under **Targets**). Paste the link into the field **Upload link**, or press **Paste from clipboard**. Press **Check the link**.
+- Or just copy the link. When the converter window comes to the front, a blue bar says "A link to an iPath case is in the clipboard. Use it?" Press **Use the link**.
+
+The converter reads the clipboard only at these two moments. It takes only a text that is an iPath upload link. After it accepts the link, it clears the clipboard (if the clipboard still holds exactly that link).
+
+The case now appears as a box under **Targets**. The box shows the **title of the case**, its group, and the server. The box that is marked **New Slide Scans** gets the next files.
+
+<!-- SCREENSHOT: the Targets card with "This PC" and one box for a case -->
+
+You may skip this step. Then the converter only converts and saves files on your PC.
+
+### 2. Add the scanner files
+
+Press **+ Add Slide Scans** (Ctrl+O) and choose the files. Press **Add a folder…** (Ctrl+Shift+O) to add all files of a folder.
+
+- A **.mrxs** or **.vsi** file needs its **folder next to it**. The folder has the same name as the file. For .vsi the name has an underscore before and after. Copy the file and its folder together.
+- Names with square brackets `[` `]` do not work.
+- Dragging files from the file manager onto the window does **not** work yet. Use the buttons.
+
+### 3. Choose how to convert (optional)
+
+Open **How to convert**. The defaults are fine for most people.
+
+- **Quality**: **Same as the source** (default) is as good as the scanner file, never better. **Smaller** is a little lower and uploads faster.
+- **Picture format**: **Automatic** (default) gives JPEG tiles for a JPEG scanner file, WebP for everything else. **JPEG** is fast to convert. **WebP** makes smaller files, but conversion is several times slower. On a slow internet line, choose WebP.
+- **File names**: **Original names** or **Neutral names** (slide-001, slide-002, and so on). You can also type another name for each Slide Scan in the field **Name of the converted file**. A file name can identify a patient, so please think about this.
+
+### 4. Convert
+
+Press **Convert** (the button shows the number of Slide Scans). The converter works through the list one file at a time. Each row shows the step and a progress bar. A large slide can take several minutes.
+
+When a row says **Done**, the Slide Scan is saved:
+
+- by default **next to the original file**,
+- or in a folder you chose with **Choose a folder…** under **This PC**.
+
+Press **Show in folder** to find it. The converted file always stays on your computer.
+
+If a row says **Not converted**, read the message. Common causes are a missing folder (.mrxs, .vsi), too little free space on the disk, or a damaged file. Press **Try again** after you fixed the problem. **Details** shows more text for the iPath team.
+
+### 5. Sending to iPath
+
+If a case box is active, sending starts by itself after each conversion. The row shows: **Waiting to send**, **Checking the file**, **Sending**, **Finishing**, and then **In iPath**.
+
+- The converter sends **one Slide Scan at a time**, in the order you added them.
+- It sends the file in pieces. iPath says how big they are (usually 8 MB). Each piece is checked. At the end, iPath checks the whole file again.
+- Press **Open in iPath** on a finished row. The case page shows the Slide Scan in its **Images**. If the case page is already open, reload it or press **Done** in **Add images**.
+
+You can also use several cases at once. Paste one link for each case. A box appears for each. To send a converted Slide Scan to another case, drag its grip onto a box, or press **Send to…**.
+
+## When an upload breaks off
+
+The converter is made for slow and unstable connections.
+
+- If the connection is lost, the row says **Interrupted**. The converter tries again by itself and **continues with the piece where it stopped**. Press **Try now** to try at once.
+- If you close the converter or restart the computer, the open uploads continue from the last piece when you start the converter again.
+- An open upload stays in iPath for **48 hours**. After that, it is removed and the file must be sent again.
+- **Pause sending** stops sending for one case. **Resume sending** goes on. **Cancel upload** stops one Slide Scan.
+
+If the link has ended, the row says **iPath did not accept this link**. Make a new link on the case page and paste it. The converter continues the same upload when the new link is for the same case and was made by the same person.
+
+More messages and what to do:
+
+| Message | What to do |
+|---|---|
+| iPath did not accept this link. | The link ran out (usually after 24 hours), was revoked, or your rights on the case changed. Make a new link. |
+| Slide upload is not switched on for this community or group. | Ask your administrator. After it is switched on, press **Send again**. |
+| This file is over the size limit of iPath. | The file was saved on your PC but not sent. Convert it again with **Smaller**, or ask your administrator to raise the limit. |
+| The upload limit is used up. | The storage or daily limit of the person who made the link is reached. Try again tomorrow, remove files in iPath, or ask your administrator. |
+| This case cannot take more files. | Remove a file from the case in iPath, or use another case. |
+| iPath did not accept the name of this file. | Rename the Slide Scan (it may be too long or have unusual characters) and send it again. |
+| iPath has no room for this file right now. | Wait. The converter tries again every minute. If it lasts, tell your administrator. |
+| Waiting for a free place. | iPath allows only a few uploads at the same time for you. The upload starts when one is free. |
+| iPath is being maintained and takes no new files right now. | Wait. Sending goes on by itself. |
+| iPath cannot be reached. | Check your network. The converter tries again by itself. Converting still works. |
+| The file changed since it was converted. / The converted file is not there any more. | Convert the Slide Scan again. |
+| iPath received a different file than the one sent. | Check the network and the disk, then try again. |
+
+A row with **Not sent** has a **Send again** button.
+
+## Messages during conversion
+
+| Message | What to do |
+|---|---|
+| A converter part is missing. | Open **Setup** and download the parts, or install them from a file. |
+| The folder that belongs to this .vsi / .mrxs file is missing. | Copy the file together with its folder, then add it again. |
+| There is not enough free space for this Slide Scan. | Free some space or choose another folder. |
+| The computer ran out of memory. | Close other programs. Very large slides need a PC with more memory. |
+| The conversion took too long and was stopped. | Try again with only this slide. If it happens again, the file may be damaged. |
+| The converted file did not pass the check, so it was thrown away. | Try again. If it fails again, tell the iPath team. |
+| This Slide Scan is too big for iPath. | iPath takes slides up to a million pixels on a side and about 250,000 tiles. Ask for a smaller scan area. |
+
+Before it says **Done**, the converter checks the result: the file may hold only the picture tiles and one description of the picture. This check is a guard against accidental metadata. It cannot prove that nothing is hidden inside the picture data.
+
+## Where to get help
+
+Open an issue on the project's GitHub page and write the version number and the exact message. **Never attach scanner files with patient data, and never paste an upload link.**
+
+> TODO (Kurt): Confirm that "GitHub issues" is the support channel you want the manual to name.
+
+Back to the [user manual](./).
