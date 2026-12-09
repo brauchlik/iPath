@@ -69,6 +69,18 @@ if (args.Length >= 1 && args[0] == "-f")
     {
         return bad;
     }
+    if (args.Length >= 2 && args[1].StartsWith("openslide.", StringComparison.Ordinal))
+    {
+        // vipsheader -f openslide.mpp-x <file>: the value from the stand-in's first line ("mppx=0.5"), or the failure of a missing field.
+        var key = args[1] switch { "openslide.mpp-x" => "mppx", "openslide.mpp-y" => "mppy", "openslide.objective-power" => "power", _ => "" };
+        if (key.Length == 0 || !spec.TryGetValue(key, out var value))
+        {
+            Console.Error.WriteLine($"vipsheader: field \"{args[1]}\" not found");
+            return 1;
+        }
+        Console.WriteLine(value);
+        return 0;
+    }
     if (args.Length >= 2 && args[1] == "bands")
     {
         // vipsheader -f bands -f format <file>: one line for each

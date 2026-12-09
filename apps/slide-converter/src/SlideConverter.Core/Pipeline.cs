@@ -151,6 +151,27 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         return File.Exists(tile) ? (tile, null) : (null, null);
     }
 
+    /// <summary>
+    /// The pixel size (micrometres per pixel, x and y) and the objective magnification of an OpenSlide file (CONV10), as the bytes of slide.json, or null when the file does not
+    /// give a plausible pixel size. Only these three numbers are asked for, one field at a time (vipsheader -f), and only parsed as numbers: nothing else of the scanner's
+    /// properties is read, and no text is ever copied. A VSI is not asked (nothing here reads Bio-Formats' scale yet).
+    /// </summary>
+    private async Task<byte[]?> ReadSlideJsonAsync(string vipsHeader, string source, string job, IReadOnlyDictionary<string, string> env, CancellationToken cancel)
+    {
+        async Task<double?> Field(string name)
+        {
+            var lines = new List<string>();
+            var run = await runner.RunAsync(new ProcessSpec(vipsHeader, ["-f", name, source], job, env, TimeSpan.FromMinutes(2)), lines.Add, cancel).ConfigureAwait(false);
+            return run.Success && lines.Count > 0 && double.TryParse(lines[^1].Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
+        }
+
+        var x = await Field("openslide.mpp-x").ConfigureAwait(false);
+        var y = await Field("openslide.mpp-y").ConfigureAwait(false);
+        var power = await Field("openslide.objective-power").ConfigureAwait(false);
+        cancel.ThrowIfCancellationRequested();
+        return SlideJson.Render(x, y, power);
+    }
+
     /// <summary>Flattens an alpha channel onto white and keeps the file lossless and tiled (deflate), for the picture that goes to the tiles.</summary>
     public static IReadOnlyList<string> FlattenArguments(string source, string target, int tile, int white = 255) =>
     [
@@ -222,6 +243,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             // Step 1: read the scanner file (size, and for VSI the series).
             progress.Report(new StepInfo(1, steps, "Reading the scanner file", null));
             long width, height;
+            byte[]? slideJson = null;
             SlideSeries? series = null;
             if (format == SlideFormat.Vsi)
             {
@@ -273,6 +295,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                 {
                     return Fail(Classify(info, ErrorKind.Unsupported), Redact(info.Tail, request, job, javaNames), Elapsed());
                 }
+                slideJson = await ReadSlideJsonAsync(engines.VipsHeader!, request.Source, job, env, cancel).ConfigureAwait(false);
             }
 
             // How the scanner file is compressed decides the quality (and the disk estimate): look before any work starts.
@@ -478,7 +501,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             partials?.Add(partial);
             try
             {
-                await Task.Run(() => DziPackager.Pack(tiles, partial, cancel, blankTiles), cancel).ConfigureAwait(false);
+                await Task.Run(() => DziPackager.Pack(tiles, partial, cancel, blankTiles, slideJson), cancel).ConfigureAwait(false);
             }
             catch (InvalidDataException)
             {
