@@ -119,17 +119,32 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
             }
         }
 
+        // The content is optional and must never cost the mail: whatever fails while it is read or built (a stored response that cannot be read, a sanitiser error), the people
+        // get the short mail. The log line holds the case id and the exception type only.
         IReadOnlyList<CaseFormInput> forms = [];
         string? comment = null;
+        var contents = new Dictionary<string, string?>();
         if (viewers.Count > 0)
         {
-            forms = (await CaseResponseReader.ReadAsync(db, @case.Id, ct))
-                .Select(r => new CaseFormInput(r.QuestionnaireName, r.Questionnaire, r.Response, r.TextMode, r.Templates))
-                .ToList();
-            comment = @case.Description is { Length: > 0 } text && @case.DescriptionFormat == DescriptionFormat.LegacyHtml ? sanitizer.ToText(text) : @case.Description;
+            try
+            {
+                forms = (await CaseResponseReader.ReadAsync(db, @case.Id, ct))
+                    .Select(r => new CaseFormInput(r.QuestionnaireName, r.Questionnaire, r.Response, r.TextMode, r.Templates))
+                    .ToList();
+                comment = @case.Description is { Length: > 0 } text && @case.DescriptionFormat == DescriptionFormat.LegacyHtml ? sanitizer.ToText(text) : @case.Description;
+                foreach (var language in people.Where(p => viewers.Contains(p.Id)).Select(p => settings.MailLanguageOf(p.Id)).Distinct())
+                {
+                    var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
+                    contents[language] = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes), forms, comment);
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogError("The description of case {CaseId} could not be built ({ExceptionType}); the new-case mails go out without it", @case.Id, e.GetType().Name);
+                viewers = [];
+                contents.Clear();
+            }
         }
-
-        var contents = new Dictionary<string, string?>();
 
         // Everything that can fail is done first; the mail rows are added in the last loop.
         var planned = new List<(string Address, NewCaseMail Model, string Language)>();
@@ -157,10 +172,9 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                     material = caseMaterial;
                 }
 
-                if (wantsContent && !contents.TryGetValue(language, out content))
+                if (wantsContent)
                 {
-                    content = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), caseMaterial, forms, comment);
-                    contents[language] = content;
+                    contents.TryGetValue(language, out content);
                 }
             }
 

@@ -144,7 +144,7 @@ public static partial class ResponseText
                 ? QItems(items, 0)
                 : [];
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             return [];
         }
@@ -203,14 +203,29 @@ public static partial class ResponseText
             var root = document.RootElement;
             return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("item", out var items) ? Items(items, 0, new Budget()) : [];
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             return [];
         }
     }
 
-    private static string? Str(JsonElement source, string name, int limit = MaxText) =>
-        source.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { } text && text.Length <= limit ? text : null;
+    // A string with a lone surrogate escape (a crafted or buggy client can store one; the page reads it) cannot be read as text: the field is skipped, as one that is too long.
+    private static string? Str(JsonElement source, string name, int limit = MaxText)
+    {
+        if (!source.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        try
+        {
+            return value.GetString() is { } text && text.Length <= limit ? text : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     private static bool TryObject(JsonElement source, string name, out JsonElement value) =>
         source.TryGetProperty(name, out value) && value.ValueKind == JsonValueKind.Object;

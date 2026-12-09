@@ -82,6 +82,13 @@ public sealed class NewCaseContentTests
     }
 
     [Fact(Timeout = 60_000)]
+    public void Build_ResponseWithALoneSurrogate_DoesNotThrow_TheUnreadableFieldIsSkipped()
+    {
+        const string Raw = "{\"item\":[{\"linkId\":\"mat\",\"answer\":[{\"valueString\":\"x\\ud800y\"}]},{\"linkId\":\"note\",\"answer\":[{\"valueString\":\"readable\"}]}]}";
+        NewCaseContent.Build("en", null, null, [FormWith(Raw)], null).Should().Be("Sample form · form\nNote: readable");
+    }
+
+    [Fact(Timeout = 60_000)]
     public void CleanMultiline_KeepsParagraphs_DropsControlAndInvisibleCharacters_CollapsesBlankRuns()
     {
         MailSafeText.CleanMultiline("a\r\nb\rc\u2028d\u2029e\n\n\n\nf\t g\u0000\u200B\u202E h  ").Should().Be("a\nb\nc\nd\ne\n\nf  g h");

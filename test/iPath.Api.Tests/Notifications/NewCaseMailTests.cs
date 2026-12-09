@@ -607,6 +607,26 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         return caseId => _factory.SaveAsync(db => db.QuestionnaireResponses.Add(QuestionnaireResponse.Create(Guid.CreateVersion7(), caseId, form, version, ResponseJson(answer))), Ct);
     }
 
+    // The content is optional and must never cost the mail: a stored response with a lone surrogate escape (it passes the response check, a text reader cannot read it) leaves the
+    // question out; whatever else goes wrong while the description is built, the person gets the short mail. Here the mail arrives, with the description of what can be read.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_StoredResponseWithALoneSurrogate_StillGetsItsMail()
+    {
+        var s = await SceneAsync("nc4-surr");
+        var a = await MemberAsync(s, "nc4-surr-a");
+        var form = await TestQuestionnaires.SeedAsync(_factory, TestQuestionnaires.NewId("nc4"), Ct);
+        var version = await _factory.WithDbContextAsync(db => db.QuestionnaireVersions.AsNoTracking().Where(v => v.QuestionnaireId == form).Select(v => v.Id).SingleAsync(Ct));
+        const string Raw = "{\"resourceType\":\"QuestionnaireResponse\",\"status\":\"in-progress\",\"item\":[{\"linkId\":\"g0.q\",\"answer\":[{\"valueString\":\"x\\ud800y\"}]}]}";
+
+        await PublishAsync(
+            s, caseType: "biopsy", site: "C92.0", title: "Surrogate", description: Marker + "-FREE",
+            beforePublish: caseId => _factory.SaveAsync(db => db.QuestionnaireResponses.Add(QuestionnaireResponse.Create(Guid.CreateVersion7(), caseId, form, version, Raw)), Ct));
+
+        var m = await MessageMatchingAsync(a, x => x.Contains("Surrogate", StringComparison.Ordinal), "the case's mail");
+        m.Subject.Should().Be("New case: Surrogate · Sample site two, part zero (C92.0) · Biopsy");
+        m.Text.Should().Contain("Open the case");
+    }
+
     private static bool HasContent(MailpitMessage m) => m.Text.Contains("Body site:", StringComparison.Ordinal) || m.Text.Contains("Material:", StringComparison.Ordinal);
 
     // Both switches on (the defaults): exactly the allowed parts are in the mail. The title only in the subject; the description (facts, the form's text as the case page reads it,
