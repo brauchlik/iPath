@@ -14,6 +14,10 @@ namespace iPath.Api.Accounts;
 
 public sealed record CompleteExternalRegistrationRequest(string? UserName, string? FirstName, string? FamilyName);
 
+// GOOG2: what the "Complete your account" page may know about the pending external sign-in: these four values and nothing else (never the
+// provider's subject id, never a token). The e-mail is for display only; the account is made from the provider's own claim.
+public sealed record PendingExternalSignInDto(string Email, string? GivenName, string? FamilyName, string ProviderDisplayName);
+
 // External sign-in, per provider (Google and the generic OpenIdConnect one). The challenge and the callback are
 // browser navigations, so they answer with redirects to UI pages (never to another site); only the completion step is
 // an API call. Between callback and completion the external identity waits in Identity's short-lived external cookie.
@@ -114,6 +118,25 @@ public static class ExternalLoginEndpoints
                 return TypedResults.Redirect(LocalPath(returnUrl));
             })
             .AllowAnonymous();
+
+        // GOOG2: the pending external sign-in, for the browser that holds it (Identity's external cookie, the same one the completion reads).
+        // Nobody else gets anything: no cookie, a cookie of the other provider or an expired one all answer 401 with no values.
+        group.MapGet("/pending", async (HttpContext http, SignInManager<User> signIn) =>
+            {
+                var info = await signIn.GetExternalLoginInfoAsync();
+                var identity = info is null || info.LoginProvider != scheme ? null : IdentityOf(info);
+                if (identity is not { EmailVerified: true, Email: { } email } || !EmailAddress.IsValid(email))
+                {
+                    return ResultHttpMapping.ToProblem(AccountErrors.ExternalLoginMissing);
+                }
+
+                http.Response.Headers.CacheControl = "no-store";
+                return TypedResults.Ok(new PendingExternalSignInDto(email, identity.GivenName, identity.Surname, identity.ProviderDisplayName ?? identity.Provider));
+            })
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimits.Account)
+            .Produces<PendingExternalSignInDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/complete", async (
                 CompleteExternalRegistrationRequest request,

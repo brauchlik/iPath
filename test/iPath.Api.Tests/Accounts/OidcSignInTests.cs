@@ -39,6 +39,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Oidc_NoMatch_RegisterPageAndCompletionSignsIn()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("newoidc");
         var userName = TestAccounts.NewUserName("newoidc");
         using var browser = _factory.CreateBrowser();
@@ -128,6 +129,7 @@ public abstract class OidcSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Oidc_SignInAndCompletion_NoLogEventCarriesTheEmailOrTheProviderKey()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("oidclogs");
         var person = FakeExternalIdentity.For(email, provider: LoginProviders.Oidc);
         var logStart = _factory.Logs.Events.Count;

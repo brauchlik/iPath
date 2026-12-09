@@ -78,6 +78,7 @@ public abstract class GoogleSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Google_NoMatch_CompletionCreatesConfirmedAccountWithoutPassword()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("newgoogle");
         var userName = TestAccounts.NewUserName("newgoogle");
         using var browser = _factory.CreateBrowser();
@@ -107,6 +108,7 @@ public abstract class GoogleSignInTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Google_CompleteWithUserNameWithAt_Returns400AndCreatesNothing()
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("atgoogle");
         using var browser = _factory.CreateBrowser();
         await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct, returnUrl: "/welcome");

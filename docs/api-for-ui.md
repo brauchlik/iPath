@@ -31,7 +31,7 @@ applications, approval, terms). P1a adds groups, the case read side, comments an
   - account: register, confirm-email, confirm-email/resend, `email/confirm`, login, logout, password/forgot, password/reset, password/legacy,
     `GET /api/account/password-rules` (A7);
   - external sign-in, per provider (§3): `/api/account/{google|oidc}/`, `/api/account/{google|oidc}/callback`,
-    `/api/account/{google|oidc}/complete`, and `GET /api/account/external-providers` (the providers the sign-in page offers);
+    `/api/account/{google|oidc}/pending`, `/api/account/{google|oidc}/complete`, and `GET /api/account/external-providers` (the providers the sign-in page offers);
   - `GET /api/c/{slug}` (community entry page), `GET /api/registration` (front-page registration), `GET /api/terms/current`;
   - outside `/api`: `/health` (anonymous; `{"status":"Healthy","version":"X.Y.Z"}` and nothing else: no check names, durations or error text; `status` is `Healthy`, `Degraded` or `Unhealthy`, with HTTP 200, 200 and 503 respectively; `version` is the same as `apiVersion` of `GET /api/version`), and `/openapi/v1.json` in Development only.
 
@@ -40,7 +40,7 @@ applications, approval, terms). P1a adds groups, the case read side, comments an
   "too many attempts, wait a minute". Limited are:
   - register, confirm-email, confirm-email/resend, email/confirm (per route), email/change (own budget: `RateLimiting:OwnEmail`, 5 per hour per signed-in account);
   - login, password/legacy, password/forgot, password/reset, password/change;
-  - `{google|oidc}/complete`;
+  - `{google|oidc}/complete`, `{google|oidc}/pending`;
   - apply to join (`POST /api/communities/{id}/applications`).
 
   Also limited: add-member by email (per actor), and with a generous anonymous limit (120 per minute per client) the entry page,
@@ -152,11 +152,20 @@ follows the settings at once (no restart): a provider that is switched off or no
    are allowed; anything else becomes `/`.
 3. **Existing account** (verified email matches): linked automatically, and a "new login linked" mail is sent (it names the provider,
    the OpenID Connect one by its `DisplayName`). See "Account linking by verified email" below.
-4. **New user:** the API redirects to the UI page **`/account/register/{provider}?returnUrl=…`**. The UI posts
-   `POST /api/account/{provider}/complete` with exactly `{userName, firstName, familyName}`. Answers:
+4. **New user:** the API redirects to the UI page **`/account/register/{provider}?returnUrl=…`**, **but only when a normal registration
+   would be open** (the same rule: the system switch "Open sign-up", or a default community that accepts registrations). Otherwise the
+   callback creates no pending sign-in and redirects to `/login?error=Community.RegistrationClosed`. Known accounts (linked, or found by
+   the verified address) are not asked and sign in as before.
+   - `GET /api/account/{provider}/pending` (GOOG2) answers, for the browser that holds the pending external sign-in only,
+     `{email, givenName, familyName, providerDisplayName}` (`Cache-Control: no-store`; rate limited) and nothing else (never the
+     provider's subject id or tokens); `401 Account.ExternalLoginMissing` for anyone else. The page shows `email` read-only ("Verified by
+     {providerDisplayName}") and prefills the names; the e-mail is for display only.
+   The UI posts `POST /api/account/{provider}/complete` with exactly `{userName, firstName, familyName}` (the registered address is
+   always the provider's verified one). Answers:
    - `204`: signed in; the UI navigates to `returnUrl` itself.
    - `400`: validation errors.
    - `409 Account.UserNameTaken`.
+   - `409 Community.RegistrationClosed`: sign-up was closed in the meantime (same code and text as the normal registration).
    - `401 Account.ExternalLoginMissing`: the temporary external cookie expired, or it belongs to another provider than the route (a
      Google identity at `/api/account/oidc/complete`); start again.
 5. **Refusals** redirect to **`/login?error=<code>`** with `Account.Banned`, `Account.Disabled`, `Account.EmailNotConfirmed`,

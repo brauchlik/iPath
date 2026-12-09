@@ -181,6 +181,7 @@ public abstract class OpenSignUpTests(ApiFactory factory)
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task Alert_GoogleSignUp_AlertsSystemAdmins()
     {
+        await PrepareAsync(openSignUp: true, defaultCommunity: null);
         var (_, systemAdmin) = await AdminAsync();
         _factory.Time.Advance(TimeSpan.FromHours(2));
         var before = await AlertRowsAsync(systemAdmin.Email);

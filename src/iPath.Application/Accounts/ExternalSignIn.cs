@@ -1,4 +1,5 @@
 using iPath.Application.Abstractions;
+using iPath.Application.Communities;
 using iPath.Application.Mail;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
@@ -61,7 +62,10 @@ public static class ExternalSignInHandler
         var user = await users.FindByEmailAsync(identity.Email);
         if (user is null)
         {
-            return new ExternalSignInOutcome(UserId: null);
+            // GOOG2: a new person follows the Open sign-up rule of the normal registration, at the earliest point: when it is closed
+            // there is no pending sign-in and no "Complete your account" page. A known account (above and below) is not asked.
+            var open = await RegistrationCommunity.ResolveAsync(db, null, ct);
+            return open.IsFailure ? open.Error : new ExternalSignInOutcome(UserId: null);
         }
 
         if (user.Status != AccountStatus.Active)
@@ -131,6 +135,13 @@ public static class CompleteExternalRegistrationHandler
             || await users.FindByEmailAsync(identity.Email) is not null)
         {
             return AccountErrors.EmailTaken;
+        }
+
+        // GOOG2: a pending sign-in from before the switch was turned off must not still create an account.
+        var open = await RegistrationCommunity.ResolveAsync(db, null, ct);
+        if (open.IsFailure)
+        {
+            return open.Error;
         }
 
         var email = AccountRules.ValidEmail(identity.Email);

@@ -152,6 +152,7 @@ public abstract class LoginIdentifierTests(ApiFactory factory)
 
     private async Task<HttpResponseMessage> GoogleCompleteAsync(HttpClient browser, string email)
     {
+        await _factory.OpenFrontPageRegistrationAsync();
         await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct, returnUrl: "/welcome");
         return await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("newgoogle") }, Ct);
     }

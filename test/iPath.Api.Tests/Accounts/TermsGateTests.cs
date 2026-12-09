@@ -179,6 +179,7 @@ public abstract class TermsGateTests(ApiFactory factory, LegacyMySql legacy)
             return (browser, imported.Id);
         }
 
+        await _factory.OpenFrontPageRegistrationAsync();
         var email = Mailpit.Recipient("gategoogle");
         (await browser.ExternalSignInAsync(FakeExternalIdentity.For(email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await browser.PostAsJsonAsync("/api/account/google/complete", new { userName = TestAccounts.NewUserName("gategoogle") }, Ct))
