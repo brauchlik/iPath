@@ -5,6 +5,8 @@ import { takeLinkFragment } from './account/linkFragment';
 import { installClientErrorListeners } from './feedback/recent';
 import { i18n, startLocale } from './i18n';
 import { createAppRouter } from './router';
+import { followAccountLanguage } from './session/accountLanguage';
+import { refreshSystemStatus } from './session/useSystemStatus';
 import { installUpdateReload } from './session/updateReload';
 import { useRegistration } from './account/useRegistration';
 import { useSession } from './session/useSession';
@@ -25,7 +27,9 @@ window.addEventListener('hashchange', () => {
 });
 
 // Loaded before the first paint, so "Create an account" does not pop in a moment later.
-await Promise.all([startLocale(), useSession().refresh(), useRegistration().ready()]);
+await Promise.all([startLocale(), useSession().refresh(), refreshSystemStatus(), useRegistration().ready()]);
+// UIMOB2: a signed-in session starts in the account's language (when it has one and the system still offers it).
+await followAccountLanguage();
 
 // Unstyled: PrimeVue only brings behaviour; the look is ours (admin.css). Components are imported where they are used.
 const router = createAppRouter();

@@ -1,6 +1,7 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Authorization;
 using iPath.Application.Communities;
+using iPath.Application.Notifications;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
 using Microsoft.AspNetCore.Identity;
@@ -34,7 +35,8 @@ public sealed record ProfileDto(
     bool IsConsultant,
     ProfileCompleteness Completeness,
     bool AllowInAppMessages = true,
-    string Version = "0")
+    string Version = "0",
+    string? Language = null)
 {
     public static ProfileDto From(UserProfile profile, AccountSettings settings) => new(
         profile.FirstName,
@@ -51,7 +53,8 @@ public sealed record ProfileDto(
         profile.IsConsultant,
         ProfileCompleteness.Of(profile, settings),
         !profile.InAppMessagesBlocked,
-        profile.Version);
+        profile.Version,
+        profile.MailLanguage);
 }
 
 public sealed record GetMyProfile : IQuery<Result<ProfileDto, Error>>;
@@ -94,10 +97,29 @@ public sealed record UpdateMyProfile(
     string? Title = null,
     bool? IsConsultant = null,
     bool? AllowInAppMessages = null,
-    string? Version = null)
+    string? Version = null,
+    string? Language = null)
 {
     // N1a, H1: null (left out by the client) keeps the stored preference and the stored Consultant flag.
     public bool? InAppMessagesBlocked => AllowInAppMessages is { } allow ? !allow : null;
+}
+
+// UIMOB2: the account language, one setting for the UI and the mails that exist in more than English. It is stored as the profile's
+// MailLanguage (NOTIF2; no new field, existing rows keep working). null in the request keeps it, "" clears it (no language: the browser's choice, English mails), en, de or fr is stored.
+internal static class AccountLanguage
+{
+    public static readonly Error Invalid = Error.Validation("Profile.LanguageInvalid", "language", "The language must be en, de or fr.");
+
+    // The choice is checked before anything of the profile changes.
+    public static Result<(bool Touched, string? Language), Error> Check(string? requested) => MailLanguageChoice.Check(requested, Invalid);
+
+    public static void Apply(UserProfile profile, (bool Touched, string? Language) choice)
+    {
+        if (choice.Touched && profile.MailLanguage != choice.Language)
+        {
+            profile.SetMailLanguage(choice.Language);
+        }
+    }
 }
 
 public static class UpdateMyProfileHandler
@@ -117,6 +139,12 @@ public static class UpdateMyProfileHandler
         }
 
         var id = actor.Value.UserId;
+
+        var language = AccountLanguage.Check(command.Language);
+        if (language.IsFailure)
+        {
+            return language.Error;
+        }
 
         var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.Id == id, ct);
         var isNew = profile is null;
@@ -146,6 +174,8 @@ public static class UpdateMyProfileHandler
         {
             return updated.Error;
         }
+
+        AccountLanguage.Apply(profile, language.Value);
 
         if (isNew)
         {
@@ -228,6 +258,12 @@ public static class UpdateUserProfileHandler
         }
 
         var v = command.Values;
+        var language = AccountLanguage.Check(v.Language);
+        if (language.IsFailure)
+        {
+            return language.Error;
+        }
+
         var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.Id == command.UserId, ct);
         var isNew = profile is null;
         profile ??= UserProfile.Empty(command.UserId);
@@ -245,6 +281,8 @@ public static class UpdateUserProfileHandler
         {
             return updated.Error;
         }
+
+        AccountLanguage.Apply(profile, language.Value);
 
         if (allowed.Value.UserId != command.UserId)
         {

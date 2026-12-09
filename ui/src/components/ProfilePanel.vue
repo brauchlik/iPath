@@ -2,6 +2,10 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getUserProfile, putUserProfile, type FullProfile } from '../api/admin';
+import { setLocale } from '../i18n';
+import { isLocale, localeNames, supportedLocales } from '../i18n/locale';
+import { useSession } from '../session/useSession';
+import { offeredLocales, useSystemStatus } from '../session/useSystemStatus';
 import CountryField from './CountryField.vue';
 import StickySaveBar from './StickySaveBar.vue';
 
@@ -9,7 +13,20 @@ import StickySaveBar from './StickySaveBar.vue';
 // admin may read and change the full profile; the server decides (anyone else gets "not found").
 const props = defineProps<{ userId: string; version?: string }>();
 const emit = defineEmits<{ saved: [profile: FullProfile] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const session = useSession();
+const systemStatus = useSystemStatus();
+// UIMOB2: the account language, on the person's own profile only. While none is saved the select shows the language of the page; that is shown, not saved, until Save.
+const own = computed(() => session.me.value?.account.id === props.userId);
+const languageShown = computed(() => form.value?.language ?? locale.value);
+const languages = computed(() => offeredLocales(supportedLocales, systemStatus.value.activeLanguages, languageShown.value));
+// Choosing it changes the UI at once; it is saved with the rest.
+async function chooseLanguage(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  if (!form.value || !isLocale(value)) return;
+  form.value = { ...form.value, language: value };
+  await setLocale(value);
+}
 const status = ref<'loading' | 'ready' | 'error'>('loading');
 const original = ref<FullProfile | null>(null);
 const form = ref<FullProfile | null>(null);
@@ -46,6 +63,7 @@ async function save() {
   original.value = result.data;
   form.value = { ...result.data };
   message.value = t('profile.saved');
+  if (own.value) await session.refresh();
   emit('saved', result.data);
 }
 
@@ -77,6 +95,12 @@ watch(() => props.version, (version) => {
         <div class="fld2"><label for="pp-title">{{ t('profile.title') }}</label><input id="pp-title" v-model="form.title" maxlength="100"></div>
         <div class="fld2"><label for="pp-spec">{{ t('profile.specialisation') }}</label><input id="pp-spec" v-model="form.specialisation" maxlength="200"></div>
         <label class="check"><input v-model="form.isConsultant" type="checkbox" data-testid="profile-consultant"> {{ t('profile.consultant') }}</label>
+        <div v-if="own" class="fld2">
+          <label for="pp-language">{{ t('profile.language') }}</label>
+          <select id="pp-language" :value="languageShown" data-testid="profile-language" @change="chooseLanguage">
+            <option v-for="code in languages" :key="code" :value="code" :lang="code">{{ localeNames[code] }}</option>
+          </select>
+        </div>
         <div class="sub">{{ t('profile.contact') }}</div>
         <div class="fld2"><label for="pp-org">{{ t('profile.organisation') }}</label><input id="pp-org" v-model="form.organisation" maxlength="200"></div>
         <div class="fld2"><label for="pp-phone">{{ t('profile.phone') }}</label><input id="pp-phone" v-model="form.phone" maxlength="50" data-testid="profile-phone"></div>

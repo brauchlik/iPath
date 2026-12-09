@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { startLocale } from '../i18n';
 import { badgeText, badgeTitle } from '../content/badgeCount';
 import { useGroups } from '../content/useGroups';
 import { useNotifications } from '../notifications/useNotifications';
@@ -49,8 +50,11 @@ watch(
   },
   { immediate: true },
 );
+// UIMOB2: the language chosen in a switcher could not be saved to the account (the browser keeps the choice).
+const languageFailed = ref(false);
 watch(() => route.fullPath, () => {
   drawerOpen.value = false;
+  languageFailed.value = false;
 });
 
 // UIMOB2: under 760 px the ADMINISTRATION section folds: closed by default, open on an admin page, the choice kept in the browser. Wider, it is always open and has no toggle.
@@ -112,6 +116,8 @@ async function signOut() {
     menuOpen.value = false;
     forget();
     forgetNewFeedback();
+    // Signed-out pages use the browser's choice again, not the account's language.
+    await startLocale();
     await router.push('/');
   } else {
     signOutFailed.value = true;
@@ -163,7 +169,7 @@ onBeforeUnmount(() => {
       </button>
       <RouterLink to="/" class="brand"><BrandWordmark /></RouterLink>
       <nav class="util-nav shell-util" :aria-label="t('common.siteLinks')" data-testid="util-tab">
-        <span class="util"><Icon name="language" size="16" /><LanguageSwitcher /></span>
+        <span class="util"><Icon name="language" size="16" /><LanguageSwitcher @failed="languageFailed = true" /></span>
         <RouterLink class="util" to="/about" data-testid="util-about">{{ t('shell.util.about') }}</RouterLink>
         <RouterLink class="util" to="/help" data-testid="util-help">{{ t('shell.util.help') }}</RouterLink>
         <button type="button" class="util utilbtn" data-testid="util-signout" @click="signOut">{{ t('shell.signOut') }}</button>
@@ -183,7 +189,7 @@ onBeforeUnmount(() => {
           </div>
           <!-- UIMOB2: the language lives here, reachable from every page on a phone and on the desktop (the drawer has no copy of it). -->
           <div class="mrow langmenu" data-testid="menu-language-row">
-            <LanguageSwitcher labelled testid="menu-language" />
+            <LanguageSwitcher labelled testid="menu-language" @failed="languageFailed = true" />
           </div>
           <RouterLink class="mitem" to="/profile" @click="menuOpen = false">{{ t('shell.nav.myProfile') }}</RouterLink>
           <RouterLink class="mitem" to="/my/notification-settings" data-testid="menu-notification-settings" @click="menuOpen = false">{{ t('notif.page.title') }}</RouterLink>
@@ -196,6 +202,9 @@ onBeforeUnmount(() => {
     </header>
     <NoticeBox :visible="signOutFailed">
       <span>{{ t('common.error.generic') }}</span>
+    </NoticeBox>
+    <NoticeBox :visible="languageFailed">
+      <span data-testid="language-save-failed">{{ t('shell.languageSaveFailed') }}</span>
     </NoticeBox>
     <div class="shell-body" :class="{ drawer: drawerOpen }">
       <nav id="shell-nav" ref="nav" class="side" :aria-label="t('shell.nav.label')" data-testid="sidebar">

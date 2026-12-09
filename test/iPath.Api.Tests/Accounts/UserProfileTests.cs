@@ -136,6 +136,36 @@ public abstract class UserProfileTests(ApiFactory factory)
         stored.Data.Phone.Should().BeNull("PUT replaces every field");
     }
 
+    // UIMOB2: the account language is the profile's stored mail language: it round-trips, an omitted one is kept, "" clears it, an unsupported code is rejected and changes nothing.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task UpdateProfile_Language_RoundTrips_IsKept_Cleared_AndAnUnsupportedCodeIsRejected()
+    {
+        var (client, account) = await _factory.SignedInClientAsync("proflang", Ct);
+        var stored = () => _factory.WithDbContextAsync(db => db.UserProfiles.AsNoTracking().SingleAsync(p => p.Id == account.Id, Ct));
+        var version = async () => (await client.GetFromJsonAsync<JsonObject>("/api/account/profile", Ct))!["version"]!.GetValue<string>();
+
+        (await client.GetFromJsonAsync<JsonObject>("/api/account/profile", Ct))!["language"].Should().BeNull("a new account has no language");
+
+        (await client.PutProfileAsync("/api/account/profile", new { firstName = "Lang", familyName = "Test", language = "DE " }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetFromJsonAsync<JsonObject>("/api/account/profile", Ct))!["language"]!.GetValue<string>().Should().Be("de");
+        (await stored()).Data.MailLanguage.Should().Be("de", "the stored property is the one the new-case mail reads");
+        (await client.GetFromJsonAsync<JsonObject>("/api/users/me/notification-settings", Ct))!["mailLanguage"]!.GetValue<string>().Should().Be("de");
+
+        (await client.PutProfileAsync("/api/account/profile", new { firstName = "Lang", familyName = "Test2" }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await stored()).Data.MailLanguage.Should().Be("de", "a PUT without language keeps it");
+
+        var rejected = await client.PutAsJsonAsync("/api/account/profile", new { firstName = "Lang", familyName = "Test3", language = "xx", version = await version() }, Ct);
+        rejected.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await rejected.Content.ReadAsStringAsync(Ct)).Should().Contain("language");
+        var after = await stored();
+        after.Data.MailLanguage.Should().Be("de");
+        after.Data.FamilyName.Should().Be("Test2", "nothing of a rejected PUT is saved");
+
+        (await client.PutProfileAsync("/api/account/profile", new { firstName = "Lang", familyName = "Test2", language = "" }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await stored()).Data.MailLanguage.Should().BeNull();
+        (await client.GetFromJsonAsync<JsonObject>("/api/account/profile", Ct))!["language"].Should().BeNull();
+    }
+
     private async Task<Guid> NewPersonAsync(D1Scene scene)
     {
         var account = await _factory.CreateAccountAsync("profperson", Ct);

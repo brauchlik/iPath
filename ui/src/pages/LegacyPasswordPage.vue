@@ -12,6 +12,7 @@ import PasswordRules from '../components/PasswordRules.vue';
 import PublicLayout from '../components/PublicLayout.vue';
 import NoticeBox from '../components/NoticeBox.vue';
 import TextField from '../components/TextField.vue';
+import { followAccountLanguage } from '../session/accountLanguage';
 import { useSession } from '../session/useSession';
 
 // Mockup 05, "Old weak password". The router opens this page only while the step is in memory.
@@ -77,6 +78,7 @@ async function submit() {
   if (result.ok) {
     endLegacyStep();
     await session.refresh();
+    await followAccountLanguage();
     busy.value = false;
     await router.replace('/');
     return;

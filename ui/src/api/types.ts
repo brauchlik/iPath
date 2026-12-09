@@ -51,6 +51,8 @@ export interface Me {
     firstName: string | null;
     familyName: string | null;
     initials: string | null;
+    // UIMOB2: the account language (en, de, fr), null when none is set.
+    language: string | null;
     completeness: { complete: boolean; missing: string[] };
   };
   memberships: { communityId: string; name: string; slug: string; role: 'Member' | 'Admin' }[];

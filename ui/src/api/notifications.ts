@@ -22,8 +22,9 @@ export const sendMessage = (userId: string, text: string, caseId: string | null)
 // NOTIF1: the caller's own settings; the group routes name the group only, never a person.
 export const getNotificationSettings = () => request<NotificationSettings>('GET', '/api/users/me/notification-settings');
 
-export const putNotificationSettings = (bodySiteCodes: string[], emailTaskAlerts: boolean, caseTypes: string[], mailLanguage: string) =>
-  request<NotificationSettings>('PUT', '/api/users/me/notification-settings', { bodySiteCodes, emailTaskAlerts, caseTypes, mailLanguage });
+// UIMOB2: the mail language is the account language now (the profile's Language); this call leaves it out, so it stays as it is.
+export const putNotificationSettings = (bodySiteCodes: string[], emailTaskAlerts: boolean, caseTypes: string[]) =>
+  request<NotificationSettings>('PUT', '/api/users/me/notification-settings', { bodySiteCodes, emailTaskAlerts, caseTypes });
 
 export const getGroupSubscriptions = () => request<GroupSubscription[]>('GET', '/api/users/me/group-subscriptions');
 
