@@ -1762,6 +1762,8 @@
   "error.Questionnaire.UsageLinked": "L'usage ne peut pas changer tant qu'une communauté ou un groupe lie ce questionnaire. Retirez d'abord les liens.",
   "notif.dialog.title": "Notifications",
   "notif.dialog.open": "Notifications pour ce groupe",
+  "notif.bell.on": "activées",
+  "notif.bell.off": "désactivées",
   "notif.sources": "Me prévenir pour",
   "notif.source.newCase": "Un nouveau cas",
   "notif.source.commentOnAnyCase": "Un nouveau commentaire sur n'importe quel cas du groupe",

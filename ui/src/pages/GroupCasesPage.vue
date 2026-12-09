@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { getGroup, markGroupRead } from '../api/content';
+import { getGroupSubscriptions } from '../api/notifications';
 import type { CasePage, GroupDetails, GroupSettingsValues } from '../api/types';
 import { resolveActions } from '../content/actions';
 import type { LevelMove } from '../content/browse';
@@ -12,6 +13,7 @@ import { draftNotice } from '../content/draftNotice';
 import { isStreamOpen } from '../content/liveUpdates';
 import { useGroups } from '../content/useGroups';
 import { useLevelKeys } from '../content/useLevelKeys';
+import { anySourceOn } from '../notifications/subscriptionText';
 import { pageTitle } from '../session/pageTitle';
 import { isSystemAdmin } from '../session/adminRoles';
 import { useSession } from '../session/useSession';
@@ -33,6 +35,7 @@ const router = useRouter();
 const session = useSession();
 const { activeGroupId, groups, refreshCounts } = useGroups();
 
+const bellLabel = computed(() => `${t('notif.dialog.open')}: ${t(bellOn.value ? 'notif.bell.on' : 'notif.bell.off')}`);
 const groupId = computed(() => String(route.params.groupId));
 const status = ref<'loading' | 'ready' | 'notFound' | 'error'>('loading');
 const errorKey = ref('');
@@ -45,6 +48,8 @@ const dialog = ref<'settings' | 'members' | 'markRead' | 'notifications' | null>
 // ?case=: the case the case page's Up came back from, highlighted and focused.
 const highlight = computed(() => (typeof route.query.case === 'string' ? route.query.case : null));
 const notice = ref<{ caseId: string } | null>(null);
+// GRPBELL1: does the person get anything for this group (any source, any channel)? Read from the list the dialog loads; refreshed when the dialog closes.
+const bellOn = ref(false);
 const blindLabels = {
   Never: 'shell.group.blind.Never',
   Optional: 'shell.group.blind.Optional',
@@ -116,10 +121,24 @@ async function load() {
   const wasLoading = status.value === 'loading';
   group.value = details.data;
   status.value = 'ready';
+  if (details.data.access.isMember) void loadBell();
+  else bellOn.value = false;
   pageTitle.value = { text: details.data.name };
   if (wasLoading && (document.activeElement === null || document.activeElement === document.body)) {
     block.value?.focusHeading();
   }
+}
+
+async function loadBell() {
+  const requested = groupId.value;
+  const result = await getGroupSubscriptions();
+  if (requested !== groupId.value) return;
+  bellOn.value = result.ok && anySourceOn(result.data.find((s) => s.groupId === requested)?.sources);
+}
+
+function notificationsClosed() {
+  dialog.value = null;
+  void loadBell();
 }
 
 async function confirmMarkRead() {
@@ -196,10 +215,10 @@ onBeforeUnmount(() => {
               <Icon name="check" size="18" /> {{ t('shell.caseList.markAll') }}
             </button>
             <button
-              v-if="group.access.isMember" type="button" class="chip" :title="t('notif.dialog.open')" :aria-label="t('notif.dialog.open')"
-              data-testid="group-notifications" @click="dialog = 'notifications'"
+              v-if="group.access.isMember" type="button" class="chip bell" :class="{ on: bellOn }" :title="bellLabel" :aria-label="bellLabel"
+              :data-state="bellOn ? 'on' : 'off'" data-testid="group-notifications" @click="dialog = 'notifications'"
             >
-              <Icon name="notifications" size="18" /> {{ t('notif.dialog.title') }}
+              <Icon name="notifications" size="18" /><span v-if="bellOn" class="dot" aria-hidden="true" />
             </button>
           </template>
         </CaseList>
@@ -210,7 +229,7 @@ onBeforeUnmount(() => {
         <ModalDialog v-if="dialog === 'members'" :title="t('shell.groupActions.members')" :subtitle="group.name" wide @close="dialog = null">
           <MembershipGrid view="groupMembers" :owner-id="group.id" :scope-name="group.communityName" testid="group-members" :address="false" @saved="membersChanged" />
         </ModalDialog>
-        <SubscriptionDialog v-if="dialog === 'notifications'" :group-id="group.id" :group-name="group.name" @close="dialog = null" />
+        <SubscriptionDialog v-if="dialog === 'notifications'" :group-id="group.id" :group-name="group.name" @close="notificationsClosed" />
         <ConfirmDialog
           v-if="dialog === 'markRead'" :title="t('shell.caseList.markAll')" :message="t('shell.caseList.markAllConfirm', { n: unreadCount })"
           :confirm-label="t('shell.caseList.markAllButton')" @confirm="confirmMarkRead" @cancel="dialog = null"
@@ -219,3 +238,9 @@ onBeforeUnmount(() => {
     </main>
   </AppShell>
 </template>
+
+<style scoped>
+/* GRPBELL1: icon only (fits the toolbar on a phone). On: the accent fill of an active chip and a dot on the bell, so the two states differ by shape and fill, not by colour alone. */
+.bell { position: relative; display: inline-flex; align-items: center; padding: 5px 8px; }
+.bell .dot { position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--accent-soft); }
+</style>
