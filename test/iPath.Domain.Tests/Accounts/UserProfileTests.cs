@@ -87,6 +87,17 @@ public sealed class UserProfileTests
         profile.EmailUnreadMessages.Should().BeTrue();
     }
 
+    // NOTIF3: a profile JSON stored before the two switches existed has no such properties: it reads as e-mail OFF (opt-in), never on.
+    [Fact(Timeout = 60_000)]
+    public void ProfileData_StoredBeforeTheMailSwitches_ReadsAsOff()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<ProfileData>("{\"FirstName\":\"Ada\",\"EmailTaskAlerts\":false,\"NotificationBodySites\":[\"C34\"]}")!;
+
+        old.EmailNewCases.Should().BeFalse();
+        old.EmailUnreadMessages.Should().BeFalse();
+        old.FirstName.Should().Be("Ada");
+    }
+
     [Fact(Timeout = 60_000)]
     public void Update_FieldTooLong_ReturnsErrorAndChangesNothing()
     {

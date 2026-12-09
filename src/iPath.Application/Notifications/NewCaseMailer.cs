@@ -14,7 +14,7 @@ namespace iPath.Application.Notifications;
 // from the bell (RecipientSettings.GetsNewCaseMail: opt-in, the group's own choice else the profile default, both off unless switched on; the body-site and
 // case-type filters are shared with the bell); the callers already restricted the people to those who can act and see the published case, not the person
 // who published it. On top of that: not the case's
-// owner (the author needs no mail about their own case), not a person whose daily summary for the group is on (the summary counts the case instead),
+// owner (the author needs no mail about their own case), not a person whose daily summary for the group is on and who got the bell row (the summary counts the case instead),
 // alerts not suspended, an address, and mail sending possible. The mails are queued in the handler's unit of work, as TaskMailer does, so a rolled-back
 // publication sends nothing and the sender (the job worker) writes them off the request path.
 //
@@ -35,11 +35,11 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
     // A mail is a side channel: whatever fails here never fails the publication (as AutoAssignment). Every read comes before the first mail row is added, so a
     // failure leaves nothing half done. The log line holds the exception type, the case id and the counts, never an address.
     internal async Task QueueAsync(
-        IAppDbContext db, UserManager<User> users, RecipientSettings settings, Case @case, IReadOnlyCollection<Guid> recipients, DateTimeOffset now, CancellationToken ct)
+        IAppDbContext db, UserManager<User> users, RecipientSettings settings, Case @case, IReadOnlyCollection<Guid> recipients, IReadOnlySet<Guid> withBellRow, DateTimeOffset now, CancellationToken ct)
     {
         try
         {
-            await QueueCoreAsync(db, users, settings, @case, recipients, now, ct);
+            await QueueCoreAsync(db, users, settings, @case, recipients, withBellRow, now, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -48,9 +48,11 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
     }
 
     private async Task QueueCoreAsync(
-        IAppDbContext db, UserManager<User> users, RecipientSettings settings, Case @case, IReadOnlyCollection<Guid> recipients, DateTimeOffset now, CancellationToken ct)
+        IAppDbContext db, UserManager<User> users, RecipientSettings settings, Case @case, IReadOnlyCollection<Guid> recipients, IReadOnlySet<Guid> withBellRow, DateTimeOffset now, CancellationToken ct)
     {
-        var candidates = recipients.Where(id => id != @case.OwnerId && !settings.WantsDailySummary(id)).ToList();
+        // The daily summary replaces the per-case mail only for a case it counts, and it counts bell rows: a person with the summary on but no bell row for this
+        // case (bell source off or filtered) would get neither, so they get the mail (NOTIF3, review S3).
+        var candidates = recipients.Where(id => id != @case.OwnerId && !(settings.WantsDailySummary(id) && withBellRow.Contains(id))).ToList();
         if (candidates.Count == 0)
         {
             return;

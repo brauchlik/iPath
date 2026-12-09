@@ -130,6 +130,9 @@ public sealed class GroupSubscription : AuditableEntity
 {
     private const string CaseTypePrefix = "type:";
 
+    // NOTIF3: the two e-mail bits together.
+    public const NotificationSources MailSources = NotificationSources.NewCaseMail | NotificationSources.NewCaseMailOwn;
+
     // The bell defaults. The mail bits are deliberately not here (NOTIF3: e-mail is opt-in).
     public const NotificationSources DefaultSources = NotificationSources.NewCase | NotificationSources.CommentOnMyCase;
 
@@ -166,6 +169,14 @@ public sealed class GroupSubscription : AuditableEntity
 
     // The daily summary counts the events created after this. Set when the summary is switched on, moved forward by each mail.
     public DateTimeOffset? SummarySince { get; private set; }
+
+    // NOTIF3: the one function that decides the e-mail for new cases of a person in a group: the row's own choice when it carries one (NewCaseMailOwn), else
+    // the profile default. The settings answers (list and PUT) and the mailer (RecipientSettings.WantsNewCaseMail) all read it, so what the page shows is what is sent.
+    // rowSources: the stored row's sources, null when the person has no row.
+    public static (bool On, bool UsesProfile) EffectiveNewCaseMail(NotificationSources? rowSources, bool profileOn) =>
+        rowSources is { } sources && sources.HasFlag(NotificationSources.NewCaseMailOwn)
+            ? (sources.HasFlag(NotificationSources.NewCaseMail), false)
+            : (profileOn, true);
 
     public static GroupSubscription Create(Guid id, Guid userId, Guid groupId) => new(id, userId, groupId);
 

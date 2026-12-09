@@ -472,7 +472,7 @@ internal static class CaseNotifications
         }
 
         var mailed = recipients.Where(id => settings.GetsNewCaseMail(id, @case.BodySiteCode, @case.CaseType)).ToList();
-        await mailer.QueueAsync(db, users, settings, @case, mailed, now, ct);
+        await mailer.QueueAsync(db, users, settings, @case, mailed, told.ToHashSet(), now, ct);
     }
 
     private static Task<bool> IsSystemAdminAsync(IAppDbContext db, Guid userId, CancellationToken ct) =>

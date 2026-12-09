@@ -246,11 +246,11 @@ internal static class GroupSubscriptions
         var useProfile = row?.UseProfileFilter ?? true;
         IReadOnlyList<string> own = row?.BodySiteCodes ?? [];
         IReadOnlyList<string> ownTypes = row?.CaseTypeCodes ?? [];
-        var mailUsesProfile = !sources.HasFlag(NotificationSources.NewCaseMailOwn);
+        var mail = GroupSubscription.EffectiveNewCaseMail(row?.Sources, profileMail);
         return new GroupSubscriptionDto(
-            groupId, groupName, communityName, NotificationSourcesDto.Of(sources) with { NewCaseMail = mailUsesProfile ? profileMail : sources.HasFlag(NotificationSources.NewCaseMail) },
+            groupId, groupName, communityName, NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On },
             useProfile, own, useProfile ? profileFilter : own, row?.DailySummary ?? false, row is null,
-            ownTypes, useProfile ? profileCaseTypes : ownTypes, groupCaseTypes, mailUsesProfile);
+            ownTypes, useProfile ? profileCaseTypes : ownTypes, groupCaseTypes, mail.UsesProfile);
     }
 }
 
@@ -278,7 +278,8 @@ public static class ListMyGroupSubscriptionsHandler
 // 404 Group.NotFound unless the caller is an effective member (the same answer as for an unknown id). Values equal to the defaults store no row.
 // NOTIF2: CaseTypes is the group's own case-type filter beside FilterCodes (the body-site list); both are read only while UseProfileFilter is off.
 // NOTIF3: MailUsesProfile (default true) says the e-mail for new cases follows the profile default; false makes Sources.NewCaseMail the group's own choice,
-// which beats the profile default (on or off). A row exists only while something differs from the defaults, so an own mail choice (even "off") keeps one.
+// which beats the profile default (on or off). Left out, the stored row's own mail choice stays as it is (an older client's bell-only save keeps it); a body
+// without Sources is the reset and follows the profile. A row exists only while something differs from the defaults, so an own mail choice (even "off") keeps one.
 public sealed record SetGroupSubscription(
     Guid GroupId,
     NotificationSourcesDto? Sources,
@@ -321,11 +322,25 @@ public static class SetGroupSubscriptionHandler
             return caseTypes.Error;
         }
 
-        var mailUsesProfile = command.MailUsesProfile ?? true;
-        var sources = command.Sources?.ToFlags(mailUsesProfile) ?? GroupSubscription.DefaultSources;
+        var row = await db.GroupSubscriptions.SingleOrDefaultAsync(s => s.UserId == userId && s.GroupId == command.GroupId, ct);
+        // NOTIF3 (review S1): a body without mailUsesProfile must not drop the person's own mail choice (an old client's bell-only save): the stored row's mail bits
+        // stay. Only a bare body (no sources, the documented reset) or a person without a row follows the profile default.
+        NotificationSources sources;
+        if (command.Sources is null)
+        {
+            sources = GroupSubscription.DefaultSources;
+        }
+        else if (command.MailUsesProfile is { } usesProfile)
+        {
+            sources = command.Sources.ToFlags(usesProfile);
+        }
+        else
+        {
+            sources = command.Sources.ToFlags(true) | ((row?.Sources ?? NotificationSources.None) & GroupSubscription.MailSources);
+        }
+
         var useProfile = command.UseProfileFilter ?? true;
         var summary = command.DailySummary ?? false;
-        var row = await db.GroupSubscriptions.SingleOrDefaultAsync(s => s.UserId == userId && s.GroupId == command.GroupId, ct);
         var isDefault = GroupSubscription.IsDefault(sources, useProfile, codes.Value, caseTypes.Value, summary);
         if (isDefault)
         {
@@ -348,10 +363,11 @@ public static class SetGroupSubscriptionHandler
         // The answer is built from what is being saved, so it reads right before the commit.
         var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == userId, ct);
         var current = (await GroupSubscriptions.ListAsync(db, userId, command.GroupId, ct)).Single();
+        var mail = GroupSubscription.EffectiveNewCaseMail(sources, profile?.EmailNewCases ?? false);
         return current with
         {
-            Sources = NotificationSourcesDto.Of(sources) with { NewCaseMail = mailUsesProfile ? profile?.EmailNewCases ?? false : sources.HasFlag(NotificationSources.NewCaseMail) },
-            MailUsesProfile = mailUsesProfile,
+            Sources = NotificationSourcesDto.Of(sources) with { NewCaseMail = mail.On },
+            MailUsesProfile = mail.UsesProfile,
             UseProfileFilter = useProfile,
             FilterCodes = codes.Value,
             EffectiveFilterCodes = useProfile ? profile?.NotificationBodySites ?? [] : codes.Value,
@@ -443,9 +459,7 @@ internal sealed class RecipientSettings(
     // a row that only changed the bell (or the filters, or the summary) carries no own mail choice, so it neither turns the mail off nor on and the profile
     // default still counts. A row from before NOTIF3 has none either: no mail unless the profile default is on.
     public bool WantsNewCaseMail(Guid userId) =>
-        rows.TryGetValue(userId, out var row) && row.Sources.HasFlag(NotificationSources.NewCaseMailOwn)
-            ? row.Sources.HasFlag(NotificationSources.NewCaseMail)
-            : profileNewCaseMail.Contains(userId);
+        GroupSubscription.EffectiveNewCaseMail(rows.TryGetValue(userId, out var row) ? row.Sources : null, profileNewCaseMail.Contains(userId)).On;
 
     // The e-mail channel of the same event: its own source, the same two filters as the bell (one filter per person and group, shared by both channels).
     public bool GetsNewCaseMail(Guid userId, string? caseBodySite, string? caseType) =>

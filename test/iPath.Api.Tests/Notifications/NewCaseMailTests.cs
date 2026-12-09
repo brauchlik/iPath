@@ -463,6 +463,66 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await NewCaseMailCountAsync(legacy)).Should().Be(1, "the row follows the profile default once it is on");
     }
 
+    // NOTIF3 review S1: a PUT without mailUsesProfile (an older client's bell-only save) keeps the person's own mail choice; with the profile default on, a group
+    // set to its own "off" stays off. A person without a row still follows the profile; a body without sources is the reset and follows it too.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task GroupSubscriptionPut_WithoutMailUsesProfile_KeepsTheStoredOwnMailChoice()
+    {
+        var s = await SceneAsync("nc3-keep");
+        var offStays = await MemberAsync(s, "nc3-keep-off");
+        var onStays = await MemberAsync(s, "nc3-keep-on", optIn: false);
+        var noRow = await MemberAsync(s, "nc3-keep-norow");
+        var reset = await MemberAsync(s, "nc3-keep-reset");
+        await SubscribeAsync(offStays, s.Group, mail: false);
+        await SubscribeAsync(onStays, s.Group, mail: true);
+        await SubscribeAsync(reset, s.Group, mail: false);
+
+        foreach (var person in new[] { offStays, onStays, noRow })
+        {
+            var old = await person.Client.PutAsJsonAsync(
+                $"/api/groups/{s.Group}/subscription",
+                new { sources = new { newCase = false, commentOnAnyCase = true, commentOnMyCase = true }, useProfileFilter = true, filterCodes = Array.Empty<string>(), dailySummary = false },
+                Ct);
+            old.StatusCode.Should().Be(HttpStatusCode.OK, await old.Content.ReadAsStringAsync(Ct));
+        }
+
+        (await reset.Client.PutAsJsonAsync($"/api/groups/{s.Group}/subscription", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var off = await GroupSubscriptionAsync(offStays, s.Group);
+        off["mailUsesProfile"]!.GetValue<bool>().Should().BeFalse();
+        off["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeFalse();
+        off["sources"]!["newCase"]!.GetValue<bool>().Should().BeFalse("the bell change was saved");
+        (await GroupSubscriptionAsync(onStays, s.Group))["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeTrue();
+        (await GroupSubscriptionAsync(noRow, s.Group))["mailUsesProfile"]!.GetValue<bool>().Should().BeTrue();
+        (await GroupSubscriptionAsync(reset, s.Group))["mailUsesProfile"]!.GetValue<bool>().Should().BeTrue("a body without sources is the reset");
+
+        await PublishAsync(s, caseType: "biopsy", site: null);
+
+        (await NewCaseMailCountAsync(offStays)).Should().Be(0, "the own off was not turned back to the profile default (on)");
+        (await NewCaseMailCountAsync(onStays)).Should().Be(1);
+        (await NewCaseMailCountAsync(noRow)).Should().Be(1, "no row: follows the profile default");
+        (await NewCaseMailCountAsync(reset)).Should().Be(1, "the reset follows the profile default");
+    }
+
+    // NOTIF3 review S3: the daily summary counts bell rows, so it replaces the per-case mail only for a person who got the bell row. Bell off + mail on + summary on:
+    // no bell row, nothing for the summary to count, so the mail is sent; bell on + mail on + summary on: the summary counts the case, no mail.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_SummaryOn_ReplacesTheMailOnlyWhenTheCaseHasABellRowToCount()
+    {
+        var s = await SceneAsync("nc3-sum");
+        var bellOff = await MemberAsync(s, "nc3-sum-off");
+        var bellOn = await MemberAsync(s, "nc3-sum-on");
+        await SubscribeAsync(bellOff, s.Group, newCase: false, summary: true);
+        await SubscribeAsync(bellOn, s.Group, newCase: true, summary: true);
+
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: null);
+
+        (await BellRowsAsync(bellOff, caseId)).Should().BeEmpty();
+        (await NewCaseMailCountAsync(bellOff)).Should().Be(1, "nothing for the summary to count, so the mail is sent");
+        (await BellRowsAsync(bellOn, caseId)).Should().Equal("CaseNew");
+        (await NewCaseMailCountAsync(bellOn)).Should().Be(0, "the summary counts this case");
+    }
+
     // ---- helpers ----
 
     private static readonly System.Text.Json.JsonSerializerOptions Json = D1Scene.JsonOptions;

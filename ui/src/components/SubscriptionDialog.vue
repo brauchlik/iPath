@@ -103,17 +103,17 @@ onMounted(load);
         <div class="chhead" aria-hidden="true"><span class="chlab" /><span class="chcell">{{ t('notif.channel.app') }}</span><span class="chcell">{{ t('notif.channel.mail') }}</span></div>
         <div class="chrow">
           <span class="chlab">{{ t('notif.source.newCase') }}</span>
-          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="newCase" :label="`${t('notif.source.newCase')}: ${t('notif.channel.app')}`" testid="sub-new-case" /></span>
-          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="newCaseMail" :label="`${t('notif.source.newCase')}: ${t('notif.channel.mail')}`" testid="sub-new-case-mail" /></span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="newCase" :label="`${t('notif.source.newCase')}: ${t('notif.channel.app')}`" testid="sub-new-case" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="newCaseMail" :label="`${t('notif.source.newCase')}: ${t('notif.channel.mail')}`" testid="sub-new-case-mail" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
         </div>
         <div class="chrow">
           <span class="chlab">{{ t('notif.source.commentOnAnyCase') }}</span>
-          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="anyComment" :label="`${t('notif.source.commentOnAnyCase')}: ${t('notif.channel.app')}`" testid="sub-any-comment" /></span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="anyComment" :label="`${t('notif.source.commentOnAnyCase')}: ${t('notif.channel.app')}`" testid="sub-any-comment" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
           <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
         </div>
         <div class="chrow">
           <span class="chlab">{{ t('notif.source.commentOnMyCase') }}</span>
-          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="myComment" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.app')}`" testid="sub-my-comment" /></span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="myComment" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.app')}`" testid="sub-my-comment" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
           <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
         </div>
         <p class="hint" data-testid="sub-mail-hint">{{ item.mailUsesProfile && newCaseMail === item.sources.newCaseMail ? t(newCaseMail ? 'notif.mail.followsOn' : 'notif.mail.followsOff') : t('notif.mail.own') }}</p>
@@ -158,7 +158,7 @@ onMounted(load);
 .subform .check { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; }
 .chipsel.ro { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px 22px; }
 .chipsel.ro .c { background: var(--accent-soft); color: var(--accent); border-radius: 12px; padding: 2px 9px; font-size: 12.5px; }
-.chhead, .chrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; align-items: center; gap: 8px; padding: 5px 0; }
+.chhead, .chrow { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px; align-items: center; gap: 8px; padding: 5px 0; }
 .chhead { font-size: 12px; color: var(--text-3); padding-bottom: 0; }
 .chhead .chcell { justify-content: flex-start; }
 .chrow { border-top: 1px solid var(--line); font-size: 14px; }
