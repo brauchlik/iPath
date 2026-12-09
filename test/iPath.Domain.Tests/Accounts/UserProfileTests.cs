@@ -71,6 +71,22 @@ public sealed class UserProfileTests
         profile.FirstName.Should().Be("Grace");
     }
 
+    // NOTIF3: the two opt-in mail switches are off for a new profile, iPath-owned and kept by Update.
+    [Fact(Timeout = 60_000)]
+    public void Update_EmailNewCasesAndUnreadMessages_DefaultOff_AreKept()
+    {
+        var profile = UserProfile.Create(Guid.CreateVersion7(), "Ada", "Lovelace").Value;
+        profile.EmailNewCases.Should().BeFalse();
+        profile.EmailUnreadMessages.Should().BeFalse();
+        profile.SetEmailNewCases(true);
+        profile.SetEmailUnreadMessages(true);
+
+        profile.Update(Empty with { FirstName = "Grace", FamilyName = "Hopper" });
+
+        profile.EmailNewCases.Should().BeTrue();
+        profile.EmailUnreadMessages.Should().BeTrue();
+    }
+
     [Fact(Timeout = 60_000)]
     public void Update_FieldTooLong_ReturnsErrorAndChangesNothing()
     {

@@ -74,6 +74,15 @@ public sealed class BodySiteFilterTests
         GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, ["C34"], [], false).Should().BeFalse();
         GroupSubscription.IsDefault(GroupSubscription.DefaultSources, true, [], [], true).Should().BeFalse();
     }
+
+    // NOTIF3: e-mail is opt-in, so no mail bit is part of the default sources; an own mail choice (even "off") is not the default and keeps a row.
+    [Fact(Timeout = 60_000)]
+    public void DefaultSources_HoldNoMailBit_AndAnOwnMailChoiceIsNotTheDefault()
+    {
+        (GroupSubscription.DefaultSources & (NotificationSources.NewCaseMail | NotificationSources.NewCaseMailOwn)).Should().Be(NotificationSources.None);
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources | NotificationSources.NewCaseMailOwn, true, [], [], false).Should().BeFalse();
+        GroupSubscription.IsDefault(GroupSubscription.DefaultSources | NotificationSources.NewCaseMailOwn | NotificationSources.NewCaseMail, true, [], [], false).Should().BeFalse();
+    }
 }
 
 // NOTIF2: the case-type filter is the same kind of list, and the group row stores it in the one list it already has.

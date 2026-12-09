@@ -8,6 +8,7 @@ using iPath.Application.Notifications;
 using iPath.Domain.Communities;
 using iPath.Domain.Groups;
 using iPath.Domain.Mail;
+using iPath.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,7 +30,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
 
     private sealed record Scene(Guid Community, Guid Group, string CommunityName, string GroupName, Person Publisher);
 
-    // One group; the publisher sends cases. A: default. B: new-case source off. C: daily summary. D: body-site filter that does not match (C91 against C92.0).
+    // One group; the publisher sends cases. Everybody has the profile default "e-mail me about new cases" on (MemberAsync). A: default. B: bell source off. C: daily summary. D: body-site filter that does not match (C91 against C92.0).
     // E: case-type filter that does not match. F: both filters match, mails in German. G: not a member. H: the body-site filter of the profile matches, the
     // group uses its own (empty) list.
     [Fact(Timeout = TestTimeouts.Flow)]
@@ -55,12 +56,13 @@ public abstract class NewCaseMailTests(ApiFactory factory)
 
         await PublishAsync(s, caseType: "biopsy", site: "C92.0");
 
-        foreach (var person in new[] { a, f, h })
+        // NOTIF3: b switched only the bell off; the e-mail channel is its own (the profile default), so b is mailed without a bell row.
+        foreach (var person in new[] { a, b, f, h })
         {
             (await NewCaseMailCountAsync(person)).Should().Be(1, person.Account.UserName);
         }
 
-        foreach (var person in new[] { s.Publisher, b, c, d, e, g })
+        foreach (var person in new[] { s.Publisher, c, d, e, g })
         {
             (await NewCaseMailCountAsync(person)).Should().Be(0, person.Account.UserName);
         }
@@ -363,6 +365,104 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         (await _factory.WithDbContextAsync(db => db.UserProfiles.AsNoTracking().CountAsync(x => x.Id == a.Account.Id, Ct))).Should().Be(0);
     }
 
+    // NOTIF3: a fresh account has the bell as before and no e-mail at all: the bell row is written, no mail, the settings say so.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Fresh_Account_BellOnByDefault_NoMailForAnyNotificationKind()
+    {
+        var s = await SceneAsync("nc3-fresh");
+        var a = await MemberAsync(s, "nc3-fresh-a", optIn: false);
+
+        var profile = (await a.Client.GetFromJsonAsync<JsonObject>("/api/users/me/notification-settings", Json, Ct))!;
+        profile["emailNewCases"]!.GetValue<bool>().Should().BeFalse();
+        profile["emailUnreadMessages"]!.GetValue<bool>().Should().BeFalse();
+        profile["emailTaskAlerts"]!.GetValue<bool>().Should().BeFalse();
+        var group = await GroupSubscriptionAsync(a, s.Group);
+        group["sources"]!["newCase"]!.GetValue<bool>().Should().BeTrue("the bell is on as before");
+        group["sources"]!["commentOnMyCase"]!.GetValue<bool>().Should().BeTrue();
+        group["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeFalse();
+        group["mailUsesProfile"]!.GetValue<bool>().Should().BeTrue();
+        group["dailySummary"]!.GetValue<bool>().Should().BeFalse();
+
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: "C92.0");
+
+        (await BellRowsAsync(a, caseId)).Should().Equal("CaseNew");
+        (await NewCaseMailCountAsync(a)).Should().Be(0);
+        (await _factory.WithDbContextAsync(db => db.MailMessages.AsNoTracking().CountAsync(m => m.Recipient == a.Account.Email && m.TemplateName != "ConfirmAddress", Ct))).Should().Be(0, "no notification mail of any kind");
+    }
+
+    // NOTIF3: the two channels are independent, per person and group: bell on + mail off, bell off + mail on, both, none. The group's own mail choice beats the
+    // profile default in both directions; a row that changed something else (the bell, a filter) leaves the e-mail to the profile default (per-channel inheritance).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_ChannelsAreIndependent_AndTheGroupChoiceBeatsTheProfileDefault_PerChannel()
+    {
+        var s = await SceneAsync("nc3-chan");
+        // No profile default, own choices per group.
+        var bellOnly = await MemberAsync(s, "nc3-bell", optIn: false);
+        var mailOnly = await MemberAsync(s, "nc3-mail", optIn: false);
+        var both = await MemberAsync(s, "nc3-both", optIn: false);
+        var none = await MemberAsync(s, "nc3-none", optIn: false);
+        await SubscribeAsync(mailOnly, s.Group, newCase: false, mail: true);
+        await SubscribeAsync(both, s.Group, newCase: true, mail: true);
+        await SubscribeAsync(none, s.Group, newCase: false, mail: false);
+        // Profile default on: no row follows it; a row with mail false beats it; a row that only changed the bell or a filter keeps it.
+        var follows = await MemberAsync(s, "nc3-follow");
+        var offWins = await MemberAsync(s, "nc3-offwins");
+        var bellRow = await MemberAsync(s, "nc3-bellrow");
+        var filterRow = await MemberAsync(s, "nc3-filterrow");
+        await SubscribeAsync(offWins, s.Group, mail: false);
+        await SubscribeAsync(bellRow, s.Group, newCase: false, anyComment: true);
+        await SubscribeAsync(filterRow, s.Group, sites: ["C92"], useProfile: false);
+        // Profile default off, the group's own on beats it (a group row, bell as default).
+        var onWins = await MemberAsync(s, "nc3-onwins", optIn: false);
+        await SubscribeAsync(onWins, s.Group, mail: true);
+
+        var caseId = await PublishAsync(s, caseType: "biopsy", site: "C92.0");
+
+        var bell = new Dictionary<Person, bool> { [bellOnly] = true, [mailOnly] = false, [both] = true, [none] = false, [follows] = true, [offWins] = true, [bellRow] = false, [filterRow] = true, [onWins] = true };
+        var mail = new Dictionary<Person, int> { [bellOnly] = 0, [mailOnly] = 1, [both] = 1, [none] = 0, [follows] = 1, [offWins] = 0, [bellRow] = 1, [filterRow] = 1, [onWins] = 1 };
+        foreach (var (person, expected) in bell)
+        {
+            (await BellRowsAsync(person, caseId)).Should().Equal(expected ? new[] { "CaseNew" } : Array.Empty<string>(), person.Account.UserName + " bell");
+            (await NewCaseMailCountAsync(person)).Should().Be(mail[person], person.Account.UserName + " mail");
+        }
+
+        // What the settings say matches: the effective mail value and whether the group follows the profile.
+        var own = await GroupSubscriptionAsync(offWins, s.Group);
+        own["mailUsesProfile"]!.GetValue<bool>().Should().BeFalse();
+        own["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeFalse("the group's own choice beats the profile default (on)");
+        var inherited = await GroupSubscriptionAsync(bellRow, s.Group);
+        inherited["mailUsesProfile"]!.GetValue<bool>().Should().BeTrue();
+        inherited["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeTrue("a row that only changed the bell keeps the profile default");
+        inherited["sources"]!["newCase"]!.GetValue<bool>().Should().BeFalse();
+        (await GroupSubscriptionAsync(onWins, s.Group))["sources"]!["newCaseMail"]!.GetValue<bool>().Should().BeTrue();
+    }
+
+    // NOTIF3: the profile default switched off again stops the mail of every group that follows it; "back to the default" (DELETE) returns a group to following it;
+    // a row written before NOTIF3 (the bell bits only, no own mail choice) follows the profile default and never mails by itself.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_ProfileDefaultOffAgain_ResetFollowsIt_RowFromBeforeNotif3IsNoMailOptIn()
+    {
+        var s = await SceneAsync("nc3-prof");
+        var a = await MemberAsync(s, "nc3-prof-a");
+        var legacy = await MemberAsync(s, "nc3-prof-legacy", optIn: false);
+        await SubscribeAsync(a, s.Group, mail: true);
+        await _factory.SaveAsync(
+            db => db.GroupSubscriptions.Add(GroupSubscription.Create(Guid.CreateVersion7(), legacy.Account.Id, s.Group)), Ct);
+        await SetProfileAsync(a, emailNewCases: false);
+
+        await PublishAsync(s, caseType: "biopsy", site: null);
+        (await NewCaseMailCountAsync(a)).Should().Be(1, "the group's own choice stays on");
+        (await NewCaseMailCountAsync(legacy)).Should().Be(0, "the row says nothing about mail, the profile default is off");
+
+        (await a.Client.DeleteAsync($"/api/groups/{s.Group}/subscription", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await PublishAsync(s, caseType: "biopsy", site: null);
+        (await NewCaseMailCountAsync(a)).Should().Be(1, "back to following the profile default, which is off");
+
+        await SetProfileAsync(legacy, emailNewCases: true);
+        await PublishAsync(s, caseType: "biopsy", site: null);
+        (await NewCaseMailCountAsync(legacy)).Should().Be(1, "the row follows the profile default once it is on");
+    }
+
     // ---- helpers ----
 
     private static readonly System.Text.Json.JsonSerializerOptions Json = D1Scene.JsonOptions;
@@ -378,10 +478,16 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         return new Scene(community.Id, group.Id, names.CommunityName, names.GroupName, publisher);
     }
 
-    private async Task<Person> MemberAsync(Scene s, string prefix)
+    // NOTIF3: e-mail is opt-in, so the people of the NOTIF2 tests switch the profile default "E-mail me about new cases" on (the tests of NOTIF3 itself pass optIn: false).
+    private async Task<Person> MemberAsync(Scene s, string prefix, bool optIn = true)
     {
         var person = await SignedAsync(prefix);
         await _factory.AddGroupMemberAsync(s.Group, person.Account.Id, Ct);
+        if (optIn)
+        {
+            await SetProfileAsync(person, emailNewCases: true);
+        }
+
         return person;
     }
 
@@ -392,18 +498,27 @@ public abstract class NewCaseMailTests(ApiFactory factory)
     }
 
     private static async Task SubscribeAsync(
-        Person person, Guid group, bool newCase = true, bool anyComment = false, bool summary = false, string[]? sites = null, string[]? caseTypes = null, bool useProfile = true)
+        Person person, Guid group, bool newCase = true, bool anyComment = false, bool summary = false, string[]? sites = null, string[]? caseTypes = null, bool useProfile = true, bool? mail = null)
     {
+        // mail: null leaves the e-mail for new cases to the profile default; true or false is the group's own choice (it beats the profile default).
         var response = await person.Client.PutAsJsonAsync(
             $"/api/groups/{group}/subscription",
-            new { sources = new { newCase, commentOnAnyCase = anyComment, commentOnMyCase = true }, useProfileFilter = useProfile, filterCodes = sites ?? [], dailySummary = summary, caseTypes = caseTypes ?? [] },
+            new
+            {
+                sources = new { newCase, commentOnAnyCase = anyComment, commentOnMyCase = true, newCaseMail = mail == true },
+                useProfileFilter = useProfile,
+                filterCodes = sites ?? [],
+                dailySummary = summary,
+                caseTypes = caseTypes ?? [],
+                mailUsesProfile = mail is null,
+            },
             Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
-    private static async Task SetProfileAsync(Person person, string[]? sites = null, string[]? caseTypes = null, string? mailLanguage = null)
+    private static async Task SetProfileAsync(Person person, string[]? sites = null, string[]? caseTypes = null, string? mailLanguage = null, bool? emailNewCases = null)
     {
-        var response = await person.Client.PutAsJsonAsync("/api/users/me/notification-settings", new { bodySiteCodes = sites, caseTypes, mailLanguage }, Ct);
+        var response = await person.Client.PutAsJsonAsync("/api/users/me/notification-settings", new { bodySiteCodes = sites, caseTypes, mailLanguage, emailNewCases }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
