@@ -82,6 +82,22 @@ public class RealEngineTests
         result.Outcome.Should().Be(Outcome.Done, result.Detail);
         result.TileFormat.Should().Be(format == PictureFormat.Jpeg ? TileFormat.Jpeg : TileFormat.Webp);
         OutputCheck.Verify(output).Ok.Should().BeTrue();
+        if (Path.GetExtension(sample!).Equals(".mrxs", StringComparison.OrdinalIgnoreCase))
+        {
+            // The empty area outside a MIRAX scan is WHITE (OpenSlide gives it transparent; it is flattened onto white): the first tile of the top level lies outside the tissue.
+            var tileName = $"slide_files/{result.Pages - 1}/0_0.{TileFormats.Extension(result.TileFormat)}";
+            var tilePath = Path.Combine(f.Root, "corner." + TileFormats.Extension(result.TileFormat));
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(output))
+            {
+                zip.GetEntry(tileName).Should().NotBeNull(tileName);
+                using var entryStream = zip.GetEntry(tileName)!.Open();
+                using var tileFile = File.Create(tilePath);
+                entryStream.CopyTo(tileFile);
+            }
+            var average = new List<string>();
+            (await new ProcessRunner().RunAsync(new ProcessSpec(Environment.GetEnvironmentVariable("SLIDECONV_VIPS")!, ["avg", tilePath], f.Root, new Dictionary<string, string>(), TimeSpan.FromMinutes(2)), average.Add, CancellationToken.None)).Success.Should().BeTrue();
+            double.Parse(average[0], System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThan(254.0, "the area outside the scan is white, not black");
+        }
         var line = $"{Path.GetExtension(sample!)}: source {SourceInspector.TotalBytes(SlideFormats.FromPath(sample!), sample!)} bytes, result {result.OutputBytes} bytes, {TileFormats.Label(result.TileFormat)} quality {result.Quality}, lowered {result.Lowered}, bigger {result.BiggerThanSource}, {result.Elapsed.TotalSeconds:F0} s, levels {result.Pages}, skipblanks {skip}";
         line += ", " + (new AppLog(f.Paths.Logs).Tail(200).FirstOrDefault(l => l.Contains("blank tiles skipped=")) is { } skipped ? skipped[(skipped.IndexOf("info ", StringComparison.Ordinal) + 5)..] : "no blank tiles skipped");
         Console.WriteLine(line);
