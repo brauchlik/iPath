@@ -7,6 +7,8 @@ import { unflatten } from '../../src/i18n/locale';
 import EmailSettingsTab from '../../src/admin/EmailSettingsTab.vue';
 import SettingSourceLine from '../../src/admin/SettingSourceLine.vue';
 import { mailLines } from '../../src/admin/mailEffective';
+import { pushLines, pushSource, signInLines } from '../../src/admin/sourceLines';
+import type { PushSettings } from '../../src/api/push';
 import type { MailEffective, MailSettings } from '../../src/api/mail';
 
 // SETSRC1: where a setting comes from. The shared line shows the source and the values the server reports, never a secret; the mail tab shows the
@@ -127,7 +129,7 @@ describe('EmailSettingsTab source', () => {
     document.body.querySelector<HTMLButtonElement>('[data-testid="confirm-ok"]')!.click();
     await flush();
     expect(calls).toHaveLength(1);
-    expect(calls[0].body).toMatchObject({ host: 'smtp.page.example.org' });
+    expect(calls[0]?.body).toMatchObject({ host: 'smtp.page.example.org' });
   });
 
   it('Save_PageValuesAlreadyInForce_NoConfirm', async () => {
@@ -158,7 +160,7 @@ describe('EmailSettingsTab source', () => {
 
     expect(document.body.querySelector('[data-testid="confirm-message"]')).toBeNull();
     expect(calls).toHaveLength(1);
-    expect(calls[0].body).toMatchObject({ host: null, fromAddress: null, userName: null, clearPassword: true, password: null });
+    expect(calls[0]?.body).toMatchObject({ host: null, fromAddress: null, userName: null, clearPassword: true, password: null });
   });
 
   it('Render_NothingStored_NoFallbackHint', async () => {
@@ -166,5 +168,27 @@ describe('EmailSettingsTab source', () => {
     await flush();
 
     expect(root.querySelector('[data-testid="mail-fallback-hint"]')).toBeNull();
+  });
+});
+
+describe('sign-in and push lines', () => {
+  it('SignInLines_Oidc_ShowAuthorityNameClientIdAndSecretOnlyAsSet', () => {
+    const lines = signInLines(t, 'oidc', { source: 'Configuration', active: true, clientId: 'client-1', authority: 'https://idp.example.org', displayName: 'SSO', secretSet: true });
+    expect(lines).toEqual(['authority https://idp.example.org', 'name SSO', 'client id client-1', 'secret set']);
+    expect(signInLines(t, 'google', { source: 'Settings', active: false, clientId: 'g', authority: null, displayName: null, secretSet: false })).toEqual(['client id g', 'no secret', 'switched off']);
+    expect(signInLines(t, 'google', { source: 'None', active: false, clientId: null, authority: null, displayName: null, secretSet: false })).toEqual([]);
+  });
+
+  it('PushSource_PageConfigurationMixedOrNone_FromTheTwoValueSources', () => {
+    const push = (projectIdSource: PushSettings['projectIdSource'], keySource: PushSettings['keySource']): PushSettings => ({
+      enabled: false, projectId: 'p-1', projectIdSource, keySet: false, keySetOn: null, keySource, state: 'Off', version: '1',
+    });
+    expect(pushSource(push('Configuration', 'Configuration'))).toBe('Configuration');
+    expect(pushSource(push('Settings', 'Settings'))).toBe('Settings');
+    expect(pushSource(push('Settings', 'Configuration'))).toBe('Mixed');
+    expect(pushSource(push('Settings', 'None'))).toBe('Settings');
+    expect(pushSource(push('None', 'None'))).toBe('None');
+    expect(pushLines(t, push('Settings', 'Configuration'))).toEqual(['project p-1', 'key set']);
+    expect(pushLines(t, push('None', 'None'))).toEqual([]);
   });
 });

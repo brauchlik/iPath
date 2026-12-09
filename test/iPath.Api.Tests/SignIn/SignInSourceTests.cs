@@ -84,6 +84,30 @@ public abstract class SignInSourceTests(ApiFactory factory)
         (await StartAsync("google")).Headers.Location!.Query.Should().Contain("client_id=cfg-google-client");
     }
 
+    // SETSRC1: the "in use" values come from the live resolver and never carry a secret (not the configured one, not a saved one).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Effective_ConfigurationThenSettingsThenConfiguration_ShowsTheSourceAndNeverASecret()
+    {
+        const string PageSecret = "Fake-Page-Secret-3J6w!";
+        await ResetAsync();
+        var (admin, _) = await _factory.SignedInClientAsync("source3", Ct, Roles.Admin);
+        var bodies = new List<string> { await admin.GetStringAsync("/api/admin/sign-in-providers", Ct) };
+
+        (await ReadAsync(admin)).Oidc.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Configuration, Active = true, ClientId = "test-client-id", Authority = "https://idp.example.org", SecretSet = true });
+
+        var saved = await Put(admin, "google", new { enabled = true, clientId = "page-google-client", clientSecret = PageSecret });
+        bodies.Add(await saved.Content.ReadAsStringAsync(Ct));
+        saved.StatusCode.Should().Be(HttpStatusCode.OK, bodies[^1]);
+        bodies.Add(await admin.GetStringAsync("/api/admin/sign-in-providers", Ct));
+        (await ReadAsync(admin)).Google.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Settings, Active = true, ClientId = "page-google-client", SecretSet = true });
+
+        (await Put(admin, "google", new { enabled = false, clientId = (string?)null, clearSecret = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        bodies.Add(await admin.GetStringAsync("/api/admin/sign-in-providers", Ct));
+        (await ReadAsync(admin)).Google.Effective.Should().BeEquivalentTo(new { Source = SignInSource.Configuration, ClientId = "cfg-google-client", SecretSet = true });
+
+        bodies.Should().NotContain(b => b.Contains(PageSecret, StringComparison.Ordinal) || b.Contains("test-secret", StringComparison.Ordinal));
+    }
+
     private async Task<HttpResponseMessage> Put(HttpClient admin, string provider, object fields)
     {
         var body = JsonSerializer.SerializeToNode(fields)!.AsObject();

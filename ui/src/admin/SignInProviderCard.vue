@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n';
 import { checkSignInProvider, saveSignInProvider, type SignInCheck, type SignInProvider, type SignInProviders } from '../api/signInProviders';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
+import SettingSourceLine from './SettingSourceLine.vue';
 import SwitchControl from './SwitchControl.vue';
+import { signInLines } from './sourceLines';
 import { failText } from './failText';
 
 // GOOGLE1: one provider's block (Google or the generic OpenID Connect one). One Save sends the whole block with the version of the read (a stale one:
@@ -43,7 +45,7 @@ const secretShown = computed(() => props.provider.secretSet && !clearing.value);
 const setOn = computed(() => (props.provider.secretSetOn ? formatDateTime(props.provider.secretSetOn, locale.value as Locale) : ''));
 const sourceText = computed(() => {
   const p = props.provider;
-  if (p.source === 'Settings') return p.active ? t('admin.signin.sourceSettings') : t('admin.signin.sourceSettingsOff');
+  if (p.source === 'Settings') return p.active ? '' : t('admin.signin.sourceSettingsOff');
   return p.source === 'Configuration' ? t('admin.signin.sourceConfiguration') : t('admin.signin.sourceNone');
 });
 
@@ -154,7 +156,8 @@ watch(() => props.provider, (provider) => {
       <h3>{{ isOidc ? t('admin.signin.oidc.title') : t('admin.signin.google.title') }}</h3>
       <p class="hint">{{ isOidc ? t('admin.signin.oidc.help') : t('admin.signin.google.help') }}</p>
       <p v-if="isOidc" class="hint">{{ t('admin.signin.oidc.trust') }}</p>
-      <p class="hint" :data-testid="`signin-${provider.id}-source`">{{ sourceText }}</p>
+      <SettingSourceLine :source="provider.effective.source" :lines="signInLines(t, provider.id, provider.effective)" :testid="`signin-${provider.id}-effective`" />
+      <p v-if="sourceText" class="hint" :data-testid="`signin-${provider.id}-source`">{{ sourceText }}</p>
       <div class="srow swonly">
         <div class="slab"><b>{{ t('admin.signin.enabled') }}</b><small>{{ t('admin.signin.enabledHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.enabled" :label="t('admin.signin.enabled')" :testid="`signin-${provider.id}-enabled`" /></div>

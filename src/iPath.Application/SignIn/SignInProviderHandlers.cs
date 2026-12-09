@@ -21,7 +21,16 @@ public sealed record SignInProviderDto(
     bool SecretUnreadable,
     SignInSource Source,
     bool Active,
-    string RedirectUri);
+    string RedirectUri,
+    SignInEffective Effective);
+
+// SETSRC1: what the sign-in uses right now, from the same resolver as the live sign-in (SignInProviderResolver): the source and the non-secret values. The secret is only "set".
+public sealed record SignInEffective(SignInSource Source, bool Active, string? ClientId, string? Authority, string? DisplayName, bool SecretSet)
+{
+    public static SignInEffective Of(EffectiveProvider provider) => provider.Source == SignInSource.None
+        ? new SignInEffective(SignInSource.None, false, null, null, null, false)
+        : new SignInEffective(provider.Source, provider.Active, provider.ClientId, provider.Authority, provider.DisplayName, !string.IsNullOrEmpty(provider.ClientSecret));
+}
 
 public sealed record SignInProvidersDto(SignInProviderDto Google, SignInProviderDto Oidc, string Version)
 {
@@ -42,7 +51,8 @@ public sealed record SignInProvidersDto(SignInProviderDto Google, SignInProvider
                 settings.GoogleClientSecretProtected is not null && protector.Unprotect(settings.GoogleClientSecretProtected) is null,
                 google.Source,
                 google.Active,
-                RedirectUri(account, SignInProviderIds.Google)),
+                RedirectUri(account, SignInProviderIds.Google),
+                SignInEffective.Of(google)),
             new SignInProviderDto(
                 SignInProviderIds.Oidc,
                 settings.OidcEnabled,
@@ -54,7 +64,8 @@ public sealed record SignInProvidersDto(SignInProviderDto Google, SignInProvider
                 settings.OidcClientSecretProtected is not null && protector.Unprotect(settings.OidcClientSecretProtected) is null,
                 oidc.Source,
                 oidc.Active,
-                RedirectUri(account, SignInProviderIds.Oidc)),
+                RedirectUri(account, SignInProviderIds.Oidc),
+                SignInEffective.Of(oidc)),
             (row ?? SystemSettings.CreateDefaults()).Version);
     }
 
