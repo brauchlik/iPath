@@ -6,6 +6,8 @@
 
 iPath is a platform for discussing cases in groups: images, whole slide images, comments and questionnaires. This manual shows you how to use it.
 
+Where does iPath come from? Read [A short history of iPath](history.md).
+
 Examples use made-up values, for example `https://ipath.example.org`.
 
 ## For users

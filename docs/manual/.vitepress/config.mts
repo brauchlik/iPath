@@ -26,7 +26,13 @@ export default defineConfig({
     ],
     socialLinks: [{ icon: 'github', link: repo }],
     sidebar: [
-      { text: 'Start', items: [{ text: 'About this manual', link: '/' }] },
+      {
+        text: 'Start',
+        items: [
+          { text: 'About this manual', link: '/' },
+          { text: 'A short history of iPath', link: '/history' },
+        ],
+      },
       {
         text: 'For users',
         items: [
