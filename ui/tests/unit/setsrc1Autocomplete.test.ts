@@ -9,7 +9,8 @@ const files = [
   ...readdirSync(join(root, 'admin')).filter((f) => f.endsWith('.vue')).map((f) => join(root, 'admin', f)),
   ...readdirSync(join(root, 'pages')).filter((f) => /^Admin.*\.vue$/.test(f)).map((f) => join(root, 'pages', f)),
 ];
-const tagsOf = (source: string) => source.match(/<(?:input|textarea)\b[^>]*>/gs) ?? [];
+// A tag ends at the first ">" outside a quoted attribute value (an arrow handler such as @input="(e) => ..." has one inside).
+const tagsOf = (source: string) => source.match(/<(?:input|textarea)\b(?:[^>"']|"[^"]*"|'[^']*')*>/g) ?? [];
 
 describe('Admin secret and connection fields', () => {
   it('SecretInputs_EveryPasswordInputAndTheKeyBoxes_AreNewPassword', () => {

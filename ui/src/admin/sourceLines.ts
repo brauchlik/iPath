@@ -22,10 +22,15 @@ export function pushSource(s: PushSettings): SettingSource {
   return sources.size === 0 ? 'None' : sources.size === 2 ? 'Mixed' : (sources.values().next().value as SettingSource);
 }
 
+// The state is the status line's own (the server's decision): only "On" is in use; off, incomplete or unreadable values are not.
+export const pushIdle = (s: PushSettings) => s.state !== 'On';
+
 export function pushLines(t: Translate, s: PushSettings): string[] {
   if (pushSource(s) === 'None') return [];
+  const key = s.state === 'KeyUnreadable' ? 'admin.source.keyUnreadable' : s.keySource === 'None' ? 'admin.source.keyNotSet' : 'admin.source.keySet';
   return [
     ...(s.projectId ? [t('admin.source.project', { value: s.projectId })] : []),
-    t(s.keySource === 'None' ? 'admin.source.keyNotSet' : 'admin.source.keySet'),
+    t(key),
+    ...(s.state === 'Off' ? [t('admin.source.switchedOff')] : []),
   ];
 }

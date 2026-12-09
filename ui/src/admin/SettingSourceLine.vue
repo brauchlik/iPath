@@ -6,7 +6,8 @@ import { useI18n } from 'vue-i18n';
 // Shows only what the server reports as in force; never a secret (the lines say "set" or "not set"). Mixed: some values from each source (push).
 export type SettingSource = 'None' | 'Settings' | 'Configuration' | 'Mixed';
 
-const props = defineProps<{ source: SettingSource; lines: readonly string[]; testid?: string }>();
+// idle: the values are saved or configured but not used right now (switched off, not complete, not readable): the title then says where they come from, not "In use".
+const props = defineProps<{ source: SettingSource; lines: readonly string[]; testid?: string; idle?: boolean }>();
 const { t } = useI18n();
 
 const sourceTexts: Readonly<Record<SettingSource, string>> = {
@@ -15,7 +16,7 @@ const sourceTexts: Readonly<Record<SettingSource, string>> = {
   Configuration: 'admin.source.configuration',
   Mixed: 'admin.source.mixed',
 };
-const title = computed(() => (props.source === 'None' ? t(sourceTexts.None) : t('admin.source.inUse', { source: t(sourceTexts[props.source]) })));
+const title = computed(() => (props.source === 'None' ? t(sourceTexts.None) : t(props.idle ? 'admin.source.idle' : 'admin.source.inUse', { source: t(sourceTexts[props.source]) })));
 </script>
 
 <template>
@@ -26,6 +27,6 @@ const title = computed(() => (props.source === 'None' ? t(sourceTexts.None) : t(
 </template>
 
 <style scoped>
-.srcline { margin: 6px 18px 8px; padding: 7px 10px; border: 1px solid var(--border, #d9dde3); border-radius: 6px; background: var(--surface-2, transparent); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.srcline { margin: 6px 18px 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2, transparent); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .srcvals { color: var(--text-2, inherit); }
 </style>

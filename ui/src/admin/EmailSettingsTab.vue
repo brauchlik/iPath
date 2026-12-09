@@ -51,7 +51,7 @@ const setOn = computed(() => (props.settings.passwordSetOn ? formatDateTime(prop
 // removes the saved password) so that one Save hands the sender back to it. What that is comes from the server (the sender's own decision).
 const replacesServerConfiguration = computed(() => props.settings.effective.source === 'Configuration' && form.value.host.trim() !== '');
 const serverText = computed(() => mailLines(t, props.settings.serverConfiguration).join(' · '));
-const storedValues = computed(() => props.settings.host !== null);
+const storedValues = computed(() => props.settings.host !== null || props.settings.passwordSet || props.settings.userName !== null || props.settings.fromAddress !== null || props.settings.fromName !== null || props.settings.replyTo !== null);
 
 function useServerConfiguration() {
   form.value = { fromName: '', fromAddress: '', replyTo: '', host: '', port: '', security: 'Auto', userName: '' };

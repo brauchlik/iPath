@@ -156,7 +156,7 @@ watch(() => props.provider, (provider) => {
       <h3>{{ isOidc ? t('admin.signin.oidc.title') : t('admin.signin.google.title') }}</h3>
       <p class="hint">{{ isOidc ? t('admin.signin.oidc.help') : t('admin.signin.google.help') }}</p>
       <p v-if="isOidc" class="hint">{{ t('admin.signin.oidc.trust') }}</p>
-      <SettingSourceLine :source="provider.effective.source" :lines="signInLines(t, provider.id, provider.effective)" :testid="`signin-${provider.id}-effective`" />
+      <SettingSourceLine :source="provider.effective.source" :lines="signInLines(t, provider.id, provider.effective)" :idle="!provider.effective.active" :testid="`signin-${provider.id}-effective`" />
       <p v-if="sourceText" class="hint" :data-testid="`signin-${provider.id}-source`">{{ sourceText }}</p>
       <div class="srow swonly">
         <div class="slab"><b>{{ t('admin.signin.enabled') }}</b><small>{{ t('admin.signin.enabledHint') }}</small></div>

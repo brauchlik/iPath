@@ -1483,6 +1483,8 @@
   "admin.email.test.failed": "L'e-mail de test n'a pas pu être envoyé ({code}).",
   "admin.email.settings.outgoing": "E-mails sortants",
   "admin.source.inUse": "Utilisé : {source}",
+  "admin.source.idle": "Valeurs de : {source}",
+  "admin.source.keyUnreadable": "clé illisible",
   "admin.source.configuration": "Configuration du serveur",
   "admin.source.settings": "Page d'administration",
   "admin.source.mixed": "Page d'administration et configuration du serveur",

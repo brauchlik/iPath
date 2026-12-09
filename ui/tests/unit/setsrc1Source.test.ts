@@ -7,7 +7,7 @@ import { unflatten } from '../../src/i18n/locale';
 import EmailSettingsTab from '../../src/admin/EmailSettingsTab.vue';
 import SettingSourceLine from '../../src/admin/SettingSourceLine.vue';
 import { mailLines } from '../../src/admin/mailEffective';
-import { pushLines, pushSource, signInLines } from '../../src/admin/sourceLines';
+import { pushIdle, pushLines, pushSource, signInLines } from '../../src/admin/sourceLines';
 import type { PushSettings } from '../../src/api/push';
 import type { MailEffective, MailSettings } from '../../src/api/mail';
 
@@ -75,6 +75,15 @@ describe('SettingSourceLine', () => {
       expect(text).toContain('a · b');
       expect(root.querySelector('[data-testid="x"]')!.getAttribute('data-source')).toBe(source);
     }
+  });
+});
+
+describe('SettingSourceLine idle', () => {
+  it('Render_Idle_SaysWhereTheValuesComeFromNotInUse', () => {
+    const root = mount(SettingSourceLine, { source: 'Settings', lines: ['a'], idle: true, testid: 'x' });
+    const text = root.querySelector('[data-testid="x"]')!.textContent!;
+    expect(text).toContain('Values from: Admin page');
+    expect(text).not.toContain('In use');
   });
 });
 
@@ -163,6 +172,14 @@ describe('EmailSettingsTab source', () => {
     expect(calls[0]?.body).toMatchObject({ host: null, fromAddress: null, userName: null, clearPassword: true, password: null });
   });
 
+  it('Render_OnlyAPasswordStoredNoHost_StillShowsTheWayBack', async () => {
+    const root = mount(EmailSettingsTab, { settings: settings({ passwordSet: true }) });
+    await flush();
+
+    expect(root.querySelector('[data-testid="mail-fallback-hint"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="mail-use-configuration"]')).not.toBeNull();
+  });
+
   it('Render_NothingStored_NoFallbackHint', async () => {
     const root = mount(EmailSettingsTab, { settings: settings() });
     await flush();
@@ -188,7 +205,16 @@ describe('sign-in and push lines', () => {
     expect(pushSource(push('Settings', 'Configuration'))).toBe('Mixed');
     expect(pushSource(push('Settings', 'None'))).toBe('Settings');
     expect(pushSource(push('None', 'None'))).toBe('None');
-    expect(pushLines(t, push('Settings', 'Configuration'))).toEqual(['project p-1', 'key set']);
     expect(pushLines(t, push('None', 'None'))).toEqual([]);
+  });
+
+  it('PushLines_FollowTheStatusState_OffUnreadableAndOn', () => {
+    const push = (state: PushSettings['state']): PushSettings => ({
+      enabled: state !== 'Off', projectId: 'p-1', projectIdSource: 'Settings', keySet: true, keySetOn: null, keySource: 'Configuration', state, version: '1',
+    });
+    expect(pushLines(t, push('Off'))).toEqual(['project p-1', 'key set', 'switched off']);
+    expect(pushLines(t, push('KeyUnreadable'))).toEqual(['project p-1', 'key cannot be read']);
+    expect(pushLines(t, push('On'))).toEqual(['project p-1', 'key set']);
+    expect([pushIdle(push('Off')), pushIdle(push('KeyUnreadable')), pushIdle(push('KeyMissing')), pushIdle(push('On'))]).toEqual([true, true, true, false]);
   });
 });
