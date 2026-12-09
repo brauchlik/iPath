@@ -105,8 +105,8 @@ public class ReportTests
     {
         var problem = UploadWords.Classify(new IPathException("Http.413", 413, false));
         problem.Kind.Should().Be(UploadError.OverServerLimit);
-        problem.Title.Should().Contain("does not accept a file this big");
-        problem.Action.Should().Contain("administrator");
+        problem.Title.Should().Contain("refused a piece of the file");
+        problem.Action.Should().Contain("administrator").And.Contain("pieces");
         problem.Transient.Should().BeFalse();
         UploadWords.Classify(new IPathException("Http.500", 500, false)).Kind.Should().Be(UploadError.Unreachable);
     }
