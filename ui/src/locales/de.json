@@ -1762,6 +1762,8 @@
   "error.Questionnaire.UsageLinked": "Die Verwendung lässt sich nicht ändern, solange eine Community oder Gruppe diesen Fragebogen verknüpft. Zuerst die Verknüpfungen entfernen.",
   "notif.dialog.title": "Benachrichtigungen",
   "notif.dialog.open": "Benachrichtigungen für diese Gruppe",
+  "notif.bell.on": "ein",
+  "notif.bell.off": "aus",
   "notif.sources": "Benachrichtigen bei",
   "notif.source.newCase": "Neuem Fall",
   "notif.source.commentOnAnyCase": "Neuem Kommentar zu irgendeinem Fall dieser Gruppe",

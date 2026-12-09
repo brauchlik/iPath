@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentUsesProfile, filterKind, mailOn, mailUsesProfile, sourceKeys } from '../../src/notifications/subscriptionText';
+import { anySourceOn, contentUsesProfile, filterKind, mailOn, mailUsesProfile, sourceKeys } from '../../src/notifications/subscriptionText';
 
 describe('filterKind', () => {
   it.each([
@@ -67,5 +67,24 @@ describe('contentUsesProfile', () => {
     [own(false), false, false],
   ])('contentUsesProfile_%j_switch%s_is%s', (item, switchValue, expected) => {
     expect(contentUsesProfile(item, switchValue)).toBe(expected);
+  });
+});
+
+// GRPBELL1: the group page's bell is on when any source is on in any channel.
+describe('anySourceOn', () => {
+  const off = { newCase: false, commentOnAnyCase: false, commentOnMyCase: false, newCaseMail: false, newCaseContent: true };
+  it.each([
+    ['none', off, false],
+    ['bell new case', { ...off, newCase: true }, true],
+    ['bell any comment', { ...off, commentOnAnyCase: true }, true],
+    ['bell my comment', { ...off, commentOnMyCase: true }, true],
+    ['mail only', { ...off, newCaseMail: true }, true],
+    ['case description in the mail alone is no source', { ...off, newCaseContent: true }, false],
+  ])('anySourceOn_%s_is%s', (_name, sources, expected) => {
+    expect(anySourceOn(sources)).toBe(expected);
+  });
+
+  it('anySourceOn_noSubscription_isOff', () => {
+    expect(anySourceOn(undefined)).toBe(false);
   });
 });
