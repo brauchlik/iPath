@@ -6,6 +6,7 @@ import { completeExternalRegistration } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import NoticeBox from '../components/NoticeBox.vue';
 import PublicLayout from '../components/PublicLayout.vue';
+import { followAccountLanguage } from '../session/accountLanguage';
 import { useSession } from '../session/useSession';
 import TextField from '../components/TextField.vue';
 
@@ -65,6 +66,7 @@ async function submit() {
     // The completion signed the person in: the session state must know it before the guards look at it (as the
     // password sign-in does), or the router sends the person back to the sign-in page.
     await session.refresh();
+    await followAccountLanguage();
     busy.value = false;
     await router.push(destination());
     return;

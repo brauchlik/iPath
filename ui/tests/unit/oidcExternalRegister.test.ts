@@ -15,7 +15,7 @@ vi.mock('../../src/api/account', () => ({
   completeExternalRegistration: (provider: string, body: unknown) => complete(provider, body),
 }));
 const refresh = vi.fn();
-vi.mock('../../src/session/useSession', () => ({ useSession: () => ({ refresh: () => refresh() }) }));
+vi.mock('../../src/session/useSession', () => ({ useSession: () => ({ me: { value: null }, refresh: () => refresh() }) }));
 vi.mock('../../src/components/PublicLayout.vue', () => ({ default: defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }) }));
 
 const { default: ExternalRegisterPage } = await import('../../src/pages/ExternalRegisterPage.vue');

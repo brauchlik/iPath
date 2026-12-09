@@ -264,7 +264,7 @@ test('members dialog at 390 px: the name keeps room, the role columns scroll ins
 
 // ---------------------------------------------------------------- extra: About, Help and the language in the phone drawer
 
-test('phone drawer: About, Help and the language are in it; About shows the version; the desktop keeps its header links', async ({ browser }) => {
+test('phone drawer: About and Help are in it, the language is in the account menu; About shows the version; the desktop keeps its header links', async ({ browser }) => {
   const member = await newMember(browser, await adminPage(browser), 'mui3d');
   const page = await phone(browser, member.page);
   await page.goto('/');
@@ -277,9 +277,8 @@ test('phone drawer: About, Help and the language are in it; About shows the vers
   await expect(help).toBeVisible();
   expect((await about.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const language = page.getByTestId('drawer-language');
-  await expect(language).toBeVisible();
-  expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // UIMOB2: the language is no longer at the bottom of the drawer; it is the first row of the account menu.
+  await expect(page.getByTestId('drawer-language')).toHaveCount(0);
   await about.tap();
   await expect(page).toHaveURL(/\/about$/);
   const version = page.getByTestId('app-version');

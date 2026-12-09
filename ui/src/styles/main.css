@@ -197,7 +197,11 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .nav .lab { flex: 1; min-width: 0; overflow-wrap: anywhere; position: relative; line-height: 1.25; padding: 6px 0; }
 .gi { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; flex: none; }
 .gi.big { width: 40px; height: 40px; border-radius: 10px; font-size: 14px; }
+/* UIMOB2: .side-in is a flex column with a limited height. A heading with overflow: hidden has an automatic minimum height of 0, so in a long drawer the column shrank the headings (but not the 36 px
+   rows) and cut their letters. Nothing in the column may shrink; the heading has its own line height, so the text is never cut by the box. */
+.side-in > * { flex-shrink: 0; }
 .sec { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 14px 10px 6px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side .sec { line-height: 1.3; }
 .sec.sub { padding-top: 8px; text-transform: none; letter-spacing: 0; }
 .side-note { font-size: 12.5px; color: var(--text-3); padding: 4px 10px; margin: 0; line-height: 1.4; }
 .gsep { display: none; height: 1px; background: var(--line); margin: 8px 6px; }
@@ -206,19 +210,22 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .me { margin-left: 0; position: relative; }
 .sec.adm { color: var(--warn); }
 .nav.adm.on { background: var(--warn-soft); color: var(--warn); }
-.sec.devhead { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); opacity: .8; text-align: left; }
+.sec.devhead, .sec.admhead { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); opacity: .8; text-align: left; }
+/* UIMOB2: the folding ADMINISTRATION heading (phones): a real button in the admin colour; the entries are in .adm-group, hidden while folded; the class is only set where the sidebar is the full drawer (drawerAdmin.ts adminFoldable), so the 60 px rail keeps its icons. */
+.sec.admhead { color: var(--warn); opacity: 1; align-items: center; }
+.adm-group { display: flex; flex-direction: column; gap: 2px; }
+.adm-group.closed { display: none; }
+.sec.admhead .admtail { display: inline-flex; align-items: center; gap: 6px; }
+@media (pointer: coarse) { .sec.admhead { min-height: 44px; } }
 .shell-util { margin-left: auto; margin-top: 0; margin-right: 14px; align-self: flex-start; }
 .utilbtn { border: 0; background: none; font: inherit; font-size: 13px; cursor: pointer; }
 .utilbtn:hover { text-decoration: underline; color: var(--text-2); }
 @media (max-width: 760px) { .shell-util { display: none; } .appbar .me { margin-left: auto; } }
-/* MOBILE-UI3: About, Help and the language in the drawer, where the header's util links are not shown (44 px rows, phones only). */
+/* MOBILE-UI3: About and Help in the drawer, where the header's util links are not shown (44 px rows, phones only). The language is in the account menu (UIMOB2). */
 .side-util { display: none; }
 @media (max-width: 760px) {
   .shell-body.drawer .side-util { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .side-util .nav { min-height: 44px; }
-  .side-util .langrow { cursor: default; }
-  .side-util .lang { flex: 1; display: flex; }
-  .side-util .langsel { flex: 1; min-height: 44px; font-size: 15px; color: var(--text); padding: 0 4px; }
 }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: #c9d6f5; color: #2a4c8f; display: grid; place-items: center; font-weight: 700; font-size: 12px; cursor: pointer; flex: none; border: 0; font-family: inherit; padding: 0; }
 .menu { position: absolute; right: 0; top: 42px; width: 260px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 8px; z-index: 30; display: flex; flex-direction: column; gap: 4px; }
@@ -228,6 +235,9 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .menu .mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; color: var(--text-2); }
 .menu .mitem { text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px; font: inherit; color: var(--text); cursor: pointer; text-decoration: none; }
 .menu .mitem:hover { background: var(--surface-2); }
+/* UIMOB2: the account menu's language row, "Language  [Deutsch v]": the label left, the select right. */
+.menu .langmenu .lang { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-2); font-size: inherit; }
+@media (pointer: coarse) { .menu .langmenu { min-height: 44px; } .menu .langmenu .langsel { min-height: 36px; font-size: 15px; } }
 .content { width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 24px; }
 .muted { color: var(--text-3); margin: 0; }
 .page-wide { width: 100%; max-width: 1180px; margin: 0 auto; padding: 22px 28px 40px; }

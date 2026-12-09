@@ -6,6 +6,7 @@ import { login, resendConfirmation } from '../api/account';
 import { errorMessageKey } from '../account/errorMessages';
 import { legacyStepFrom, startLegacyStep, takeSignInNotice } from '../account/legacyStep';
 import { useRegistration } from '../account/useRegistration';
+import { followAccountLanguage } from '../session/accountLanguage';
 import { useSession } from '../session/useSession';
 import ExternalSignIn from './ExternalSignIn.vue';
 import NoticeBox from './NoticeBox.vue';
@@ -70,6 +71,7 @@ async function submit() {
   const result = await login({ identifier: account, password: password.value, rememberMe: remember.value });
   if (result.ok) {
     await session.refresh();
+    await followAccountLanguage();
     busy.value = false;
     if (session.me.value) {
       await router.push('/');

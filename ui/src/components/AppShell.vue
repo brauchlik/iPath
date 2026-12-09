@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { startLocale } from '../i18n';
 import { badgeText, badgeTitle } from '../content/badgeCount';
 import { useGroups } from '../content/useGroups';
 import { useNotifications } from '../notifications/useNotifications';
@@ -9,6 +10,7 @@ import { useNewFeedback } from '../feedback/useNewFeedback';
 import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
+import { adminFoldable, adminSectionOpen, isAdminPath, narrowQuery, phoneQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
 import BrandWordmark from './BrandWordmark.vue';
 import EnvLine from './EnvLine.vue';
 import FeedbackDialog from './FeedbackDialog.vue';
@@ -48,9 +50,33 @@ watch(
   },
   { immediate: true },
 );
+// UIMOB2: the language chosen in a switcher could not be saved to the account (the browser keeps the choice).
+const languageFailed = ref(false);
 watch(() => route.fullPath, () => {
   drawerOpen.value = false;
+  languageFailed.value = false;
 });
+
+// UIMOB2: under 760 px the ADMINISTRATION section folds: closed by default, open on an admin page, the choice kept in the browser. Wider, it is always open and has no toggle.
+const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
+const media = (query: string) => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
+const narrowMedia = media(narrowQuery);
+const phoneMedia = media(phoneQuery);
+const narrow = ref(narrowMedia?.matches ?? false);
+const phone = ref(phoneMedia?.matches ?? false);
+const onNarrowChange = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
+const onPhoneChange = (event: MediaQueryListEvent) => { phone.value = event.matches; };
+// The heading is a toggle only where the sidebar is the full drawer (not in the icon rail between a phone and 760 px).
+const foldable = computed(() => adminFoldable(narrow.value, phone.value, drawerOpen.value));
+// The state is the phone's: wide, the section is open whatever it holds (the template).
+const adminOpen = ref(adminSectionOpen(true, isAdminPath(route.path), readAdminOpen(storage)));
+watch(() => route.path, (path) => {
+  if (isAdminPath(path)) adminOpen.value = true;
+});
+function toggleAdmin() {
+  adminOpen.value = !adminOpen.value;
+  storeAdminOpen(storage, adminOpen.value);
+}
 
 async function toggleDrawer() {
   drawerOpen.value = !drawerOpen.value;
@@ -96,6 +122,8 @@ async function signOut() {
     menuOpen.value = false;
     forget();
     forgetNewFeedback();
+    // Signed-out pages use the browser's choice again, not the account's language.
+    await startLocale();
     await router.push('/');
   } else {
     signOutFailed.value = true;
@@ -127,10 +155,14 @@ async function closeOnEscape(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('click', closeOnOutside);
   document.addEventListener('keydown', closeOnEscape);
+  narrowMedia?.addEventListener('change', onNarrowChange);
+  phoneMedia?.addEventListener('change', onPhoneChange);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', closeOnOutside);
   document.removeEventListener('keydown', closeOnEscape);
+  narrowMedia?.removeEventListener('change', onNarrowChange);
+  phoneMedia?.removeEventListener('change', onPhoneChange);
 });
 </script>
 
@@ -145,7 +177,7 @@ onBeforeUnmount(() => {
       </button>
       <RouterLink to="/" class="brand"><BrandWordmark /></RouterLink>
       <nav class="util-nav shell-util" :aria-label="t('common.siteLinks')" data-testid="util-tab">
-        <span class="util"><Icon name="language" size="16" /><LanguageSwitcher /></span>
+        <span class="util"><Icon name="language" size="16" /><LanguageSwitcher @failed="languageFailed = true" /></span>
         <RouterLink class="util" to="/about" data-testid="util-about">{{ t('shell.util.about') }}</RouterLink>
         <RouterLink class="util" to="/help" data-testid="util-help">{{ t('shell.util.help') }}</RouterLink>
         <button type="button" class="util utilbtn" data-testid="util-signout" @click="signOut">{{ t('shell.signOut') }}</button>
@@ -163,6 +195,10 @@ onBeforeUnmount(() => {
             <b>{{ fullName || me.account.userName }}</b>
             <small>{{ me.account.userName }}</small>
           </div>
+          <!-- UIMOB2: the language lives here, reachable from every page on a phone and on the desktop (the drawer has no copy of it). -->
+          <div class="mrow langmenu" data-testid="menu-language-row">
+            <LanguageSwitcher labelled testid="menu-language" @failed="languageFailed = true" />
+          </div>
           <RouterLink class="mitem" to="/profile" @click="menuOpen = false">{{ t('shell.nav.myProfile') }}</RouterLink>
           <RouterLink class="mitem" to="/my/notification-settings" data-testid="menu-notification-settings" @click="menuOpen = false">{{ t('notif.page.title') }}</RouterLink>
           <RouterLink class="mitem" to="/account/security" data-testid="menu-security" @click="menuOpen = false">{{ t('security.menu') }}</RouterLink>
@@ -174,6 +210,9 @@ onBeforeUnmount(() => {
     </header>
     <NoticeBox :visible="signOutFailed">
       <span>{{ t('common.error.generic') }}</span>
+    </NoticeBox>
+    <NoticeBox :visible="languageFailed">
+      <span data-testid="language-save-failed">{{ t('shell.languageSaveFailed') }}</span>
     </NoticeBox>
     <div class="shell-body" :class="{ drawer: drawerOpen }">
       <nav id="shell-nav" ref="nav" class="side" :aria-label="t('shell.nav.label')" data-testid="sidebar">
@@ -211,32 +250,45 @@ onBeforeUnmount(() => {
           </RouterLink>
 
           <template v-if="isAnyAdmin(me) || isDeveloper(me)">
-            <p class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
-              <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
-              <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
-              <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
-              <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
-              <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
-              <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
-              <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
-            </RouterLink>
-            <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
-              <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
-              <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
-            </RouterLink>
+            <button
+              v-if="foldable" type="button" class="sec admhead" :aria-expanded="adminOpen" aria-controls="drawer-admin"
+              data-testid="nav-heading-admin" @click="toggleAdmin"
+            >
+              {{ t('admin.title') }}
+              <span class="admtail">
+                <!-- The unread-feedback count, shown here while the section is folded, so an admin on a phone still gets the signal. -->
+                <span v-if="!adminOpen && seesFeedback(me) && newFeedback > 0" class="n" data-testid="new-feedback-folded" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
+                <Icon :name="adminOpen ? 'expand_more' : 'chevron_right'" size="16" />
+              </span>
+            </button>
+            <p v-else class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
+            <div id="drawer-admin" class="adm-group" :class="{ closed: foldable && !adminOpen }">
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
+                <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
+                <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
+                <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
+                <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
+                <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
+                <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
+                <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
+              </RouterLink>
+              <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
+                <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
+                <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
+              </RouterLink>
+            </div>
           </template>
 
           <template v-if="isDeveloper(me)">
@@ -267,9 +319,6 @@ onBeforeUnmount(() => {
             <RouterLink class="nav" active-class="on" to="/help" data-testid="drawer-help">
               <Icon class="ic" name="newspaper" /><span class="lab">{{ t('shell.util.help') }}</span>
             </RouterLink>
-            <div class="nav langrow">
-              <Icon class="ic" name="language" /><LanguageSwitcher testid="drawer-language" />
-            </div>
           </div>
         </div>
       </nav>

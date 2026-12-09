@@ -154,6 +154,8 @@ export interface FullProfile {
   title: string | null;
   isConsultant: boolean;
   allowInAppMessages: boolean;
+  // UIMOB2: the account language, for the UI and the mails (en, de, fr); null: none set. Left null in a PUT it stays as stored.
+  language: string | null;
   // X12: the version this form was loaded with (a timestamp token); the save sends it back, 409 Conflict.Concurrency when someone saved in between.
   version: string;
 }

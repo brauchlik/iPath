@@ -142,7 +142,8 @@ public static class SetMyNotificationSettingsHandler
 // NOTIF2: the language of the new-case mail. null leaves it, "" returns to English (stored as none), en, de or fr is stored.
 internal static class MailLanguageChoice
 {
-    public static Result<(bool Touched, string? Language), Error> Check(string? requested)
+    // UIMOB2: the same choice is the account language of the profile (PUT /profile); that route names its own field in the error.
+    public static Result<(bool Touched, string? Language), Error> Check(string? requested, Error? invalid = null)
     {
         if (requested is null)
         {
@@ -155,7 +156,7 @@ internal static class MailLanguageChoice
             return (true, null);
         }
 
-        return MailLanguages.Supported.Contains(language) ? (true, language) : NotificationFilterErrors.MailLanguageInvalid;
+        return MailLanguages.Supported.Contains(language) ? (true, language) : invalid ?? NotificationFilterErrors.MailLanguageInvalid;
     }
 }
 
