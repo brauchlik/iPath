@@ -7,7 +7,7 @@ public sealed record SetupComponent(
     string? Phase, long BytesDone, long BytesTotal, bool UsesLocal = false);
 
 public sealed record SetupState(
-    bool Busy, string? Error, bool SvsReady, bool VsiReady, bool CanDownload, string Platform, IReadOnlyList<SetupComponent> Components);
+    bool Busy, string? Error, bool SvsReady, bool VsiReady, bool CanDownload, string Platform, IReadOnlyList<SetupComponent> Components, string Folder = "");
 
 /// <summary>
 /// First-run setup of the engines (plan 4.4): the parts are downloaded from their own projects, checked against the
@@ -54,7 +54,7 @@ public sealed class EngineSetupService
                 return new SetupComponent(c.Id, c.Title, c.Version, c.Size, _store.IsInstalled(c) || local, c.Needed, c.Licence, c.Source,
                     p?.Phase, p?.BytesDone ?? 0, p?.BytesTotal ?? 0, local);
             }).ToList();
-            return new SetupState(_busy, _error, engines.CanConvertSvs, engines.CanConvertVsi, parts.Count > 0, EngineManifest.CurrentPlatform(), parts);
+            return new SetupState(_busy, _error, engines.CanConvertSvs, engines.CanConvertVsi, parts.Count > 0, EngineManifest.CurrentPlatform(), parts, _store.Root);
         }
     }
 

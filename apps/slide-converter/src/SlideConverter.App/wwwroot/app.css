@@ -154,11 +154,11 @@ details.priv p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-2); }
 .chip.none { font-weight: 600; }
 
 /* ---------- Look (CONVUI): slate window, light grey boxes, round corners. Only the converter: tokens.css belongs to the web UI too. ---------- */
-:root { --bar: var(--surface); --on: var(--surface); --radius: 14px; --slate-line: rgba(0, 0, 0, .08); }
+:root { --bar: var(--surface); --on: var(--surface); --drawer: var(--surface-2); --radius: 14px; --slate-line: rgba(0, 0, 0, .08); }
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #6a7686; --bar: rgba(240, 242, 245, .92); --surface: #f1f2f5; --surface-2: #e6e8ed; --line: #d3d6dd; --on: #fff;
-    --shadow: 0 1px 2px rgba(10, 15, 25, .18), 0 8px 24px rgba(10, 15, 25, .14);
+    --drawer: #566170; --shadow: 0 1px 2px rgba(10, 15, 25, .18), 0 8px 24px rgba(10, 15, 25, .14);
     --card-shadow: 0 1px 3px rgba(10, 15, 25, .2), 0 10px 28px rgba(10, 15, 25, .16);
   }
 }
@@ -216,3 +216,32 @@ dialog::backdrop { background: rgba(20, 26, 36, .45); backdrop-filter: blur(3px)
 .db #boxes:empty { display: none; }
 .df { flex: none; display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px 18px; }
 @media (prefers-color-scheme: dark) { .db .tgt { background: var(--surface-2); } }
+
+/* The side panel is a drawer: full height against the left edge, its own tone, a shadow onto the work area, foldable into a rail. */
+.work { padding: 0; gap: 0; grid-template-columns: 344px minmax(0, 1fr); }
+.side { background: var(--drawer); padding: 14px; box-shadow: 3px 0 16px rgba(10, 15, 25, .28); border-right: 1px solid rgba(255, 255, 255, .08); position: relative; z-index: 1; }
+.main { padding: 0; gap: 0; background: var(--surface); }
+/* The queue is the whole right pane: full width, full height, flush against the bars. */
+.main .list { flex: 1; border-radius: 0; box-shadow: none; background: transparent; min-height: 0; }
+.main > .card:not(.list), .main > .info { margin: 14px 14px 0; box-shadow: none; border: 1px solid var(--line); background: var(--surface-2); }
+.drawerbar { flex: none; display: flex; justify-content: flex-end; margin: -6px -4px -8px 0; }
+.dtoggle { width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: var(--text); display: grid; place-items: center; }
+@media (prefers-color-scheme: light) { .dtoggle { color: #fff; } }
+.dtoggle:hover { background: rgba(255, 255, 255, .28); }
+.dtoggle svg { width: 16px; height: 16px; }
+.rail { display: none; }
+.rail .gear { margin: 0; background: var(--surface); box-shadow: var(--shadow); }
+@media (min-width: 721px) {
+  .work.collapsed { grid-template-columns: 56px minmax(0, 1fr); }
+  .work.collapsed .side { padding: 14px 0; align-items: center; }
+  .work.collapsed .side > :not(.rail) { display: none; }
+  .work.collapsed .rail { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+}
+@media (max-width: 720px) {
+  .work { padding: 12px; gap: 12px; }
+  .side { background: none; box-shadow: none; border: 0; padding: 0; }
+  .main { padding: 0; background: none; }
+  .main .list { border-radius: var(--radius); background: var(--surface); }
+  .main > .card:not(.list), .main > .info { margin: 0; background: var(--surface); border-color: transparent; box-shadow: var(--shadow); }
+  .drawerbar, .rail { display: none !important; }
+}

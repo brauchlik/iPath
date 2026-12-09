@@ -200,6 +200,9 @@ const ICONS = {
   quality: [['circle', { cx: 12, cy: 12, r: 8 }], ['path', { d: 'M12 4a8 8 0 0 1 0 16z', fill: 'currentColor' }]],
   picture: [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['circle', { cx: 9, cy: 10, r: 1.5 }], ['path', { d: 'm21 16-5-5-8 8' }]],
   text: [['path', { d: 'M4 7h16M4 12h16M4 17h10' }]],
+  left: [['path', { d: 'm15 18-6-6 6-6' }]],
+  right: [['path', { d: 'm9 18 6-6-6-6' }]],
+  sliders: [['path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9' }], ['circle', { cx: 15, cy: 7, r: 2 }], ['circle', { cx: 9, cy: 17, r: 2 }]],
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -370,6 +373,7 @@ function drawSetup(s, needSetup) {
     h('small', {}, `Version ${c.version}, ${c.sizeText}. Licence: ${c.licence}. Needed for: ${c.needed.map((n) => n.toUpperCase()).join(', ')}.`),
     h('small', {}, h('button', { class: 'linkbtn', type: 'button', onclick: () => send('openLink', { url: c.source }) }, 'Where it comes from')),
     c.phase === 'Downloading' ? partBar(c) : null)));
+  $('setupFolder').textContent = su.folder ? `The parts are kept in ${su.folder}. An update of the converter keeps them: a part is downloaded again only when it gets a new version.` : '';
   const err = $('setupError');
   err.hidden = !su.error;
   err.replaceChildren(...(su.error ? [h('b', {}, 'Not installed. '), su.error] : []));
@@ -596,6 +600,24 @@ function updateRow(r, i) {
 
 $('editTarget').append(icon('gear'));
 $('editSettings').append(icon('gear'));
+// The side panel is a drawer: it can be folded into a narrow rail (the choice is remembered on this PC when the window allows it).
+let drawerOpen = true;
+try { drawerOpen = localStorage.getItem('drawer') !== 'closed'; } catch { /* the page keeps working without it */ }
+function applyDrawer() {
+  $('work').classList.toggle('collapsed', !drawerOpen);
+  $('drawerHide').setAttribute('aria-expanded', String(drawerOpen));
+  $('drawerShow').setAttribute('aria-expanded', String(drawerOpen));
+  try { localStorage.setItem('drawer', drawerOpen ? 'open' : 'closed'); } catch { /* not remembered */ }
+}
+$('drawerHide').append(icon('left'));
+$('drawerShow').append(icon('right'));
+$('railTarget').append(icon('cloud'));
+$('railSettings').append(icon('sliders'));
+$('drawerHide').onclick = () => { drawerOpen = false; applyDrawer(); };
+$('drawerShow').onclick = () => { drawerOpen = true; applyDrawer(); };
+$('railTarget').onclick = () => $('dTarget').showModal();
+$('railSettings').onclick = () => $('dSettings').showModal();
+applyDrawer();
 host.listen((s) => { state = s; draw(); });
 send('ready');
 send('windowFocus');

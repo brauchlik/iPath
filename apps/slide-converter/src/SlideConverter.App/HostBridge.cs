@@ -470,6 +470,7 @@ public sealed class HostBridge : IDisposable
                 setup.VsiReady,
                 setup.CanDownload,
                 setup.Platform,
+                folder = setup.Folder,
                 components = setup.Components.Select(c => new
                 {
                     c.Id,
