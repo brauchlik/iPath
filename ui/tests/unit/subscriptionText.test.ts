@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterKind, mailOn, mailUsesProfile, sourceKeys } from '../../src/notifications/subscriptionText';
+import { contentUsesProfile, filterKind, mailOn, mailUsesProfile, sourceKeys } from '../../src/notifications/subscriptionText';
 
 describe('filterKind', () => {
   it.each([
@@ -50,5 +50,22 @@ describe('mailUsesProfile', () => {
   it('mailOn_ReadsTheEffectiveValue', () => {
     expect(mailOn(following(true))).toBe(true);
     expect(mailOn(own(false))).toBe(false);
+  });
+});
+
+// NOTIF4: the case description in the mail follows the same rule as the e-mail channel: the group follows the profile default until the person changes the switch.
+describe('contentUsesProfile', () => {
+  const following = (profileOn: boolean) => ({ contentUsesProfile: true, sources: { newCaseContent: profileOn } });
+  const own = (value: boolean) => ({ contentUsesProfile: false, sources: { newCaseContent: value } });
+
+  it.each([
+    [following(true), true, true],
+    [following(false), false, true],
+    [following(true), false, false],
+    [following(false), true, false],
+    [own(true), true, false],
+    [own(false), false, false],
+  ])('contentUsesProfile_%j_switch%s_is%s', (item, switchValue, expected) => {
+    expect(contentUsesProfile(item, switchValue)).toBe(expected);
   });
 });

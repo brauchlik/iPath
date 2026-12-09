@@ -83,6 +83,9 @@ export interface CommunityDetails {
   slideScanUpload?: boolean;
   // NOTIF2: the new-case mail's subject names the body site and the case type (default on); only for those who may edit the community.
   caseDetailsInMailSubject?: boolean;
+  // NOTIF4: the subject names the case title (default on) and the mail may carry the case description (default on); only for those who may edit the community.
+  caseTitleInMailSubject?: boolean;
+  caseContentInMails?: boolean;
 }
 
 export interface CommunityApplication {
@@ -209,6 +212,9 @@ export type CommunityEdit = Pick<CommunityDetails, 'version' | 'name' | 'descrip
   applicationAlertAddress?: string;
   // NOTIF2: on or off; left out is untouched.
   caseDetailsInMailSubject?: boolean;
+  // NOTIF4: on or off; left out is untouched.
+  caseTitleInMailSubject?: boolean;
+  caseContentInMails?: boolean;
 };
 export const editCommunity = (communityId: string, body: CommunityEdit) =>
   request<CommunityDetails>('PUT', `/api/communities/${id(communityId)}`, body);

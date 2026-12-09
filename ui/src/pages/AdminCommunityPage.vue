@@ -30,7 +30,7 @@ const communityId = String(route.params.id);
 const status = ref<'loading' | 'ready' | 'notFound'>('loading');
 const community = ref<CommunityDetails | null>(null);
 const form = ref({
-  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', caseDetailsInSubject: true, graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
+  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', caseDetailsInSubject: true, caseTitleInSubject: true, caseContentInMails: true, graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
   slideScan: false, morphologyValueSet: '', topographyValueSet: '', morphology: { Comment: 'inherit', FinalAssessment: 'inherit', FollowUp: 'inherit' } as Record<string, Switch>,
 });
 // K1c: the value sets the server loaded (none: no folder configured; the selects are then read-only).
@@ -63,6 +63,8 @@ const formOf = (c: CommunityDetails) => ({
   acceptsRegistrations: c.acceptsRegistrations,
   applicationAlertAddress: c.applicationAlertAddress ?? '',
   caseDetailsInSubject: c.caseDetailsInMailSubject ?? true,
+  caseTitleInSubject: c.caseTitleInMailSubject ?? true,
+  caseContentInMails: c.caseContentInMails ?? true,
   ...graceOf(c.commentGraceMinutes),
   storageProfile: c.storageProfile ?? '',
   slideScan: c.slideScanUpload ?? false,
@@ -150,6 +152,8 @@ async function save() {
     acceptsRegistrations: form.value.acceptsRegistrations,
     applicationAlertAddress: form.value.applicationAlertAddress.trim(),
     caseDetailsInMailSubject: form.value.caseDetailsInSubject,
+    caseTitleInMailSubject: form.value.caseTitleInSubject,
+    caseContentInMails: form.value.caseContentInMails,
     commentGraceMinutes: graceMinutes(),
     storageProfile: form.value.storageProfile || null,
     morphologyField: { ...form.value.morphology },
@@ -214,7 +218,7 @@ onMounted(load);
       <AdminDetailTabs :tabs="tabs" :wide="['settings', 'groups', 'members', 'questionnaires']" testid="admin-community">
         <template #tab-settings>
           <form class="panel" @submit.prevent>
-            <FoldPanel :title="t('shell.settings.section.basics')" open :attention="changed('name', 'description', 'slug', 'portalText', 'acceptsRegistrations', 'applicationAlertAddress', 'caseDetailsInSubject')">
+            <FoldPanel :title="t('shell.settings.section.basics')" open :attention="changed('name', 'description', 'slug', 'portalText', 'acceptsRegistrations', 'applicationAlertAddress', 'caseDetailsInSubject', 'caseTitleInSubject', 'caseContentInMails')">
               <div class="fld srow">
                 <div class="slab"><label for="c-name">{{ t('admin.name') }}</label></div>
                 <div class="sctl"><input id="c-name" v-model="form.name" class="inp"></div>
@@ -251,6 +255,20 @@ onMounted(load);
                   <p class="hint">{{ t('admin.community.caseDetailsHint') }}</p>
                 </div>
                 <div class="sctl"><SwitchControl id="c-case-details" v-model="form.caseDetailsInSubject" :label="t('admin.community.caseDetails')" testid="community-case-details" /></div>
+              </div>
+              <div class="fld srow swrow">
+                <div class="slab">
+                  <label for="c-case-title">{{ t('admin.community.caseTitle') }}</label>
+                  <p class="hint">{{ t('admin.community.caseTitleHint') }}</p>
+                </div>
+                <div class="sctl"><SwitchControl id="c-case-title" v-model="form.caseTitleInSubject" :label="t('admin.community.caseTitle')" testid="community-case-title" /></div>
+              </div>
+              <div class="fld srow swrow">
+                <div class="slab">
+                  <label for="c-case-content">{{ t('admin.community.caseContent') }}</label>
+                  <p class="hint">{{ t('admin.community.caseContentHint') }}</p>
+                </div>
+                <div class="sctl"><SwitchControl id="c-case-content" v-model="form.caseContentInMails" :label="t('admin.community.caseContent')" testid="community-case-content" /></div>
               </div>
             </FoldPanel>
             <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan')">

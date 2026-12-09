@@ -287,6 +287,8 @@ export interface NotificationSettings {
   // NOTIF3: the two opt-in mail switches of the profile (off by default): a mail for every new case of all my groups (a group's own choice beats it), and the unread-messages digest.
   emailNewCases: boolean;
   emailUnreadMessages: boolean;
+  // NOTIF4: "include the case description in the mail" for all my groups (a group's own choice beats it); on by default.
+  emailIncludesCaseContent: boolean;
 }
 
 export interface NotificationSources {
@@ -295,6 +297,8 @@ export interface NotificationSources {
   commentOnMyCase: boolean;
   // NOTIF3: the e-mail channel, apart from the bell (the three above). In an answer: the value that counts (the group's own choice or the profile default).
   newCaseMail: boolean;
+  // NOTIF4: the case description in the new-case mail. In an answer: the value that counts (the group's own choice or the profile default). It counts only while the community allows it.
+  newCaseContent: boolean;
 }
 
 export interface GroupSubscription {
@@ -313,9 +317,12 @@ export interface GroupSubscription {
   groupCaseTypes: string[];
   // NOTIF3: true while the group's e-mail for new cases follows the profile default; false when this group has its own choice (sources.newCaseMail).
   mailUsesProfile: boolean;
+  // NOTIF4: the same for the case description in the mail; communityAllowsContent says whether the group's community lets mails carry it (off: the choice is kept and ignored).
+  contentUsesProfile: boolean;
+  communityAllowsContent: boolean;
 }
 
-export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary' | 'caseTypes' | 'mailUsesProfile'>;
+export type GroupSubscriptionValues = Pick<GroupSubscription, 'sources' | 'useProfileFilter' | 'filterCodes' | 'dailySummary' | 'caseTypes' | 'mailUsesProfile' | 'contentUsesProfile'>;
 
 export interface UnreadCount {
   total: number;
