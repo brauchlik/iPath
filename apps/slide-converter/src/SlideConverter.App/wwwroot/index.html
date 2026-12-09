@@ -130,8 +130,17 @@
     <p><b>iPath Slide Converter</b> <span id="aboutVersion"></span></p>
     <p><button class="linkbtn" id="aboutSource" type="button">Source code</button> <span class="muted" id="aboutUrl"></span></p>
     <p><button class="linkbtn" id="aboutLicences" type="button">Third-party licences</button></p>
+    <p><button class="linkbtn" id="aboutReport" type="button">Copy report&hellip;</button> <span class="muted">for a bug report: you see the text before you copy it</span></p>
   </div>
   <div class="df"><button class="btn primary" id="dAboutDone" type="button">Done</button></div>
+</dialog>
+<dialog id="dReport" aria-labelledby="drh">
+  <div class="dh"><h2 id="drh">Report</h2><button class="dx" id="dReportX" type="button" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+    <p class="sub">This is what would be copied. It holds the version, the system, the state of the parts, the settings and the last lines of the log. It does not hold file names, folder names, links, passwords or addresses: a log line that could hold one is removed. Read it, then copy it and send it with your message.</p>
+    <textarea class="inp report" id="reportText" readonly rows="16" spellcheck="false" aria-label="The report"></textarea>
+  </div>
+  <div class="df"><button class="btn" id="reportCopy" type="button">Copy</button><button class="btn primary" id="dReportDone" type="button">Close</button></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>

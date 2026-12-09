@@ -69,7 +69,7 @@ internal static class Program
                 {
                     log.Error($"state not sent to the window kind={e.GetType().Name}");
                 }
-            });
+            }, logTail: () => log.Tail(60));
         window = new PhotinoWindow()
             .SetTitle("iPath Slide Converter")
             .SetUseOsDefaultSize(false)

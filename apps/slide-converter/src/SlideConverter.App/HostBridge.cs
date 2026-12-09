@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -54,9 +55,14 @@ public sealed class HostBridge : IDisposable
     private int _pasteMissSeq;
     /// <summary>The page has loaded and said "ready": from then on the window may be sent a state.</summary>
     private bool _pageReady;
+    /// <summary>The report the person asked for, built here (the page only asks); kept until the page closes it. Shown before it is copied.</summary>
+    private string? _reportText;
+    private int _reportSeq;
+    private readonly Func<IReadOnlyList<string>> _logTail;
 
-    public HostBridge(ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, IDialogs dialogs, string version, bool dev, Action<string> send, Action<string>? openLink = null, Action<string>? openFile = null)
+    public HostBridge(ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, IDialogs dialogs, string version, bool dev, Action<string> send, Action<string>? openLink = null, Action<string>? openFile = null, Func<IReadOnlyList<string>>? logTail = null)
     {
+        _logTail = logTail ?? (() => []);
         _service = service;
         _uploads = uploads;
         _clipboard = clipboard;
@@ -226,6 +232,24 @@ public sealed class HostBridge : IDisposable
                 break;
             case "linkCheck":
                 _ = CheckLinkAsync(m.GetProperty("link").GetString());
+                break;
+            case "report":
+                {
+                    // The page may name a Slide Scan by its number; nothing else comes from the page, the text is made here.
+                    int? row = m.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.Number && idElement.TryGetInt32(out var number) ? number : null;
+                    var text = BuildReport(row);
+                    lock (_gate)
+                    {
+                        _reportText = text;
+                        _reportSeq++;
+                    }
+                }
+                break;
+            case "reportClose":
+                lock (_gate)
+                {
+                    _reportText = null;
+                }
                 break;
             case "pasteCase":
                 // The person pressed "Paste case link…": the clipboard is read now (a press is a decision to paste). A link on it is
@@ -443,6 +467,51 @@ public sealed class HostBridge : IDisposable
         }
     }
 
+    private string BuildReport(int? rowId)
+    {
+        var setup = _setup.Snapshot();
+        var items = _service.Snapshot();
+        var sends = _uploads.Snapshot();
+        var parts = setup.Components
+            .Select(c => new ReportPart(c.Title, c.Version, c.UsesLocal ? "not needed: the PC's own Java is used" : c.Installed ? "installed" : "not installed"))
+            .ToList();
+        var rowLines = new List<string>();
+        if (items.Count > 0)
+        {
+            var counts = items.GroupBy(i => i.Status).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}");
+            rowLines.Add($"Slide Scans in the list: {items.Count} ({string.Join(", ", counts)})");
+        }
+        string? thisRow = null;
+        var detail = new List<string>();
+        if (rowId is { } id && items.FirstOrDefault(i => i.Id == id) is { } item)
+        {
+            var send = item.OutputPath is null ? null : sends.FirstOrDefault(u => PathRules.Same(u.Path, item.OutputPath));
+            thisRow = $"{SlideFormats.Label(item.Format)}, {AppLog.SizeBucket(item.SourceBytes)}, status {item.Status.ToString().ToLowerInvariant()}, conversion problem {item.Error}"
+                + (send is null ? "" : $", sending {send.State.ToString().ToLowerInvariant()}, sending problem {send.Error}");
+            detail.AddRange(item.Detail.Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(30));
+            if (send is not null && send.Detail.Length > 0)
+            {
+                detail.Add(send.Detail);
+            }
+        }
+        var input = new ReportInput(
+            _version,
+            $"{RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}",
+            RuntimeInformation.FrameworkDescription,
+            Environment.UserName,
+            parts,
+            _setup.JavaSummary(),
+            _service.Quality.ToString().ToLowerInvariant(),
+            _service.PictureFormat.ToString().ToLowerInvariant(),
+            !string.IsNullOrEmpty(_service.OutputFolder),
+            _uploads.Targets().Count,
+            rowLines,
+            thisRow,
+            detail,
+            _logTail());
+        return DiagnosticReport.Build(input, DateTimeOffset.Now);
+    }
+
     private void AddPaths(IReadOnlyList<string> paths)
     {
         if (paths.Count == 0)
@@ -479,8 +548,12 @@ public sealed class HostBridge : IDisposable
         LinkCheck? problem;
         int linkOk;
         int pasteMiss;
+        string? reportText;
+        int reportSeq;
         lock (_gate)
         {
+            reportText = _reportText;
+            reportSeq = _reportSeq;
             linkOk = _linkOkSeq;
             pasteMiss = _pasteMissSeq;
             seq = _messageSeq;
@@ -494,6 +567,7 @@ public sealed class HostBridge : IDisposable
             version = _version,
             dev = _dev,
             about = new { sourceCode = SourceCodeUrl, hasLicences = File.Exists(LicenceListPath) },
+            report = reportText is null ? null : new { seq = reportSeq, text = reportText },
             setup = new
             {
                 setup.Busy,

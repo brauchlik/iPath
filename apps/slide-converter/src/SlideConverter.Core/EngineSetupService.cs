@@ -39,6 +39,17 @@ public sealed class EngineSetupService
 
     public EngineSet Current => EngineSet.Locate(_manifest, _store, localJava: _localJava.Find);
 
+    /// <summary>One plain line for the report: which Java the converter uses (a version, never a path).</summary>
+    public string JavaSummary()
+    {
+        var jre = _manifest.Components.FirstOrDefault(c => c.Id == "jre");
+        if (jre is not null && _store.IsInstalled(jre))
+        {
+            return $"the downloaded Java {jre.Version}";
+        }
+        return _localJava.Find() is not null ? $"the PC's own Java {_localJava.FoundMajor?.ToString(CultureInfo.InvariantCulture) ?? "?"}" : "none found";
+    }
+
     /// <summary>The Java download is not needed when the user has a suitable Java (and none was downloaded earlier).</summary>
     private bool UsesLocalJava(EngineComponent c) => c.Id == "jre" && !_store.IsInstalled(c) && _localJava.Find() is not null;
 

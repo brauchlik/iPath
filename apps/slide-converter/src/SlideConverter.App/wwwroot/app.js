@@ -51,6 +51,7 @@ let menuFor = null;           // row id whose "Send to..." menu is open
 let askMove = null;           // { id, key }: waiting for "yes" before an open upload is stopped
 let lastLinkOk = 0;
 let lastPasteMiss = 0;
+let lastReportSeq = 0;
 const boxEls = new Map();
 const rowEls = new Map();
 const openDetails = new Set();
@@ -100,6 +101,21 @@ $('editSettings').onclick = () => $('dSettings').showModal();
 // About (ABOUT1): the version comes from the host's state; the two buttons send no address and no path, the host opens its own fixed ones.
 $('aboutBtn').onclick = () => $('dAbout').showModal();
 $('aboutSource').onclick = () => send('openSourceCode');
+// The report is made by the program (the page sends only the number of a row, if any) and shown before it is copied.
+$('aboutReport').onclick = () => send('report');
+function closeReport() { $('dReport').close(); send('reportClose'); }
+$('dReportX').onclick = closeReport;
+$('dReportDone').onclick = closeReport;
+$('dReport').addEventListener('cancel', () => send('reportClose'));
+$('reportCopy').onclick = async () => {
+  const box = $('reportText');
+  box.focus();
+  box.select();
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; } catch { /* the older way below */ }
+  if (!ok) { try { ok = document.execCommand('copy'); } catch { ok = false; } }
+  toast(ok ? 'The report is on the clipboard. Paste it into your message.' : 'The text is selected: press Ctrl+C to copy it.');
+};
 $('aboutLicences').onclick = () => send('openLicences');
 for (const [dlg, ids] of [['dTarget', ['dTargetX', 'dTargetDone']], ['dSettings', ['dSettingsX', 'dSettingsDone']], ['dAbout', ['dAboutX', 'dAboutDone']]]) {
   for (const id of ids) $(id).onclick = () => $(dlg).close();
@@ -143,6 +159,11 @@ function draw() {
   const needSetup = !s.setup.svsReady;
   const ip = s.ipath;
   if (ip.linkOk !== lastLinkOk) { lastLinkOk = ip.linkOk; if (showLink) { showLink = false; $('linkInput').value = ''; } }
+  if (s.report && s.report.seq !== lastReportSeq) {
+    lastReportSeq = s.report.seq;
+    $('reportText').value = s.report.text;
+    if (!$('dReport').open) $('dReport').showModal();
+  }
   if (ip.pasteMiss !== lastPasteMiss) { lastPasteMiss = ip.pasteMiss; showLink = true; setTimeout(() => $('linkInput').focus(), 0); }
   const setupVisible = needSetup || showSetup || s.setup.busy;
 
@@ -527,6 +548,7 @@ function drawSend(r, i) {
   if (sd.error) {
     const kids = [h('b', {}, sd.error.title), ' ', sd.error.action];
     if (sd.error.detail) kids.push(' ', h('small', { class: 'muted' }, sd.error.detail));
+    kids.push(' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => send('report', { id: i.id }) }, 'Copy report…'));
     r.sendErr.replaceChildren(...kids);
   }
 }
@@ -568,6 +590,7 @@ function updateRow(r, i) {
   r.err.hidden = !i.error || i.status === 'cancelled';
   if (!r.err.hidden) {
     const kids = [h('b', {}, i.error.note || i.error.title), ' ', i.error.note ? '' : i.error.action];
+    kids.push(' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => send('report', { id: i.id }) }, 'Copy report…'));
     if (i.error.detail) {
       const open = openDetails.has(i.id);
       kids.push(' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => { open ? openDetails.delete(i.id) : openDetails.add(i.id); draw(); } }, open ? 'Hide details' : 'Details'));
