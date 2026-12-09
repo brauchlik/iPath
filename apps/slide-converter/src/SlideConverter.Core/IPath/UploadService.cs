@@ -1002,13 +1002,19 @@ public sealed class UploadService : IDisposable
         var restarts = 0;
         var resumes = 0;
         var mismatches = 0;
+        // CHUNK1: a web server in front of iPath may refuse a piece (413 without an answer of iPath's own: the code is then "Http.413") that iPath's own piece size allows. Then the session is dropped and a new one is
+        // started with half the piece size as a hint (8, 4, 2, 1 MiB). Never more than MaxSessions sessions for one attempt, and never again when the
+        // server announced a piece that is not smaller than the one that was refused (an older server ignores the hint).
+        long? pieceHint = null;
+        var lastRefused = long.MaxValue;
+        var sessions = 1;
         try
         {
             while (true)
             {
                 try
                 {
-                    await RunUploadAsync(item, box, cts.Token).ConfigureAwait(false);
+                    await RunUploadAsync(item, box, cts.Token, pieceHint).ConfigureAwait(false);
                     item.Failures = 0;
                     return;
                 }
@@ -1016,6 +1022,23 @@ public sealed class UploadService : IDisposable
                 {
                     var problem = UploadWords.Classify(e);
                     _log.Info($"upload problem code={e.Code} status={e.Status}");
+                    if (e.Code == "Http.413" && _records.Find(item.Path) is { FileId: null } refused && NextPieceSize(refused.ChunkSize, lastRefused, sessions) is { } smaller)
+                    {
+                        lastRefused = refused.ChunkSize;
+                        pieceHint = smaller;
+                        sessions++;
+                        _log.Info($"piece size lowered to {smaller >> 20} MiB after 413");
+                        IPathClient? current;
+                        string host;
+                        lock (_gate)
+                        {
+                            current = box.Client;
+                            host = box.Link.Host;
+                        }
+                        DropRecord(current, item.Path, host);
+                        Set(item, i => i.HasSession = false);
+                        continue;
+                    }
                     if (e.Code == "Upload.Incomplete" && resumes++ < 3)
                     {
                         continue;
@@ -1129,7 +1152,20 @@ public sealed class UploadService : IDisposable
         });
     }
 
-    private async Task RunUploadAsync(UploadItem item, Box box, CancellationToken cancel)
+    /// <summary>The most sessions one attempt may start while it lowers the size of the pieces (8, 4, 2, 1 MiB).</summary>
+    private const int MaxSessions = 4;
+
+    /// <summary>
+    /// Half of the piece size that was refused, as long as it is still worth trying: not below the smallest piece, not after too many sessions, and only when the
+    /// refused size is smaller than the one refused before (a server that ignores the hint announces the same size again: then the plain message is shown).
+    /// </summary>
+    private long? NextPieceSize(long refusedChunk, long lastRefused, int sessions) =>
+        sessions < MaxSessions && refusedChunk < lastRefused && refusedChunk / 2 >= _options.MinChunkBytes ? refusedChunk / 2 : null;
+
+    /// <summary>The piece size that worked for a server in this run, so the next upload to it starts there (in memory only).</summary>
+    private readonly Dictionary<string, long> _workingPiece = [];
+
+    private async Task RunUploadAsync(UploadItem item, Box box, CancellationToken cancel, long? pieceHint = null)
     {
         IPathClient client;
         SelfInfo self;
@@ -1184,7 +1220,12 @@ public sealed class UploadService : IDisposable
             }
             Set(item, i => { i.State = SendState.Preparing; i.Percent = 0; i.Size = info.Length; });
             var sha = await HashFileAsync(item, info.FullName, cancel).ConfigureAwait(false);
-            var start = await client.StartUploadAsync(self.CaseId, System.IO.Path.GetFileName(item.Path), info.Length, sha, cancel).ConfigureAwait(false);
+            var hint = pieceHint;
+            lock (_gate)
+            {
+                hint ??= _workingPiece.TryGetValue(host, out var known) ? known : null;
+            }
+            var start = await client.StartUploadAsync(self.CaseId, System.IO.Path.GetFileName(item.Path), info.Length, sha, cancel, hint).ConfigureAwait(false);
             if (!ChunkPlanIsSane(start.ChunkSize, start.ChunkCount, info.Length))
             {
                 throw new IPathException("Answer.Invalid", 201);
@@ -1253,6 +1294,13 @@ public sealed class UploadService : IDisposable
             return;
         }
         Set(item, i => { i.State = SendState.Done; i.Percent = 1; });
+        if (pieceHint is not null)
+        {
+            lock (_gate)
+            {
+                _workingPiece[host] = record.ChunkSize;
+            }
+        }
         _log.Info($"upload done size={AppLog.SizeBucket(info.Length)}");
     }
 

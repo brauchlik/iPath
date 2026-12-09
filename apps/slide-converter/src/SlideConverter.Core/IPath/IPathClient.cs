@@ -83,11 +83,17 @@ public sealed class IPathClient : IDisposable
     public Task<LimitsInfo> GetLimitsAsync(CancellationToken cancel) =>
         GetAsync<LimitsInfo>("api/upload-limits", _short, cancel);
 
-    public async Task<UploadStart> StartUploadAsync(Guid caseId, string fileName, long size, string sha256, CancellationToken cancel)
+    /// <param name="maxChunkBytes">
+    /// A hint for the size of the pieces (CHUNK1): the server uses the smaller of its own size and the hint (never below 1 MiB), and tells the size it uses in the answer.
+    /// Only sent when the converter has had a piece refused (HTTP 413) before; without it the request is exactly what it was. An older server ignores the member.
+    /// </param>
+    public async Task<UploadStart> StartUploadAsync(Guid caseId, string fileName, long size, string sha256, CancellationToken cancel, long? maxChunkBytes = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/cases/{caseId:D}/uploads")
         {
-            Content = JsonContent.Create(new { fileName, size, sha256 }, options: Json),
+            Content = maxChunkBytes is { } hint
+                ? JsonContent.Create(new { fileName, size, sha256, maxChunkBytes = hint }, options: Json)
+                : JsonContent.Create(new { fileName, size, sha256 }, options: Json),
         };
         return await ReadAsync<UploadStart>(request, _short, cancel).ConfigureAwait(false);
     }

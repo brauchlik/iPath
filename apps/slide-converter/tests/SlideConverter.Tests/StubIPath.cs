@@ -45,6 +45,13 @@ public sealed class StubIPath : IDisposable
 
     // Knobs.
     public int ChunkSize { get; set; } = 2048;
+    /// <summary>A piece bigger than this is refused with a plain 413 (a proxy with a small body limit).</summary>
+    public long? MaxPieceBytes { get; set; }
+    /// <summary>An older server: the hint "maxChunkBytes" of the start call is ignored and its own piece size is announced.</summary>
+    public bool IgnoreHint { get; set; }
+    /// <summary>The hints of the start calls, in order (null: the call had none).</summary>
+    public List<long?> Hints { get; } = [];
+    private const long MinPieceBytes = 1L << 20;
     /// <summary>Makes every chunk PUT take this long (a test that must stop a running upload).</summary>
     public int ChunkDelayMs { get; set; }
     public long MaxFileBytes { get; set; } = 1L << 40;
@@ -91,6 +98,7 @@ public sealed class StubIPath : IDisposable
         public Dictionary<int, byte[]> Chunks { get; } = [];
         public Guid? FileId { get; set; }
         public string? StoredSha { get; set; }
+        public int ChunkSize { get; init; }
     }
 
     public void Dispose()
@@ -163,12 +171,19 @@ public sealed class StubIPath : IDisposable
                     return;
                 }
                 var id = Guid.NewGuid();
+                long? hint = doc.RootElement.TryGetProperty("maxChunkBytes", out var hintElement) && hintElement.ValueKind == JsonValueKind.Number ? hintElement.GetInt64() : null;
+                var pieces = ChunkSize;
+                if (!IgnoreHint && hint is { } wanted)
+                {
+                    pieces = (int)Math.Max(MinPieceBytes, Math.Min(ChunkSize, wanted));
+                }
                 lock (_gate)
                 {
                     Creates++;
-                    _sessions[id] = new Session { Name = doc.RootElement.GetProperty("fileName").GetString()!, Size = size, Sha = doc.RootElement.GetProperty("sha256").GetString()! };
+                    Hints.Add(hint);
+                    _sessions[id] = new Session { Name = doc.RootElement.GetProperty("fileName").GetString()!, Size = size, Sha = doc.RootElement.GetProperty("sha256").GetString()!, ChunkSize = pieces };
                 }
-                await Json(res, 201, new { uploadId = id, chunkSize = ChunkSizeAnswer ?? ChunkSize, chunkCount = (int)((size + ChunkSize - 1) / ChunkSize), expiresOn = DateTimeOffset.UtcNow.AddHours(48) });
+                await Json(res, 201, new { uploadId = id, chunkSize = ChunkSizeAnswer ?? pieces, chunkCount = (int)((size + pieces - 1) / pieces), expiresOn = DateTimeOffset.UtcNow.AddHours(48) });
                 return;
             }
             var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -196,7 +211,7 @@ public sealed class StubIPath : IDisposable
 
     private async Task UploadCallAsync(HttpListenerRequest req, HttpListenerResponse res, Session session, string[] parts)
     {
-        var chunkCount = (int)((session.Size + ChunkSize - 1) / ChunkSize);
+        var chunkCount = (int)((session.Size + session.ChunkSize - 1) / session.ChunkSize);
         if (req.HttpMethod == "PUT" && parts.Length == 5 && parts[3] == "chunks")
         {
             var index = int.Parse(parts[4]);
@@ -207,6 +222,12 @@ public sealed class StubIPath : IDisposable
                 await Task.Delay(ChunkDelayMs);
             }
             var n = Interlocked.Increment(ref _chunkPuts);
+            if (MaxPieceBytes is { } cap && memory.Length > cap)
+            {
+                res.StatusCode = 413;
+                res.Close();
+                return;
+            }
             if (n <= ChunkMismatches)
             {
                 await Problem(res, 409, "Upload.ChunkHashMismatch");
@@ -235,7 +256,7 @@ public sealed class StubIPath : IDisposable
                 received = [.. session.Chunks.Keys.Order()];
             }
             var completed = session.FileId is not null;
-            await Json(res, 200, new { size = session.Size, chunkSize = ChunkSize, chunkCount, received = completed ? Enumerable.Range(0, chunkCount).ToArray() : received, expiresOn = DateTimeOffset.UtcNow.AddHours(47), completed, fileId = session.FileId });
+            await Json(res, 200, new { size = session.Size, chunkSize = session.ChunkSize, chunkCount, received = completed ? Enumerable.Range(0, chunkCount).ToArray() : received, expiresOn = DateTimeOffset.UtcNow.AddHours(47), completed, fileId = session.FileId });
             return;
         }
         if (req.HttpMethod == "POST" && parts.Length == 4 && parts[3] == "complete")
