@@ -107,6 +107,16 @@ public sealed class UserProfile : AuditableEntity
 
     public void SetEmailTaskAlerts(bool on) => Data = Data with { EmailTaskAlerts = on };
 
+    // NOTIF3: opt-in mail for every new case of all my groups (a group's own choice beats it); default off.
+    public bool EmailNewCases => Data.EmailNewCases;
+
+    public void SetEmailNewCases(bool on) => Data = Data with { EmailNewCases = on };
+
+    // NOTIF3: opt-in mail "you have n unread messages" (the daily digest of unread in-app messages); default off.
+    public bool EmailUnreadMessages => Data.EmailUnreadMessages;
+
+    public void SetEmailUnreadMessages(bool on) => Data = Data with { EmailUnreadMessages = on };
+
     // A new account starts with its names; everything else is filled in later.
     public static Result<UserProfile, Error> Create(Guid userId, string? firstName, string? familyName)
     {
@@ -167,6 +177,8 @@ public sealed class UserProfile : AuditableEntity
             InAppMessagesBlocked = values.InAppMessagesBlocked ?? Data.InAppMessagesBlocked,
             NotificationBodySites = Data.NotificationBodySites,
             EmailTaskAlerts = Data.EmailTaskAlerts,
+            EmailNewCases = Data.EmailNewCases,
+            EmailUnreadMessages = Data.EmailUnreadMessages,
             NotificationCaseTypes = Data.NotificationCaseTypes,
             MailLanguage = Data.MailLanguage,
         };
@@ -273,4 +285,10 @@ public sealed record ProfileData
     public string[]? NotificationCaseTypes { get; init; }
 
     public string? MailLanguage { get; init; }
+
+    // NOTIF3: the profile default of "e-mail me about every new case" and "e-mail me about unread messages"; both off by default, an absent property reads
+    // as false (so nobody who did not switch it on gets these mails). iPath-owned, kept by Update; the import never writes them.
+    public bool EmailNewCases { get; init; }
+
+    public bool EmailUnreadMessages { get; init; }
 }

@@ -352,7 +352,11 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("Country");
 
+                            b1.Property<bool>("EmailNewCases");
+
                             b1.Property<bool>("EmailTaskAlerts");
+
+                            b1.Property<bool>("EmailUnreadMessages");
 
                             b1.Property<string>("FamilyName");
 

@@ -11,6 +11,14 @@ public enum NotificationSources
     NewCase = 1,
     CommentOnAnyCase = 2,
     CommentOnMyCase = 4,
+
+    // NOTIF3: an e-mail (beside the bell row) for a new case of the group. Opt-in: never part of DefaultSources. Meaningful only together with
+    // NewCaseMailOwn; without it the person's profile default decides.
+    NewCaseMail = 8,
+
+    // NOTIF3: the row carries the person's own mail choice for this group (the NewCaseMail bit), which beats the profile default. Stored in the same
+    // integer column, so a row written before NOTIF3 (bits 1 to 4 only) reads as "use the profile default", i.e. no mail unless the profile says so.
+    NewCaseMailOwn = 16,
 }
 
 public static class NotificationFilterErrors
@@ -122,6 +130,7 @@ public sealed class GroupSubscription : AuditableEntity
 {
     private const string CaseTypePrefix = "type:";
 
+    // The bell defaults. The mail bits are deliberately not here (NOTIF3: e-mail is opt-in).
     public const NotificationSources DefaultSources = NotificationSources.NewCase | NotificationSources.CommentOnMyCase;
 
     private GroupSubscription()

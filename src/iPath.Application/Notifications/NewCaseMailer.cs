@@ -10,8 +10,10 @@ using Microsoft.Extensions.Logging;
 
 namespace iPath.Application.Notifications;
 
-// NOTIF2: one mail per new case to each person who gets the case's "new case" event (RecipientSettings: sources, body-site filter, case-type filter; the
-// callers already restricted them to people who can act and see the published case, not the person who published it). On top of that: not the case's
+// NOTIF2: one mail per new case to each person who gets the case's "new case" event by e-mail. NOTIF3: that is the e-mail channel, with its own source apart
+// from the bell (RecipientSettings.GetsNewCaseMail: opt-in, the group's own choice else the profile default, both off unless switched on; the body-site and
+// case-type filters are shared with the bell); the callers already restricted the people to those who can act and see the published case, not the person
+// who published it. On top of that: not the case's
 // owner (the author needs no mail about their own case), not a person whose daily summary for the group is on (the summary counts the case instead),
 // alerts not suspended, an address, and mail sending possible. The mails are queued in the handler's unit of work, as TaskMailer does, so a rolled-back
 // publication sends nothing and the sender (the job worker) writes them off the request path.
