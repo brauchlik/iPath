@@ -157,6 +157,9 @@ public class Conv8Tests
         part.UsesLocal.Should().BeTrue();
         part.Installed.Should().BeTrue();
 
+        var snapshot = new EngineSetupService(manifest, store, f.Log, localJava: mine).Snapshot();
+        snapshot.Folder.Should().Be(f.Paths.Engines);
+
         var without = new EngineSetupService(manifest, store, f.Log, localJava: new LocalJava(_ => null, () => [], _ => null)).Snapshot().Components.Single();
         without.UsesLocal.Should().BeFalse();
         without.Installed.Should().BeFalse();

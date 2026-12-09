@@ -19,8 +19,10 @@
   <button class="tbtn" id="setupBtn" type="button">&#9881; Setup</button>
 </header>
 
-<main class="work">
-  <div class="side">
+<main class="work" id="work">
+  <aside class="side" id="drawer" aria-label="Target and settings">
+    <div class="drawerbar"><button class="dtoggle" id="drawerHide" type="button" aria-label="Hide the side panel" aria-controls="drawer" title="Hide the side panel"></button></div>
+    <div class="rail" id="rail"><button class="dtoggle" id="drawerShow" type="button" aria-label="Show the side panel" title="Show the side panel"></button><button class="gear" id="railTarget" type="button" aria-label="Change the target" title="Change the target"></button><button class="gear" id="railSettings" type="button" aria-label="Change the settings" title="Change the settings"></button></div>
     <section class="card sumcard" aria-labelledby="tgh" id="targetsCard">
       <div class="bh"><h3 id="tgh">Target</h3><button class="gear" id="editTarget" type="button" aria-label="Change the target" title="Change the target"></button></div>
       <div class="sumlist" id="tgSummary"></div>
@@ -37,7 +39,7 @@
       <div class="field"><label class="lbl" for="devOut">Output folder (empty: next to the original)</label><input class="inp" id="devOut"></div>
       <div class="row"><button class="btn sm" id="devAdd" type="button">Add paths</button><button class="btn sm" id="devSetOut" type="button">Set folder</button></div>
     </section>
-  </div>
+  </aside>
 
   <div class="main">
     <div class="info offer" id="offerBar" hidden role="status"><span>A link to an iPath case is in the clipboard. Use it?</span><button class="btn sm primary" id="offerUse" type="button">Use the link</button><button class="btn sm" id="offerNo" type="button">No</button></div>
@@ -56,6 +58,7 @@
       <h3 id="seth">Set up the converter</h3>
       <p class="sub" id="setupIntro"></p>
       <div id="setupParts"></div>
+      <p class="hint" id="setupFolder"></p>
       <div class="err" id="setupError" hidden></div>
       <div class="info" id="setupNote" hidden></div>
       <div class="row wrap mt12">
