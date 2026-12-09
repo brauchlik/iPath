@@ -22,6 +22,7 @@ public sealed partial class LocalJava(
     private readonly object _gate = new();
     private string? _found;
     private bool _searched;
+    private int? _foundMajor;
 
     public static LocalJava Default { get; } = new();
 
@@ -40,12 +41,25 @@ public sealed partial class LocalJava(
         }
     }
 
+    /// <summary>The main version of the Java that was found (after <see cref="Find"/>), or null.</summary>
+    public int? FoundMajor
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _found is null ? null : _foundMajor;
+            }
+        }
+    }
+
     public void Forget()
     {
         lock (_gate)
         {
             _searched = false;
             _found = null;
+            _foundMajor = null;
         }
     }
 
@@ -61,6 +75,7 @@ public sealed partial class LocalJava(
             }
             if (MajorOf(_versionOutput(candidate)) is { } major && major >= MinimumMajor)
             {
+                _foundMajor = major;
                 return candidate;
             }
         }

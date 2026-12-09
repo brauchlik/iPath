@@ -32,6 +32,39 @@ public sealed class AppLog
         _ => "over 16 GB",
     };
 
+    /// <summary>The last <paramref name="max"/> lines of the newest log files (for the report the person may copy).</summary>
+    public IReadOnlyList<string> Tail(int max)
+    {
+        var lines = new List<string>();
+        try
+        {
+            if (!Directory.Exists(_folder))
+            {
+                return lines;
+            }
+            foreach (var file in Directory.EnumerateFiles(_folder, "converter-*.log").OrderByDescending(f => f, StringComparer.Ordinal).Take(3))
+            {
+                string[] content;
+                lock (_lock)
+                {
+                    content = File.ReadAllLines(file);
+                }
+                lines.InsertRange(0, content);
+                if (lines.Count >= max)
+                {
+                    break;
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+        return lines.Count <= max ? lines : lines.GetRange(lines.Count - max, max);
+    }
+
     public void PruneOldFiles(int keepDays = 14)
     {
         if (!Directory.Exists(_folder))

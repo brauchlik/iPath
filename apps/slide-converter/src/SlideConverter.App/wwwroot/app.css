@@ -245,3 +245,7 @@ dialog::backdrop { background: rgba(20, 26, 36, .45); backdrop-filter: blur(3px)
   .main > .card:not(.list), .main > .info { margin: 0; background: var(--surface); border-color: transparent; box-shadow: var(--shadow); }
   .drawerbar, .rail { display: none !important; }
 }
+
+/* The report dialog */
+.report { height: auto; min-height: 220px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.45; resize: vertical; white-space: pre; overflow: auto; }
+#dReport { width: min(720px, 94vw); }

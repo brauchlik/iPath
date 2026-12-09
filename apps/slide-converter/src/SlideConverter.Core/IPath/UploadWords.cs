@@ -24,6 +24,8 @@ public enum UploadError
     /// <summary>iPath stored a file whose hash or kind is not what was sent: it is there and cannot be removed from here.</summary>
     StoredDifferent,
     Unexpected,
+    /// <summary>The web server in front of iPath (or iPath itself) refuses a request this big: HTTP 413. Added last so stored numbers keep their meaning.</summary>
+    OverServerLimit,
 }
 
 /// <param name="Transient">Wait and try again by itself.</param>
@@ -51,6 +53,7 @@ public static class UploadWords
         UploadError.FileGone => new(kind, "The converted file is not there any more.", "Convert the Slide Scan again.", false, false),
         UploadError.FileChanged => new(kind, "The file changed since it was converted.", "Convert the Slide Scan again. Nothing was sent.", false, false),
         UploadError.StoredDifferent => new(kind, "iPath stored a file that differs from the one sent.", "Open the case in iPath and delete that file there, then send the Slide Scan again if you still need it.", false, false),
+        UploadError.OverServerLimit => new(kind, "The server does not accept a file this big.", "Its web server limits uploads. Ask the administrator of this iPath. The file is saved here.", false, false),
         UploadError.Unexpected => new(kind, "iPath answered something unexpected.", "Try again. If it happens again, press Details and send the text to the iPath team.", false, false),
         _ => new(UploadError.None, "", "", false, false),
     };
@@ -85,6 +88,7 @@ public static class UploadWords
             "System.ReadOnly" => UploadError.ReadOnly,
             "UploadLink.SlidesOnly" => UploadError.NotASlide,
             "Upload.HashMismatch" => UploadError.ArrivedDifferent,
+            _ when e.Status == 413 => UploadError.OverServerLimit,
             _ when e.Status == 429 => UploadError.TooManyAtOnce,
             _ when e.Status is >= 500 and < 600 => UploadError.Unreachable,
             _ => UploadError.Unexpected,
