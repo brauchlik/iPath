@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using iPath.Api.Communities;
 using iPath.Api.Http;
 using iPath.Api.Security;
 using iPath.Application.Accounts;
+using iPath.Application.Communities;
 using iPath.Domain.Accounts;
 using iPath.Domain.Common;
 using iPath.Domain.Communities;
@@ -12,7 +14,13 @@ using Wolverine;
 
 namespace iPath.Api.Accounts;
 
-public sealed record CompleteExternalRegistrationRequest(string? UserName, string? FirstName, string? FamilyName);
+// GOOG3: the terms versions the page showed, for the default community that takes the application (as RegisterAccount's); not asked without one.
+public sealed record CompleteExternalRegistrationRequest(
+    string? UserName,
+    string? FirstName,
+    string? FamilyName,
+    int? GeneralTermsVersion = null,
+    int? CommunityTermsVersion = null);
 
 // GOOG2: what the "Complete your account" page may know about the pending external sign-in: these four values and nothing else (never the
 // provider's subject id, never a token). The e-mail is for display only; the account is made from the provider's own claim.
@@ -153,8 +161,16 @@ public static class ExternalLoginEndpoints
                     return ResultHttpMapping.ToProblem(AccountErrors.ExternalLoginMissing);
                 }
 
-                var command = new CompleteExternalRegistration(IdentityOf(info), request.UserName, request.FirstName, request.FamilyName);
-                var result = await gate.RunAsync(AccountEndpoints.RegistrationAlertKey, () => bus.InvokeAsync<Result<Guid, Error>>(command, ct), ct);
+                var command = new CompleteExternalRegistration(
+                    IdentityOf(info), request.UserName, request.FirstName, request.FamilyName, request.GeneralTermsVersion, request.CommunityTermsVersion);
+
+                // GOOG3: the application's alert has an hourly cap per community, exact only under the community's turn (as confirm-email and apply take it),
+                // then the system-wide turn of the "new registration" alert. The handler resolves the community again.
+                var page = await bus.InvokeAsync<Result<RegistrationPageDto, Error>>(new GetRegistrationPage(), ct);
+                string[] keys = page.IsSuccess && page.Value.Id is { } communityId
+                    ? [CommunityEndpoints.CommunityKey(communityId), AccountEndpoints.RegistrationAlertKey]
+                    : [AccountEndpoints.RegistrationAlertKey];
+                var result = await gate.RunAsync(keys, () => bus.InvokeAsync<Result<Guid, Error>>(command, ct), ct);
                 if (result.IsFailure)
                 {
                     return ResultHttpMapping.ToProblem(result.Error);
@@ -169,7 +185,8 @@ public static class ExternalLoginEndpoints
             .RequireRateLimiting(RateLimits.Account)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static ExternalIdentity IdentityOf(ExternalLoginInfo info) => new(

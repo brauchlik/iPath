@@ -160,11 +160,19 @@ follows the settings at once (no restart): a provider that is switched off or no
      `{email, givenName, familyName, providerDisplayName}` (`Cache-Control: no-store`; rate limited) and nothing else (never the
      provider's subject id or tokens); `401 Account.ExternalLoginMissing` for anyone else. The page shows `email` read-only ("Verified by
      {providerDisplayName}") and prefills the names; the e-mail is for display only.
-   The UI posts `POST /api/account/{provider}/complete` with exactly `{userName, firstName, familyName}` (the registered address is
-   always the provider's verified one). Answers:
+   The UI posts `POST /api/account/{provider}/complete` with `{userName, firstName, familyName}` (the registered address is
+   always the provider's verified one) and, **when a default community that accepts registrations applies** (GOOG3: the same resolution as the
+   front-page registration; `GET /api/registration` answers its name and terms, which the page shows with the acceptance box),
+   `generalTermsVersion` and `communityTermsVersion` (the versions shown, `null` where there are none). Such a person **files the application
+   to that community exactly as the normal registration does**: the terms accepted are recorded, the application is pending (no membership),
+   the "application received" mail goes at once (the provider has proven the address) and the community's admins (or its contact address)
+   get the new-application alert (same hourly cap); the system admins get no "pending registration" alert for this person. Stale or missing
+   versions are `409 Terms.Outdated` and nothing is created. With no usable default community (the switch "Open sign-up" is on) the account is made
+   without an application, no terms are asked and the versions are ignored. A community link does not exist on this path: only the default community counts. Answers:
    - `204`: signed in; the UI navigates to `returnUrl` itself.
    - `400`: validation errors.
    - `409 Account.UserNameTaken`.
+   - `409 Terms.Outdated`: the terms versions are missing or are no longer the current ones (a default community applies).
    - `409 Community.RegistrationClosed`: sign-up was closed in the meantime (same code and text as the normal registration).
    - `401 Account.ExternalLoginMissing`: the temporary external cookie expired, or it belongs to another provider than the route (a
      Google identity at `/api/account/oidc/complete`); start again.

@@ -12,15 +12,23 @@ import { unflatten } from '../../src/i18n/locale';
 
 const complete = vi.fn();
 const pending = vi.fn();
+const registrationPage = vi.fn();
 vi.mock('../../src/api/account', () => ({
   completeExternalRegistration: (provider: string, body: unknown) => complete(provider, body),
   getPendingExternalSignIn: (provider: string) => pending(provider),
+  getRegistration: () => registrationPage(),
 }));
 const refresh = vi.fn();
 vi.mock('../../src/session/useSession', () => ({ useSession: () => ({ me: { value: null }, refresh: () => refresh() }) }));
 vi.mock('../../src/components/PublicLayout.vue', () => ({ default: defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }) }));
 
+const { useRegistration } = await import('../../src/account/useRegistration');
 const { default: ExternalRegisterPage } = await import('../../src/pages/ExternalRegisterPage.vue');
+
+const openWithoutCommunity = { open: true, id: null, slug: null, name: null, generalTerms: { version: 2, text: 'General' }, communityTerms: null };
+const withCommunity = {
+  open: true, id: 'c1', slug: 'front', name: 'Front Community', generalTerms: { version: 2, text: 'General' }, communityTerms: { version: 5, text: 'Rules' },
+};
 
 const mounted: { app: App; root: HTMLElement }[] = [];
 let router: Router;
@@ -30,6 +38,9 @@ beforeEach(() => {
   pending.mockResolvedValue({
     ok: true, status: 200, data: { email: 'person@example.org', givenName: 'Grace', familyName: 'Hopper', providerDisplayName: 'Google' },
   });
+  // GOOG3: by default no default community takes the application (the switch alone is on, or nothing applies).
+  registrationPage.mockReset();
+  registrationPage.mockResolvedValue({ ok: true, status: 200, data: openWithoutCommunity });
   refresh.mockReset();
   refresh.mockResolvedValue(undefined);
 });
@@ -62,6 +73,13 @@ async function render(path: string) {
   await nextTick();
   await nextTick();
   return root;
+}
+
+// The registration answer is shared by the whole app (one copy): take the current mock's answer and let the page redraw.
+async function reloadRegistration() {
+  await useRegistration().reload();
+  await nextTick();
+  await nextTick();
 }
 
 async function submit(root: HTMLElement, userName: string, firstName = '') {
@@ -175,5 +193,59 @@ describe('ExternalRegisterPage', () => {
     await submit(root, 'taken');
 
     expect(root.querySelector('#ext-user-name-error')?.textContent).toBe(en['error.Account.UserNameTaken']);
+  });
+
+  // GOOG3: a default community that takes registrations: its name and terms show, and the versions go with the completion.
+  it('submit_DefaultCommunity_ShowsTheTermsRefusesWithoutAcceptanceAndSendsTheVersions', async () => {
+    registrationPage.mockResolvedValue({ ok: true, status: 200, data: withCommunity });
+    complete.mockResolvedValue({ ok: true, status: 204, data: undefined });
+    const root = await render('/account/register/google?returnUrl=%2Fwelcome');
+    await reloadRegistration();
+
+    expect(root.textContent).toContain('Front Community');
+    expect(root.querySelector('[data-testid="general-terms"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="community-terms"]')).not.toBeNull();
+
+    await submit(root, 'newuser');
+    expect(complete).not.toHaveBeenCalled();
+    expect(root.textContent).toContain(en['account.register.termsRequired']);
+
+    const box = root.querySelector<HTMLInputElement>('#ext-terms')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    await submit(root, 'newuser');
+
+    expect(complete).toHaveBeenCalledWith('google', {
+      userName: 'newuser', firstName: 'Grace', familyName: 'Hopper', generalTermsVersion: 2, communityTermsVersion: 5,
+    });
+  });
+
+  it('render_NoDefaultCommunity_ShowsNoTermsAndSendsNoVersions', async () => {
+    complete.mockResolvedValue({ ok: true, status: 204, data: undefined });
+    const root = await render('/account/register/google');
+    await reloadRegistration();
+
+    expect(root.querySelector('[data-testid="general-terms"]')).toBeNull();
+    expect(root.querySelector('#ext-terms')).toBeNull();
+    expect(root.querySelector('[data-testid="community-chip"]')).toBeNull();
+
+    await submit(root, 'newuser');
+
+    expect(complete).toHaveBeenCalledWith('google', { userName: 'newuser', firstName: 'Grace', familyName: 'Hopper' });
+  });
+
+  it('submit_TermsOutdated_ClearsTheAcceptanceAndShowsTheNotice', async () => {
+    registrationPage.mockResolvedValue({ ok: true, status: 200, data: withCommunity });
+    complete.mockResolvedValue({ ok: false, status: 409, code: 'Terms.Outdated', errors: {} });
+    const root = await render('/account/register/google');
+    await reloadRegistration();
+    const box = root.querySelector<HTMLInputElement>('#ext-terms')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+
+    await submit(root, 'newuser');
+
+    await vi.waitFor(() => expect(root.textContent).toContain(en['error.Terms.Outdated']));
+    expect(root.querySelector<HTMLInputElement>('#ext-terms')!.checked).toBe(false);
   });
 });

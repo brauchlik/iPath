@@ -103,10 +103,10 @@ public abstract class ExternalSignUpTests(ApiFactory factory)
         (await _factory.WithDbContextAsync(db => db.Users.CountAsync(u => u.Email == email, Ct))).Should().Be(0);
     }
 
-    // The switch is off but a default community takes registrations: a normal registration is open, so the external one is too. As built it
-    // makes the account without an application (open question of the review, not changed here).
+    // The switch is off but a default community takes registrations: a normal registration is open, so the external one is too, and (GOOG3) it
+    // files the application to that community as the normal registration does (the terms and alerts: ExternalSignUpApplicationTests).
     [Fact(Timeout = TestTimeouts.Flow)]
-    public async Task SignUp_SwitchOffWithUsableDefaultCommunity_IsOpenAndMakesTheAccountWithoutAnApplication()
+    public async Task SignUp_SwitchOffWithUsableDefaultCommunity_IsOpenAndFilesTheApplication()
     {
         await PrepareAsync(openSignUp: false);
         var community = await _factory.CreateCommunityAsync(Ct, "ExtDefault", acceptsRegistrations: true);
@@ -120,7 +120,7 @@ public abstract class ExternalSignUpTests(ApiFactory factory)
         callback.Headers.Location!.OriginalString.Should().StartWith("/account/register/google");
         complete.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var user = await _factory.WithDbContextAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Email == email, Ct));
-        (await _factory.WithDbContextAsync(db => db.CommunityApplications.CountAsync(a => a.UserId == user.Id, Ct))).Should().Be(0);
+        (await _factory.WithDbContextAsync(db => db.CommunityApplications.CountAsync(a => a.UserId == user.Id && a.CommunityId == community.Id, Ct))).Should().Be(1);
     }
 
     [Theory(Timeout = TestTimeouts.Flow)]

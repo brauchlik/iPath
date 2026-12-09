@@ -29,7 +29,11 @@ export const getPendingExternalSignIn = (provider: string) =>
   request<PendingExternalSignIn>('GET', `/api/account/${provider}/pending`);
 
 // Finishes the external sign-in that ended on the registration page; the email and its confirmation come from the provider.
-export const completeExternalRegistration = (provider: string, body: { userName: string; firstName: string | null; familyName: string | null }) =>
+// GOOG3: the terms versions are sent only when a default community takes the application (the versions the page showed).
+export const completeExternalRegistration = (
+  provider: string,
+  body: { userName: string; firstName: string | null; familyName: string | null; generalTermsVersion?: number | null; communityTermsVersion?: number | null },
+) =>
   request<void>('POST', `/api/account/${provider}/complete`, body);
 
 export const getMe = () => request<Me>('GET', '/api/account/me');
