@@ -7,7 +7,7 @@ import { unflatten } from '../../src/i18n/locale';
 import EmailSettingsTab from '../../src/admin/EmailSettingsTab.vue';
 import EmailSuspendedList from '../../src/admin/EmailSuspendedList.vue';
 import EmailTestCard from '../../src/admin/EmailTestCard.vue';
-import type { MailSettings } from '../../src/api/mail';
+import type { MailEffective, MailSettings } from '../../src/api/mail';
 
 // E1: the Sending settings send ONE request per Save with the version of the read; the password is write-only (the page never holds the
 // stored one, sends a typed one once, and clears the field after the save); the test mail names no recipient; Restore asks the server.
@@ -43,9 +43,14 @@ afterEach(() => {
   answers = [];
 });
 
+const effective = (over: Partial<MailEffective> = {}): MailEffective => ({
+  source: 'Settings', host: 'smtp.example.test', port: 587, security: 'StartTls', userName: 'mailer', fromAddress: 'noreply@example.test', fromName: 'iPath', replyTo: null,
+  passwordSet: true, ...over,
+});
+
 const settings = (over: Partial<MailSettings> = {}): MailSettings => ({
   host: 'smtp.example.test', port: 587, security: 'StartTls', userName: 'mailer', fromAddress: 'noreply@example.test', fromName: 'iPath', replyTo: null,
-  passwordSet: true, passwordSetOn: '2026-11-02T09:00:00Z', passwordUnreadable: false, source: 'Settings', sendingPaused: false, sendingPausedOn: null,
+  passwordSet: true, passwordSetOn: '2026-11-02T09:00:00Z', passwordUnreadable: false, source: 'Settings', effective: effective(), serverConfiguration: null, sendingPaused: false, sendingPausedOn: null,
   sendingPausedBy: null, version: '639000000000', ...over,
 });
 

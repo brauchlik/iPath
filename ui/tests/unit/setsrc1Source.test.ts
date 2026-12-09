@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createApp, nextTick, type App } from 'vue';
+import { createI18n } from 'vue-i18n';
+import en from '../../src/locales/en.json';
+import { unflatten } from '../../src/i18n/locale';
+import EmailSettingsTab from '../../src/admin/EmailSettingsTab.vue';
+import SettingSourceLine from '../../src/admin/SettingSourceLine.vue';
+import { mailLines } from '../../src/admin/mailEffective';
+import type { MailEffective, MailSettings } from '../../src/api/mail';
+
+// SETSRC1: where a setting comes from. The shared line shows the source and the values the server reports, never a secret; the mail tab shows the
+// effective values at the top.
+type Call = { url: string; method: string; body: Record<string, unknown> | null };
+const calls: Call[] = [];
+let answers: { status: number; body: unknown }[] = [];
+
+vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+  calls.push({ url: String(input), method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null });
+  const { status, body } = answers.shift() ?? { status: 200, body: {} };
+  return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+});
+
+const mounted: { app: App; root: HTMLElement }[] = [];
+const flush = async () => {
+  for (let i = 0; i < 8; i++) await nextTick();
+};
+const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: unflatten(en) } });
+const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {});
+
+function mount(component: object, props: Record<string, unknown>) {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const app = createApp(component, props);
+  app.use(i18n).mount(root);
+  mounted.push({ app, root });
+  return root;
+}
+
+afterEach(() => {
+  for (const { app } of mounted.splice(0)) app.unmount();
+  document.body.innerHTML = '';
+  calls.length = 0;
+  answers = [];
+});
+
+const effective = (over: Partial<MailEffective> = {}): MailEffective => ({
+  source: 'Configuration', host: 'smtp.example.org', port: 587, security: 'StartTls', userName: 'mailer', fromAddress: 'noreply@example.org', fromName: null, replyTo: null,
+  passwordSet: true, ...over,
+});
+
+const settings = (over: Partial<MailSettings> = {}): MailSettings => ({
+  host: null, port: null, security: null, userName: null, fromAddress: null, fromName: null, replyTo: null,
+  passwordSet: false, passwordSetOn: null, passwordUnreadable: false, source: 'Configuration', effective: effective(), serverConfiguration: effective(),
+  sendingPaused: false, sendingPausedOn: null, sendingPausedBy: null, version: '639000000000', ...over,
+});
+
+describe('SettingSourceLine', () => {
+  it('Render_EachSource_NamesItAndListsTheValues', () => {
+    const cases = [['Configuration', 'In use: Server configuration'], ['Settings', 'In use: Admin page'], ['Mixed', 'In use: Admin page and server configuration'], ['None', 'Not configured']] as const;
+    for (const [source, title] of cases) {
+      const root = mount(SettingSourceLine, { source, lines: ['a', 'b'], testid: 'x' });
+      const text = root.querySelector('[data-testid="x"]')!.textContent!;
+      expect(text).toContain(title);
+      expect(text).toContain('a · b');
+      expect(root.querySelector('[data-testid="x"]')!.getAttribute('data-source')).toBe(source);
+    }
+  });
+});
+
+describe('mailLines', () => {
+  it('Lines_ShowServerSenderUserAndOnlySetOrNotSetForThePassword', () => {
+    const lines = mailLines(t, effective({ passwordSet: true }));
+    expect(lines).toEqual(['smtp.example.org:587', 'STARTTLS', 'sender noreply@example.org', 'user mailer', 'password set']);
+    expect(mailLines(t, effective({ passwordSet: false, userName: null }))).toContain('no password');
+    expect(mailLines(t, effective({ source: 'None', host: null }))).toEqual([]);
+  });
+});
+
+describe('EmailSettingsTab source', () => {
+  it('Render_ServerConfigurationInForce_ShowsItAtTheTopWithItsValues', async () => {
+    const root = mount(EmailSettingsTab, { settings: settings() });
+    await flush();
+
+    const text = root.querySelector('[data-testid="mail-settings-source"]')!.textContent!;
+    expect(text).toContain('In use: Server configuration');
+    expect(text).toContain('smtp.example.org:587');
+    expect(text).toContain('password set');
+  });
+
+  it('Render_NothingConfigured_SaysNotConfigured', async () => {
+    const none = effective({ source: 'None', host: null, port: null, security: null, userName: null, fromAddress: null, passwordSet: false });
+    const root = mount(EmailSettingsTab, { settings: settings({ source: 'None', effective: none, serverConfiguration: null }) });
+    await flush();
+
+    expect(root.querySelector('[data-testid="mail-settings-source"]')!.textContent).toContain('Not configured');
+  });
+});

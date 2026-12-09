@@ -1,4 +1,5 @@
 using iPath.Application.Jobs;
+using iPath.Domain.Communities;
 
 namespace iPath.Application.Mail;
 
@@ -56,6 +57,25 @@ public interface IMailConfiguration
 
     // Whether the Mail:* configuration alone could send (the fallback when the settings hold no server).
     bool ConfigurationIsSet { get; }
+
+    // SETSRC1: what the sender would use for this row of the system settings, decided by the very code the sender runs (so the admin page shows what is used).
+    // Worked out from the row given (the answer of a save shows the saved state). Never carries a secret: the password is only "set" or not.
+    MailEffective Describe(SystemSettings? row);
+}
+
+// The outgoing mail in force. Source None: nothing can send; all other values are then empty. Security: Auto, None, StartTls or Tls.
+public sealed record MailEffective(
+    MailSource Source,
+    string? Host,
+    int? Port,
+    string? Security,
+    string? UserName,
+    string? FromAddress,
+    string? FromName,
+    string? ReplyTo,
+    bool PasswordSet)
+{
+    public static readonly MailEffective NotConfigured = new(MailSource.None, null, null, null, null, null, null, null, false);
 }
 
 // ASP.NET Data Protection around one secret. Unprotect answers null when the value cannot be read (the key ring is gone).

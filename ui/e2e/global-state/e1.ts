@@ -89,7 +89,7 @@ test('email settings: the password is write-only, a save sends one request, and 
     const body = await admin.evaluate(async () => (await fetch('/api/admin/mail/settings')).text());
     expect(body).not.toContain(SECRET);
     expect(body).toContain('"passwordSet":true');
-    await expect(admin.getByTestId('mail-settings-source')).toContainText('Mails are sent with these settings');
+    await expect(admin.getByTestId('mail-settings-source')).toContainText('In use: Admin page');
 
     await admin.getByTestId('mail-password-clear').click();
     await admin.getByTestId('mail-from-name').fill('');
@@ -98,7 +98,7 @@ test('email settings: the password is write-only, a save sends one request, and 
     await admin.getByTestId('mail-settings-save').click();
     await expect(admin.getByTestId('mail-settings-message')).toHaveText('Saved.');
     await expect(admin.getByTestId('mail-password-state')).toHaveText('not set');
-    await expect(admin.getByTestId('mail-settings-source')).toContainText('own configuration');
+    await expect(admin.getByTestId('mail-settings-source')).toContainText('In use: Server configuration');
   } finally {
     const body = await admin.evaluate(async () => (await (await fetch('/api/admin/mail/settings')).json()) as { host: string | null; version: string });
     if (body.host !== null) {

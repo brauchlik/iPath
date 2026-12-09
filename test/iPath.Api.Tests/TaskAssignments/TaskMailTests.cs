@@ -8,6 +8,7 @@ using iPath.Application.Mail;
 using iPath.Application.Notifications;
 using iPath.Application.TaskAssignments;
 using iPath.Domain.Cases;
+using iPath.Domain.Communities;
 using iPath.Domain.Groups;
 using iPath.Domain.Jobs;
 using iPath.Domain.Mail;
@@ -293,6 +294,8 @@ public abstract class TaskMailTests(ApiFactory factory) : IAsyncDisposable
         public Task<MailSource> SourceAsync(CancellationToken ct) => Task.FromResult(source);
 
         public bool ConfigurationIsSet => source == MailSource.Configuration;
+
+        public MailEffective Describe(SystemSettings? row) => MailEffective.NotConfigured with { Source = source };
     }
 
     // ---- helpers ----

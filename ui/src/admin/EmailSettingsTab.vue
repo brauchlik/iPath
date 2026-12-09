@@ -5,6 +5,8 @@ import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { saveMailSettings, type MailSecurity, type MailSettings } from '../api/mail';
 import StickySaveBar from '../components/StickySaveBar.vue';
+import SettingSourceLine from './SettingSourceLine.vue';
+import { mailLines } from './mailEffective';
 import { failText } from './failText';
 
 // Mockup 19, Settings tab, "Outgoing mail": sender, reply-to, server, sign-in. One Save sends the whole form with the version of the read
@@ -114,7 +116,8 @@ watch(() => props.settings, (settings) => {
   <form class="gcard sys" data-testid="mail-settings" @submit.prevent>
     <div class="sset">
       <h3>{{ t('admin.email.settings.outgoing') }}</h3>
-      <p class="hint" data-testid="mail-settings-source">{{ settings.source === 'Settings' ? t('admin.email.settings.usingSettings') : settings.source === 'Configuration' ? t('admin.email.settings.usingConfiguration') : t('admin.email.settings.usingNothing') }}</p>
+      <SettingSourceLine :source="settings.effective.source" :lines="mailLines(t, settings.effective)" testid="mail-settings-source" />
+      <p v-if="settings.effective.source === 'None'" class="hint">{{ t('admin.email.settings.usingNothing') }}</p>
       <div class="srow" data-setting="sender">
         <div class="slab"><b>{{ t('admin.email.settings.sender') }}</b><small>{{ t('admin.email.settings.senderHint') }}</small></div>
         <div class="ctl">

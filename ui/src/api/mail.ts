@@ -8,6 +8,19 @@ export type MailSecurity = 'Auto' | 'None' | 'StartTls' | 'Tls';
 
 export type MailSource = 'None' | 'Settings' | 'Configuration';
 
+// SETSRC1: what the sender really uses, from the server's own decision. The password is only "set" or not.
+export interface MailEffective {
+  source: MailSource;
+  host: string | null;
+  port: number | null;
+  security: MailSecurity | null;
+  userName: string | null;
+  fromAddress: string | null;
+  fromName: string | null;
+  replyTo: string | null;
+  passwordSet: boolean;
+}
+
 export interface MailSettings {
   host: string | null;
   port: number | null;
@@ -21,6 +34,9 @@ export interface MailSettings {
   // The key ring that protected the password is gone: it has to be entered again.
   passwordUnreadable: boolean;
   source: MailSource;
+  // In force now (from the sender's own resolver), and what the server configuration alone would use (null: it holds none).
+  effective: MailEffective;
+  serverConfiguration: MailEffective | null;
   sendingPaused: boolean;
   sendingPausedOn: string | null;
   sendingPausedBy: string | null;
