@@ -14,7 +14,7 @@ test('pair_Home_List_Case_Viewer_Comment_Unpair', async ({ page }) => {
   await page.getByTestId('tile-new-cases').click();
   const row = page.locator('.crow.pl').first();
   await expect(row).toContainText('Synthetic case: new');
-  await expect(row.locator('.who')).toHaveAttribute('data-from', 'from');
+  await expect(row.locator('.who')).toBeVisible();
   await row.locator('a.title').click();
 
   await expect(page.getByTestId('case-title')).toHaveText('Synthetic case: new');

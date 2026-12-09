@@ -12,7 +12,7 @@ import PersonName from './PersonName.vue';
 // The one row of every case list (mockup 24, R47): Group > cases, My cases, New cases and New comments. The grid comes from the list
 // (CaseList.vue: `four` with the Accession / Body site column, `three` without), the container width picks 4, 3 or 2 columns. Only
 // the title is a link (stretched over the row, so the row is one target); a missing value draws nothing. `showGroup`: lists over all groups.
-// phoneLayout (the app, and the web UI on a phone under 560 px): two lines, the title and under it "from sender", date and counts; the web UI above that keeps its container-width layout.
+// phoneLayout (the app, and the web UI on a phone under 560 px): two lines, the title and under it the group (across-groups lists) on the left and the sender (right-aligned, no "from"), the date and the counts on the right (UIMOB3); the web UI above that keeps its container-width layout.
 const props = defineProps<{ item: CaseListItem; columns: RowColumns; showGroup: boolean; highlight: boolean; phoneLayout?: boolean }>();
 const { t, locale } = useI18n();
 
@@ -57,7 +57,7 @@ const comments = computed(() => props.item.commentCount ?? 0);
       </span>
     </span>
     <span class="c2">
-      <PersonName class="who" :person="item.owner" :data-from="phoneLayout ? t('shell.caseList.from') : undefined" />
+      <PersonName class="who" :person="item.owner" />
       <span v-if="type" class="ty" data-testid="row-type">{{ type }}</span>
       <span v-if="showGroup && item.groupName" class="grp" data-testid="row-group">{{ item.groupName }}</span>
     </span>
