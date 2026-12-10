@@ -9,8 +9,27 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        // Velopack's installer and updater hooks run here and exit; a normal start falls through.
-        VelopackApp.Build().Run();
+        // Velopack's installer and updater hooks run here and exit; a normal start falls through. After an install or an update the link type
+        // ipath-wsi:// is registered for this program file (when the setting allows it), and an uninstall removes it again.
+        var velopack = VelopackApp.Build();
+        if (OperatingSystem.IsWindows())
+        {
+            velopack = velopack
+                .OnAfterInstallFastCallback(_ => RegisterLinkType())
+                .OnAfterUpdateFastCallback(_ => RegisterLinkType())
+                .OnBeforeUninstallFastCallback(_ => UnregisterLinkType());
+        }
+        velopack.Run();
+
+        // One program per user. This comes before anything that touches the data folder: the work folders of a running conversion must not be
+        // cleaned by a second start. A second start (also the one a browser makes for an ipath-wsi:// link) hands its text to the first and leaves.
+        var launchText = args.FirstOrDefault(BrowserLinkParser.LooksLikeOne);
+        using var single = args.Contains("--dev-http") ? null : new SingleInstance();
+        if (single is { IsFirst: false })
+        {
+            single.Send(launchText ?? "");
+            return 0;
+        }
 
         var paths = AppPaths.Default();
         paths.EnsureCreated();
@@ -71,6 +90,17 @@ internal static class Program
                 }
             }, logTail: () => log.Tail(60));
         bridge.Installer = new VelopackUpdater(log);
+        bridge.Log = log.Info;
+        var thisExe = Environment.ProcessPath ?? "";
+        bridge.BrowserLinksChanged = on => SetLinkType(on, thisExe, log);
+        if (OperatingSystem.IsWindows() && thisExe.Length > 0 && service.OpenBrowserLinks)
+        {
+            // Installed copies were registered by the install hook; this finds a missing key (a copy from the portable zip, a moved folder) and says so once.
+            if (new ProtocolRegistration(new WindowsProtocolStore(), log.Info).Ensure(thisExe) != RegistrationChange.None)
+            {
+                bridge.Notify("The converter registered itself for links from the browser (one key in your own part of the Windows registry). You can switch this off in Settings under Open links from the browser.");
+            }
+        }
         window = new PhotinoWindow()
             .SetTitle("iPath Slide Converter")
             .SetUseOsDefaultSize(false)
@@ -87,6 +117,26 @@ internal static class Program
             window.SetIconFile(icon);
         }
         window.Load(Path.Combine(wwwroot, "index.html"));
+        // A later start hands its text over: an ipath-wsi:// link waits for the person's confirmation, anything else only brings the window forward.
+        single?.Listen(text =>
+        {
+            bridge.OnLaunchArgument(text);
+            try
+            {
+                window.Invoke(() =>
+                {
+                    window.Minimized = false;
+                    window.Topmost = true;
+                    window.Topmost = false;
+                });
+            }
+            catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or NullReferenceException)
+            {
+                // A window that is closing cannot be brought forward.
+            }
+        });
+        // The first start with a link: the app opens and handles it as the second step (the page reads the state once it says ready).
+        bridge.OnLaunchArgument(launchText);
         // Open uploads of the last run come back, and the stored link is checked again (in the background).
         _ = uploads.RestoreAsync((p, key) => service.AddFinished(p, targetKey: key));
         // Is there a newer converter? One small request in the background (a setting can switch it off); nothing is installed unless the person presses the button.
@@ -94,6 +144,39 @@ internal static class Program
         window.WaitForClose();
         uploads.Dispose();
         return 0;
+    }
+
+    private static void RegisterLinkType()
+    {
+        if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe && Settings.Load(AppPaths.Default().SettingsFile).OpenBrowserLinks)
+        {
+            new ProtocolRegistration(new WindowsProtocolStore(), _ => { }).Ensure(exe);
+        }
+    }
+
+    private static void UnregisterLinkType()
+    {
+        if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe)
+        {
+            new ProtocolRegistration(new WindowsProtocolStore(), _ => { }).RemoveIfOurs(exe);
+        }
+    }
+
+    private static void SetLinkType(bool on, string exe, AppLog log)
+    {
+        if (!OperatingSystem.IsWindows() || exe.Length == 0)
+        {
+            return;
+        }
+        var registration = new ProtocolRegistration(new WindowsProtocolStore(), log.Info);
+        if (on)
+        {
+            registration.Ensure(exe);
+        }
+        else
+        {
+            registration.RemoveIfOurs(exe);
+        }
     }
 
     /// <summary>Closing while slides are converting would leave work half done: ask, and stop the engines before leaving.</summary>

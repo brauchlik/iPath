@@ -99,6 +99,21 @@ public sealed class ConverterService
         get { lock (_gate) { return _settings.LastSourceFolder; } }
     }
 
+    public bool OpenBrowserLinks
+    {
+        get { lock (_gate) { return _settings.OpenBrowserLinks; } }
+    }
+
+    public void SetOpenBrowserLinks(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { OpenBrowserLinks = on };
+            _settings.Save(_paths.SettingsFile);
+        }
+        Raise();
+    }
+
     public bool CheckForUpdates
     {
         get { lock (_gate) { return _settings.CheckForUpdates; } }

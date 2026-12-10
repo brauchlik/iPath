@@ -270,6 +270,48 @@ public sealed class UploadService : IDisposable
     public Task<LinkCheck> UseLinkAsync(string? text, CancellationToken cancel = default) =>
         CheckAsync(text, restore: false, makeActive: true, cancel);
 
+    /// <summary>What a link says about its case, read without taking the case into use (the confirm step of a link from the browser).</summary>
+    public sealed record LinkPeek(LinkCheck Check, string Host, string? Title, string? Group, string? OwnerName, bool NewServer);
+
+    /// <summary>
+    /// The same checks as <see cref="UseLinkAsync"/> (reading, the call for the case's data), but the case does not become a box and the
+    /// active case does not change: the person confirms first. <c>NewServer</c> is true when no case of that server is in the list or open.
+    /// </summary>
+    public async Task<LinkPeek> PeekLinkAsync(string? text, CancellationToken cancel = default)
+    {
+        var parsed = UploadLinkParser.TryParse(text, _options.AllowLoopbackHttp, out var link);
+        if (parsed != LinkParse.Ok || link is null)
+        {
+            return new LinkPeek(Refusal(parsed), "", null, null, null, false);
+        }
+        var client = _options.ClientFactory?.Invoke(link) ?? new IPathClient(link, _options.AppVersion);
+        try
+        {
+            var self = Clean(await client.GetSelfAsync(cancel).ConfigureAwait(false));
+            bool known;
+            lock (_gate)
+            {
+                known = _boxes.Any(b => string.Equals(b.Link.Host, link.Host, StringComparison.Ordinal))
+                    || _records.All().Any(r => string.Equals(r.Host, link.Host, StringComparison.Ordinal));
+            }
+            return new LinkPeek(new LinkCheck(true, UploadError.None, "", ""), link.Host, self.CaseTitle, self.GroupName, self.OwnerName, !known);
+        }
+        catch (IPathException e)
+        {
+            _log.Info($"upload link not accepted code={e.Code} status={e.Status}");
+            var p = UploadWords.Classify(e);
+            return new LinkPeek(new LinkCheck(false, p.Kind, p.Title, p.Action), link.Host, null, null, null, false);
+        }
+        finally
+        {
+            client.Dispose();
+        }
+    }
+
+    private static LinkCheck Refusal(LinkParse parsed) => parsed == LinkParse.UnusualCharacters
+        ? new LinkCheck(false, UploadError.None, "The address of this link has unusual characters.", "A link from iPath has only plain letters, digits and dots in its address. Do not use it. Copy the link again from the case page.")
+        : new LinkCheck(false, UploadError.None, "This is not an iPath upload link.", "It should look like https://…/upload#…. Copy it again from the case page.");
+
     private async Task<LinkCheck> CheckAsync(string? text, bool restore, bool makeActive, CancellationToken cancel)
     {
         var parsed = UploadLinkParser.TryParse(text, _options.AllowLoopbackHttp, out var link);

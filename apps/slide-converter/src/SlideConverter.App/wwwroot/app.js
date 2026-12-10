@@ -64,6 +64,10 @@ const UPDATE_HINT = {
   on: 'At start the converter asks GitHub, where the converter is published, which versions exist (one small request, like a download from there). Nothing about you or your files is sent. A new version is only installed when you press the button.',
   off: 'The converter does not look for new versions. Come back to the download page of the manual to get one.',
 };
+const BROWSER_HINT = {
+  on: 'The case page in iPath can open this program. The converter is registered for ipath-wsi:// links (one key for your Windows user). Such a link only shows the case and asks you; it never converts or sends anything by itself.',
+  off: 'Links from the browser are refused and the registration is removed. Use Paste case link instead.',
+};
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
   same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
@@ -101,6 +105,11 @@ $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
+$('browserSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-b]'); if (b) send('setOpenBrowserLinks', { on: b.dataset.b === 'on' }); });
+$('bUse').onclick = () => send('browserLinkUse');
+$('bCancel').onclick = () => send('browserLinkCancel');
+// Escape is "Cancel" too; a click on the dimmed area does not confirm anything.
+$('dBrowser').addEventListener('cancel', () => send('browserLinkCancel'));
 $('updateInstall').onclick = () => send('installUpdate');
 $('updateOpen').onclick = () => send('openUpdatePage');
 $('updateNo').onclick = () => send('dismissUpdate');
@@ -190,6 +199,22 @@ function draw() {
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  const brKey = s.openBrowserLinks ? 'on' : 'off';
+  for (const b of $('browserSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.b === brKey));
+  $('browserHint').textContent = BROWSER_HINT[brKey];
+  const bl = s.browserLink;
+  if (bl) {
+    $('bTitle').textContent = bl.title || 'A case in iPath';
+    $('bGroup').textContent = bl.group ? `Group: ${bl.group}` : '';
+    $('bHost').textContent = `Server: ${bl.host}`;
+    $('bNew').hidden = !bl.newServer;
+    $('bReplace').hidden = !bl.replaces && !bl.sending;
+    $('bReplace').textContent = (bl.replaces ? `New Slide Scans now go to "${bl.replaces}"; after this they go to the case above. Files already in the list stay with their case.` : '')
+      + (bl.sending ? ' A sending is running and continues.' : '');
+    if (!$('dBrowser').open) $('dBrowser').showModal();
+  } else if ($('dBrowser').open) {
+    $('dBrowser').close();
+  }
   const updKey = s.checkForUpdates ? 'on' : 'off';
   for (const b of $('updateSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.u === updKey));
   $('updateHint').textContent = UPDATE_HINT[updKey];

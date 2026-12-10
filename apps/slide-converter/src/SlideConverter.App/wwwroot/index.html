@@ -123,6 +123,11 @@
         <button type="button" data-d="keep">Keep the file</button><button type="button" data-d="delete">Delete it from this PC</button>
       </div>
       <span class="hint" id="deleteHint"></span></div>
+    <div class="field"><span class="lbl" id="bl">Open links from the browser</span>
+      <div class="seg" role="group" aria-labelledby="bl" id="browserSeg">
+        <button type="button" data-b="on">On</button><button type="button" data-b="off">Off</button>
+      </div>
+      <span class="hint" id="browserHint"></span></div>
     <div class="field"><span class="lbl" id="ul">New versions</span>
       <div class="seg" role="group" aria-labelledby="ul" id="updateSeg">
         <button type="button" data-u="on">Tell me at start</button><button type="button" data-u="off">Do not check</button>
@@ -132,6 +137,7 @@
       <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
       <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
     <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles; for an SVS, NDPI or MRXS file it also carries the pixel size and the magnification as plain numbers in one small file (nothing else of the scanner's text; not yet for a VSI; iPath does not show a scale bar yet). The scanner's colour profile is not carried (the colours are treated as standard sRGB).</p>
+      <p>The converter registers the link type <b>ipath-wsi://</b> for your Windows user (one key in your own part of the registry; the installer does it, the Portable version at its first start), so the case page in iPath can open the converter. A link from a browser only shows you the case and asks; it never converts or sends anything by itself. Switch it off in Settings under <i>Open links from the browser</i> (this removes the key; uninstalling removes it too).</p>
       <p>Your files stay on this PC. The program goes online only to download its parts at the first start, to send a Slide Scan to the iPath case you chose, and, unless you switch it off above (New versions: Do not check), to ask GitHub at each start whether a newer converter exists (one small request; nothing about you or your files) and, if you press Update, to download that version from GitHub.</p></details>
   </div>
   <div class="df"><button class="btn primary" id="dSettingsDone" type="button">Done</button></div>
@@ -145,6 +151,20 @@
     <p><button class="linkbtn" id="aboutReport" type="button">Copy report&hellip;</button> <span class="muted">for a bug report: you see the text before you copy it</span></p>
   </div>
   <div class="df"><button class="btn primary" id="dAboutDone" type="button">Done</button></div>
+</dialog>
+<dialog id="dBrowser" aria-labelledby="dbh">
+  <div class="dh"><h2 id="dbh">Use this case?</h2></div>
+  <div class="db">
+    <p class="sub">A link from your browser asks the converter to send Slide Scans to this case. Nothing is converted or sent until you choose the files yourself.</p>
+    <div class="tgt" aria-label="The case">
+      <div class="tt"><b id="bTitle"></b></div>
+      <small id="bGroup"></small>
+      <small id="bHost"></small>
+    </div>
+    <div class="info" id="bNew" hidden>You have not used this server here before. Continue only if you know it and expected this link.</div>
+    <div class="info" id="bReplace" hidden></div>
+  </div>
+  <div class="df"><button class="btn" id="bCancel" type="button">Cancel</button><button class="btn primary" id="bUse" type="button">Use this case</button></div>
 </dialog>
 <dialog id="dReport" aria-labelledby="drh">
   <div class="dh"><h2 id="drh">Report</h2><button class="dx" id="dReportX" type="button" aria-label="Close">&#10005;</button></div>

@@ -18,6 +18,8 @@ public sealed record Settings
     public bool CheckForUpdates { get; init; } = true;
     /// <summary>The version the person said "Not now" to: that version is not offered again.</summary>
     public string? DismissedUpdate { get; init; }
+    /// <summary>The program is registered for ipath-wsi:// links, so the case page in iPath can open it. On by default; off removes the registration and refuses such links.</summary>
+    public bool OpenBrowserLinks { get; init; } = true;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
