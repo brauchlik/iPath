@@ -4,7 +4,11 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { createI18n } from 'vue-i18n';
 import en from '../../src/locales/en.json';
 import UploadLinkPanel from '../../src/components/UploadLinkPanel.vue';
+import { useSystemStatus } from '../../src/session/useSystemStatus';
 import { createUploadLink } from '../../src/api/uploadLinks';
+
+// CONVURL1: the Slide Converter block shows only when the installation configured its download page.
+useSystemStatus().value = { ...useSystemStatus().value, converterUrl: 'https://docs.example.org/slide-converter.html' };
 
 vi.mock('../../src/api/uploadLinks', () => ({
   listUploadLinks: async () => ({ ok: true, data: [] }),
@@ -37,7 +41,7 @@ function mount(): HTMLElement {
 const flush = async () => { for (let i = 0; i < 5; i++) { await Promise.resolve(); await nextTick(); } };
 const made = { ok: true, data: { id: 'l1', url: 'https://example.org/upload#ticket', expiresOn: '2026-12-20T00:00:00Z' } };
 
-// UPLINK2: next to the main button, an icon button makes a link and copies it straight to the clipboard; a download link points to the Releases page.
+// UPLINK2: next to the main button, an icon button makes a link and copies it straight to the clipboard; a download link points to the configured Slide Converter page.
 describe('UploadLinkPanel copy and download', () => {
   it('copyNow_PutsTheLinkOnTheClipboard_WithoutTheDialog', async () => {
     const write = vi.fn().mockResolvedValue(undefined);
@@ -63,10 +67,10 @@ describe('UploadLinkPanel copy and download', () => {
     expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).not.toBeNull();
   });
 
-  it('downloadLink_PointsToTheReleasesPage', () => {
+  it('downloadLink_PointsToTheConfiguredPage', () => {
     const link = mount().querySelector('[data-testid="upload-link-download"]') as HTMLAnchorElement;
 
-    expect(link.getAttribute('href')).toBe('https://github.com/brauchlik/iPath/releases');
+    expect(link.getAttribute('href')).toBe('https://docs.example.org/slide-converter.html');
     expect(link.getAttribute('target')).toBe('_blank');
   });
 });

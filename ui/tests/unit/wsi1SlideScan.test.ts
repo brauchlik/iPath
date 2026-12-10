@@ -4,6 +4,10 @@ import { createApp, h, type App } from 'vue';
 import { createI18n } from 'vue-i18n';
 import en from '../../src/locales/en.json';
 import UploadLinkPanel from '../../src/components/UploadLinkPanel.vue';
+import { useSystemStatus } from '../../src/session/useSystemStatus';
+
+// CONVURL1: the Slide Converter block shows only when the installation configured its download page.
+useSystemStatus().value = { ...useSystemStatus().value, converterUrl: 'https://docs.example.org/slide-converter.html' };
 
 vi.mock('../../src/api/uploadLinks', () => ({
   listUploadLinks: async () => ({ ok: true, data: [] }),

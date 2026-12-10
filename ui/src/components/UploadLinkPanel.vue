@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { createUploadLink, listUploadLinks, revokeUploadLink, type CreatedUploadLink, type UploadLinkRow } from '../api/uploadLinks';
 import { errorMessageKey } from '../account/errorMessages';
-import { RELEASES_URL } from '../content/sourceCode';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
+import { useSystemStatus } from '../session/useSystemStatus';
 import ConfirmDialog from './ConfirmDialog.vue';
 import CopyButton from './CopyButton.vue';
 import Icon from './Icon.vue';
@@ -17,6 +17,8 @@ import ModalDialog from './ModalDialog.vue';
 // WSI1: enabled is false while Slide Scan upload is off for the case's group: the button is disabled and the plain reason shown (the server refuses a new link as well).
 const props = withDefaults(defineProps<{ caseId: string; enabled?: boolean }>(), { enabled: true });
 const { t, locale } = useI18n();
+// CONVURL1: the whole block (and its request) exists only when the installation configured the Slide Converter's download page (App:ConverterUrl).
+const converterUrl = computed(() => useSystemStatus().value.converterUrl ?? null);
 const links = ref<UploadLinkRow[]>([]);
 const created = ref<CreatedUploadLink | null>(null);
 const creating = ref(false);
@@ -85,11 +87,12 @@ async function confirmRevoke() {
   await load();
 }
 
-onMounted(load);
+onMounted(() => { if (converterUrl.value) void load(); });
+watch(converterUrl, (value, before) => { if (value && !before) void load(); });
 </script>
 
 <template>
-  <div class="ulink" data-testid="upload-links">
+  <div v-if="converterUrl" class="ulink" data-testid="upload-links">
     <h3>{{ t('uplink.title') }}</h3>
     <p class="sub">{{ t('uplink.intro') }}</p>
     <p v-if="!enabled" class="note warn" role="status" data-testid="upload-link-off">{{ t('error.Slides.NotEnabled') }}</p>
@@ -97,7 +100,7 @@ onMounted(load);
     <div class="ulact">
       <button type="button" class="sbtn pri" data-testid="upload-link-make" :disabled="creating || !enabled" @click="make">{{ t('uplink.button') }}</button>
       <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating || !enabled" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
-      <a class="link" data-testid="upload-link-download" :href="RELEASES_URL" target="_blank" rel="noopener noreferrer">{{ t('uplink.download') }}</a>
+      <a class="link" data-testid="upload-link-download" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('uplink.download') }}</a>
     </div>
     <p v-if="copiedNote" class="note ok" role="status" data-testid="upload-link-copied">{{ t('uplink.copiedNote') }}</p>
 
