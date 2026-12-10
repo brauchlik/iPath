@@ -38,6 +38,13 @@ export function toolbarFlags({ you, phase, candidates, comments, audioAvailable 
   };
 }
 
+// The image a step from the shown one lands on, in the order of the strip (the case's images); null at either end or when the shown one is not in the list.
+// The strip's thumbnails, the toolbar's two buttons and the arrow keys all go through the one handler that uses this.
+export function neighbourImage(images: readonly { id: string }[], shownId: string | null | undefined, step: -1 | 1): string | null {
+  const at = images.findIndex((i) => i.id === shownId);
+  return at === -1 ? null : images[at + step]?.id ?? null;
+}
+
 export type RoomPanel = 'members' | 'cases' | 'comments' | 'info';
 
 export const togglePanel = (current: RoomPanel | null, requested: RoomPanel): RoomPanel | null => (current === requested ? null : requested);
