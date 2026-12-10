@@ -1,6 +1,6 @@
 <script setup>
 // The download addresses of the converter: change ONLY the next line when a new converter version is released.
-const version = '0.8.0'
+const version = '0.8.1'
 
 const tag = `slide-converter-v${version}`
 const releases = 'https://github.com/brauchlik/iPath/releases'
@@ -187,6 +187,7 @@ Open the **Settings** box (press its gear). The defaults are fine for most peopl
 - **Picture format**: **Automatic** (default) gives JPEG tiles for a JPEG scanner file, WebP for everything else. **JPEG** is fast to convert. **WebP** makes smaller files, but conversion is several times slower. On a slow internet line, choose WebP.
 - **After it is in iPath**: **Keep the file** (default) or **Delete it from this PC**.
 - **New versions**: **Tell me at start** (default) or **Do not check**. See [New versions](#new-versions).
+- **Result**: **iPath file** (default) or **DICOM files (this PC only)**. See [DICOM files](#dicom).
 - **Preview of the slide**: **Off** (default) or **Show a small picture**. See below.
 - **Open links from the browser**: **On** or **Off**. See [Open the converter from the case page](#open-from-browser).
 - **File names**: **Original names** or **Neutral names** (slide-001, slide-002, and so on). You can also type another name for each Slide Scan in the field **Name of the converted file**. A file name can identify a patient, so please think about this.
@@ -217,6 +218,16 @@ If a case box is active, sending starts by itself after each conversion. The row
 - Press **Open in iPath** on a finished row. The case page shows the Slide Scan in its **Images**. If the case page is already open, reload it or press **Done** in **Add images**.
 
 You can also use several cases at once. Paste one link for each case. A box appears for each. To send a converted Slide Scan to another case, drag its grip onto a box, or press **Send to…**.
+
+## DICOM files (optional) {#dicom}
+
+Most people never need this. If you choose **DICOM files (this PC only)** in **Settings**, **Result**, the converter writes a DICOM whole-slide image instead of the iPath file. This is for programs that read DICOM slides, such as viewers and archives.
+
+- The converter writes a **folder** next to the original file (or in the output folder you chose). It has the name of the slide with **-dicom** at the end. In it is **one .dcm file for each zoom level**. The tiles are JPEG.
+- The files **stay on your PC**. They are **never sent to iPath**, because iPath does not take DICOM. A row that is set to DICOM has no case.
+- It works for **.svs, .ndpi and .mrxs**. It does **not** work for .vsi yet. A scan **without a pixel size** is refused, and the converter says so.
+- The **label and overview pictures are not written**. The **patient and study fields are empty**. The slide identifier in the file is neutral (**SLIDE**). If you change the file name of the Slide Scan, that name is written into the file. The hint in Settings says: "The file name is not written into the DICOM file unless you change the name." A file name can identify a patient, so please think about this.
+- This is a **first version**. The converter team checked it against the tables of the DICOM standard and opened the files with OpenSlide and wsidicom, using public test slides.
 
 ## New versions {#new-versions}
 
