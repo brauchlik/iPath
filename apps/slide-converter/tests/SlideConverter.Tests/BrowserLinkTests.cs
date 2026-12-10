@@ -111,7 +111,7 @@ public class BrowserLinkTests
         var store = new FakeStore();
         var log = new List<string>();
         var reg = new ProtocolRegistration(store, log.Add);
-        var exe = @"C:\Users\x\AppData\Local\iPathSlideConverter\current\SlideConverter.exe";
+        var exe = @"C:\Programs\iPathSlideConverter\current\SlideConverter.exe";
 
         reg.Ensure(exe).Should().Be(RegistrationChange.Registered);
         store.Command.Should().Be($"\"{exe}\" \"%1\"");
@@ -123,6 +123,29 @@ public class BrowserLinkTests
         reg.RemoveIfOurs(@"d:\PORTABLE\slideconverter.exe").Should().Be(RegistrationChange.Removed);
         store.Command.Should().BeNull();
         log.Should().Equal("url handler registered", "url handler registered", "url handler removed");
+    }
+
+    [Fact]
+    public void Switching_the_links_off_removes_the_key_whoever_wrote_it()
+    {
+        var store = new FakeStore { Command = "\"D:\\deleted-portable\\SlideConverter.exe\" \"%1\"" };
+        var log = new List<string>();
+        var reg = new ProtocolRegistration(store, log.Add);
+        reg.Remove().Should().Be(RegistrationChange.Removed, "a deleted portable copy leaves a key that nobody else would remove");
+        store.Command.Should().BeNull();
+        reg.Remove().Should().Be(RegistrationChange.None, "nothing to remove");
+    }
+
+    [Fact]
+    public async Task The_notice_that_a_copy_registered_itself_comes_once_per_program_file()
+    {
+        using var u = new UploadFixture();
+        u.Converter.NoticeRegistrationOnce(@"C:\a\SlideConverter.exe").Should().BeTrue();
+        u.Converter.NoticeRegistrationOnce(@"c:\A\slideconverter.exe").Should().BeFalse();
+        u.Converter.NoticeRegistrationOnce(@"D:\portable\SlideConverter.exe").Should().BeTrue();
+        u.Converter.NoticeRegistrationOnce(@"C:\a\SlideConverter.exe").Should().BeFalse("alternating between copies does not tell again");
+        Settings.Load(u.F.Paths.SettingsFile).RegistrationNoticed.Should().HaveCount(2);
+        await Task.CompletedTask;
     }
 
     [Fact]
@@ -148,7 +171,8 @@ public class BrowserLinkTests
         using var first = new SingleInstance(name);
         first.IsFirst.Should().BeTrue();
         var got = new System.Collections.Concurrent.BlockingCollection<string>();
-        first.Listen(got.Add);
+        first.Listen();
+        first.Handle(got.Add);
 
         using var second = new SingleInstance(name);
         second.IsFirst.Should().BeFalse();
@@ -164,6 +188,24 @@ public class BrowserLinkTests
         got.TryTake(out var big, TimeSpan.FromSeconds(5)).Should().BeTrue();
         big!.Length.Should().BeLessThanOrEqualTo(SingleInstance.MaxBytes);
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void A_link_that_arrives_before_the_program_is_ready_waits_and_is_handed_over_in_order()
+    {
+        var name = "test" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new SingleInstance(name);
+        first.Listen();                                  // right at the start, before the slow start-up
+        using var second = new SingleInstance(name);
+        second.Send("one").Should().BeTrue();
+        second.Send("two").Should().BeTrue();
+        Thread.Sleep(300);
+
+        var got = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        first.Handle(got.Enqueue);
+        second.Send("three").Should().BeTrue();
+        for (var i = 0; i < 200 && got.Count < 3; i++) { Thread.Sleep(50); }
+        got.Should().Equal("one", "two", "three");
     }
 
     // ---------------------------------------------------------------- the confirm step
@@ -191,21 +233,36 @@ public class BrowserLinkTests
         condition().Should().BeTrue();
     }
 
+    private static JsonElement? Ask(HostBridge bridge)
+    {
+        var state = JsonDocument.Parse(bridge.BuildState()).RootElement.Clone();
+        return state.TryGetProperty("browserLink", out var b) && b.ValueKind == JsonValueKind.Object ? b : null;
+    }
+
+    private static void Send(HostBridge bridge, string type, int id) => bridge.OnMessage("{\"type\":\"" + type + "\",\"id\":" + id + "}");
+
     [Fact]
-    public async Task A_good_link_waits_for_the_person_and_nothing_is_used_converted_or_sent_before()
+    public async Task A_link_to_a_new_server_asks_before_any_contact_then_waits_for_the_person_and_nothing_is_used_converted_or_sent()
     {
         using var u = new UploadFixture(s => { s.SelfCaseTitle = "Case of the day"; s.SelfGroupName = "Group A"; });
         var log = new List<string>();
         using var bridge = Bridge(u, log);
-        JsonElement State() => JsonDocument.Parse(bridge.BuildState()).RootElement.Clone();
-        bool Waiting() => State().TryGetProperty("browserLink", out var b) && b.ValueKind == JsonValueKind.Object;
 
         bridge.OnLaunchArgument(Wrap(u.Stub.Link));
-        await Until(Waiting);
-        var link = State().GetProperty("browserLink");
+        var question = Ask(bridge)!.Value;
+        question.GetProperty("stage").GetString().Should().Be("contact");
+        question.GetProperty("host").GetString().Should().Be($"127.0.0.1:{u.Stub.Port}");
+        question.TryGetProperty("title", out _).Should().BeFalse("the case has not been read yet");
+        await Task.Delay(150);
+        u.Stub.SelfCalls.Should().Be(0, "a new server is not contacted before the person agreed");
+        var id = question.GetProperty("id").GetInt32();
+
+        Send(bridge, "browserLinkContact", id);
+        await Until(() => Ask(bridge)?.GetProperty("stage").GetString() == "confirm");
+        u.Stub.SelfCalls.Should().Be(1);
+        var link = Ask(bridge)!.Value;
         link.GetProperty("title").GetString().Should().Be("Case of the day");
         link.GetProperty("group").GetString().Should().Be("Group A");
-        link.GetProperty("host").GetString().Should().Be($"127.0.0.1:{u.Stub.Port}");
         link.GetProperty("newServer").GetBoolean().Should().BeTrue();
         bridge.BuildState().Should().NotContain(StubIPath.Ticket, "the page never gets the ticket").And.NotContain("ipu_");
         u.Uploads.Targets().Should().BeEmpty("nothing is used before the person confirms");
@@ -213,10 +270,15 @@ public class BrowserLinkTests
         u.Converter.Snapshot().Should().BeEmpty();
         u.Stub.Creates.Should().Be(0);
 
-        bridge.OnMessage("""{"type":"browserLinkUse"}""");
+        Send(bridge, "browserLinkUse", id + 1);          // an answer meant for another question
+        await Task.Delay(100);
+        u.Uploads.ActiveKey.Should().BeNull();
+        Ask(bridge).Should().NotBeNull("still waiting");
+
+        Send(bridge, "browserLinkUse", id);
         await Until(() => u.Uploads.ActiveKey is not null);
         u.Uploads.Targets().Should().ContainSingle();
-        Waiting().Should().BeFalse();
+        Ask(bridge).Should().BeNull();
         u.Converter.Snapshot().Should().BeEmpty("a link never selects files");
         log.Should().Contain("browser link received").And.Contain("browser link used");
         foreach (var line in log)
@@ -224,6 +286,39 @@ public class BrowserLinkTests
             DiagnosticReport.ScrubLine("2026-12-10 10:00:00 info " + line, "someone").Should().NotBe(DiagnosticReport.LineRemoved, line);
         }
         File.ReadAllText(Directory.GetFiles(u.F.Paths.Logs).Single()).Should().NotContain("AAAAAAAA", "the ticket is never logged");
+    }
+
+    [Fact]
+    public async Task A_server_already_in_the_list_is_read_at_once_and_a_second_link_is_refused_while_a_question_is_open()
+    {
+        using var u = new UploadFixture(s => s.SelfCaseTitle = "First case");
+        using var other = new StubIPath { SelfCaseTitle = "Other case" };
+        await u.Connect();
+        var log = new List<string>();
+        using var bridge = Bridge(u, log);
+        JsonElement State() => JsonDocument.Parse(bridge.BuildState()).RootElement.Clone();
+        string? Message() => State().TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.Object ? m.GetProperty("text").GetString() : null;
+
+        bridge.OnLaunchArgument(Wrap(u.Stub.Link));      // the host is known: no first question
+        await Until(() => Ask(bridge)?.GetProperty("stage").GetString() == "confirm");
+        var id = Ask(bridge)!.Value.GetProperty("id").GetInt32();
+        Ask(bridge)!.Value.GetProperty("newServer").GetBoolean().Should().BeFalse();
+
+        bridge.OnLaunchArgument(Wrap(other.Link));       // another link while the question is open
+        Message().Should().Contain("already waiting");
+        log.Should().Contain("browser link refused reason=Busy");
+        Ask(bridge)!.Value.GetProperty("id").GetInt32().Should().Be(id, "the question did not change under the person's hand");
+        Ask(bridge)!.Value.GetProperty("title").GetString().Should().Be("First case");
+        other.SelfCalls.Should().Be(0);
+
+        Send(bridge, "browserLinkCancel", id - 1);       // a Cancel meant for another question
+        Ask(bridge).Should().NotBeNull();
+        Send(bridge, "browserLinkCancel", id);
+        Ask(bridge).Should().BeNull();
+        log.Should().Contain("browser link cancelled");
+
+        bridge.OnLaunchArgument(Wrap(other.Link));       // free again: the new server gets its first question
+        Ask(bridge)!.Value.GetProperty("stage").GetString().Should().Be("contact");
     }
 
     [Fact]
@@ -238,9 +333,10 @@ public class BrowserLinkTests
 
         bridge.OnLaunchArgument(Wrap(u.Stub.Link));
         await Until(Waiting);
-        bridge.OnMessage("""{"type":"browserLinkCancel"}""");
+        Send(bridge, "browserLinkCancel", Ask(bridge)!.Value.GetProperty("id").GetInt32());
         Waiting().Should().BeFalse();
         u.Uploads.Targets().Should().BeEmpty();
+        u.Stub.SelfCalls.Should().Be(0);
 
         bridge.OnLaunchArgument("ipath-wsi://open?link=%00");
         Message().Should().Contain("not in the form");
@@ -270,14 +366,15 @@ public class BrowserLinkTests
         var old = u.Uploads.ActiveKey;
         var log = new List<string>();
         using var bridge = Bridge(u, log);
-        JsonElement State() => JsonDocument.Parse(bridge.BuildState()).RootElement.Clone();
 
-        bridge.OnLaunchArgument(Wrap(other.Link));
-        await Until(() => State().TryGetProperty("browserLink", out var b) && b.ValueKind == JsonValueKind.Object);
-        State().GetProperty("browserLink").GetProperty("replaces").GetString().Should().Be("Old case");
+        bridge.OnLaunchArgument(Wrap(other.Link));       // another server: the first question, then the case
+        Send(bridge, "browserLinkContact", Ask(bridge)!.Value.GetProperty("id").GetInt32());
+        await Until(() => Ask(bridge)?.GetProperty("stage").GetString() == "confirm");
+        var link = Ask(bridge)!.Value;
+        link.GetProperty("replaces").GetString().Should().Be("Old case");
         u.Uploads.ActiveKey.Should().Be(old, "not replaced silently");
 
-        bridge.OnMessage("""{"type":"browserLinkUse"}""");
+        Send(bridge, "browserLinkUse", link.GetProperty("id").GetInt32());
         await Until(() => u.Uploads.ActiveKey != old);
         u.Uploads.Targets().Should().HaveCount(2);
     }

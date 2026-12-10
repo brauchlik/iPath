@@ -270,6 +270,16 @@ public sealed class UploadService : IDisposable
     public Task<LinkCheck> UseLinkAsync(string? text, CancellationToken cancel = default) =>
         CheckAsync(text, restore: false, makeActive: true, cancel);
 
+    /// <summary>Is a case of this server in the list, or an upload of it open? Then a link to it is read at once; any other server is asked about first.</summary>
+    public bool IsKnownHost(string host)
+    {
+        lock (_gate)
+        {
+            return _boxes.Any(b => string.Equals(b.Link.Host, host, StringComparison.Ordinal))
+                || _records.All().Any(r => string.Equals(r.Host, host, StringComparison.Ordinal));
+        }
+    }
+
     /// <summary>What a link says about its case, read without taking the case into use (the confirm step of a link from the browser).</summary>
     public sealed record LinkPeek(LinkCheck Check, string Host, string? Title, string? Group, string? OwnerName, bool NewServer);
 
@@ -288,12 +298,7 @@ public sealed class UploadService : IDisposable
         try
         {
             var self = Clean(await client.GetSelfAsync(cancel).ConfigureAwait(false));
-            bool known;
-            lock (_gate)
-            {
-                known = _boxes.Any(b => string.Equals(b.Link.Host, link.Host, StringComparison.Ordinal))
-                    || _records.All().Any(r => string.Equals(r.Host, link.Host, StringComparison.Ordinal));
-            }
+            var known = IsKnownHost(link.Host);
             return new LinkPeek(new LinkCheck(true, UploadError.None, "", ""), link.Host, self.CaseTitle, self.GroupName, self.OwnerName, !known);
         }
         catch (IPathException e)

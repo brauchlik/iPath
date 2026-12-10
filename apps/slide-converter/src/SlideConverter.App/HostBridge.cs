@@ -67,8 +67,15 @@ public sealed class HostBridge : IDisposable
     public Action<string> Log { get; set; } = _ => { };
     /// <summary>Called when the person switches "Open links from the browser" (true: register the link type, false: remove it).</summary>
     public Action<bool>? BrowserLinksChanged { get; set; }
-    /// <summary>A link from the browser waits for the person's confirmation: the upload link (a secret, in memory only) and what the case said about itself.</summary>
+    /// <summary>
+    /// A link from the browser waits for the person: first (only for a server not in the list yet) the question whether the converter may contact
+    /// it, then the question "Use this case?". The upload link (a secret) is in memory only. The answers carry the id of the question they answer, so a
+    /// later link can never be confirmed by an answer meant for an earlier one; while a question is open a new link is refused.
+    /// </summary>
     private string? _browserLink;
+    private string _browserHost = "";
+    private string _browserStage = "";     // "" none, "contact" asking, "peeking" reading the case, "confirm" asking
+    private int _browserId;
     private UploadService.LinkPeek? _browserPeek;
 
     /// <summary>A short sentence for the person (shown like any other message of the window).</summary>
@@ -81,7 +88,7 @@ public sealed class HostBridge : IDisposable
     /// <summary>
     /// The system started the program with a command-line text (also a second start, handed over by the first). A link of the form
     /// <c>ipath-wsi://open?link=...</c> is read like a pasted link and then waits for the person's "Use this case": nothing is converted,
-    /// selected or sent because of it, whoever made the link.
+    /// selected or sent because of it, whoever made the link. A server that is not in the list yet is contacted only after a first question.
     /// </summary>
     public void OnLaunchArgument(string? argument)
     {
@@ -104,22 +111,75 @@ public sealed class HostBridge : IDisposable
             MarkDirty();
             return;
         }
-        Log("browser link received");
-        _ = PeekBrowserLinkAsync(parsed.UploadLink!);
-    }
-
-    private async Task PeekBrowserLinkAsync(string link)
-    {
-        var peek = await _uploads.PeekLinkAsync(link).ConfigureAwait(false);
+        var link = parsed.UploadLink!;
+        var host = UploadLinkParser.Parse(link, AllowLoopbackHttp)!.Host;
+        var known = _uploads.IsKnownHost(host);
+        int id;
         lock (_gate)
         {
+            if (_browserStage != "")
+            {
+                Log("browser link refused reason=Busy");
+                Say("A link from the browser is already waiting for your answer. Answer it first, then open the other one again.");
+                MarkDirty();
+                return;
+            }
+            _browserLink = link;
+            _browserHost = host;
+            id = ++_browserId;
+            _browserStage = known ? "peeking" : "contact";
+        }
+        Log("browser link received");
+        if (known)
+        {
+            _ = PeekBrowserLinkAsync(link, id);
+        }
+        MarkDirty();
+    }
+
+    private void ClearBrowserLink()
+    {
+        _browserLink = null;
+        _browserPeek = null;
+        _browserHost = "";
+        _browserStage = "";
+    }
+
+    private async Task PeekBrowserLinkAsync(string link, int id)
+    {
+        UploadService.LinkPeek peek;
+        try
+        {
+            peek = await _uploads.PeekLinkAsync(link).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            lock (_gate)
+            {
+                if (id == _browserId)
+                {
+                    ClearBrowserLink();
+                    _message = "The converter could not read the case. Check the internet connection and open the link again.";
+                    _messageSeq++;
+                }
+            }
+            MarkDirty();
+            return;
+        }
+        lock (_gate)
+        {
+            if (id != _browserId || _browserStage is not ("peeking"))
+            {
+                return;       // cancelled meanwhile
+            }
             if (peek.Check.Ok)
             {
-                _browserLink = link;
                 _browserPeek = peek;
+                _browserStage = "confirm";
             }
             else
             {
+                ClearBrowserLink();
                 _message = peek.Check.Title + " " + peek.Check.Action;
                 _messageSeq++;
             }
@@ -311,14 +371,35 @@ public sealed class HostBridge : IDisposable
                     _service.SetPictureFormat(pf);
                 }
                 break;
-            case "browserLinkUse":
+            case "browserLinkContact":
                 {
-                    string? link;
+                    string? link = null;
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
                     lock (_gate)
                     {
-                        link = _browserLink;
-                        _browserLink = null;
-                        _browserPeek = null;
+                        if (id == _browserId && _browserStage == "contact")
+                        {
+                            _browserStage = "peeking";
+                            link = _browserLink;
+                        }
+                    }
+                    if (link is not null)
+                    {
+                        _ = PeekBrowserLinkAsync(link, id);
+                    }
+                }
+                break;
+            case "browserLinkUse":
+                {
+                    string? link = null;
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
+                    lock (_gate)
+                    {
+                        if (id == _browserId && _browserStage == "confirm")
+                        {
+                            link = _browserLink;
+                            ClearBrowserLink();
+                        }
                     }
                     if (link is not null)
                     {
@@ -327,14 +408,16 @@ public sealed class HostBridge : IDisposable
                 }
                 break;
             case "browserLinkCancel":
-                lock (_gate)
                 {
-                    if (_browserLink is not null)
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
+                    lock (_gate)
                     {
-                        Log("browser link cancelled");
+                        if (id == _browserId && _browserStage != "")
+                        {
+                            Log("browser link cancelled");
+                            ClearBrowserLink();
+                        }
                     }
-                    _browserLink = null;
-                    _browserPeek = null;
                 }
                 break;
             case "setOpenBrowserLinks":
@@ -657,17 +740,27 @@ public sealed class HostBridge : IDisposable
     /// <summary>What the confirm step shows: the server, the case's title and group as the case itself says them, whether the server is new here, and the case that new Slide Scans use now.</summary>
     private object? BrowserLinkState(IReadOnlyList<TargetInfo> targets)
     {
+        string stage;
+        string host;
+        int id;
         UploadService.LinkPeek? peek;
         lock (_gate)
         {
+            stage = _browserStage;
+            host = _browserHost;
+            id = _browserId;
             peek = _browserPeek;
         }
-        if (peek is null)
+        if (stage == "contact")
         {
-            return null;
+            return new { id, stage, host };
+        }
+        if (stage != "confirm" || peek is null)
+        {
+            return null;       // nothing to ask (or the case is still being read)
         }
         var active = targets.FirstOrDefault(t => t.Active);
-        return new { host = peek.Host, title = peek.Title, group = peek.Group, owner = peek.OwnerName, newServer = peek.NewServer, replaces = active is null ? null : TitleOf(targets, active), sending = _uploads.IsBusy };
+        return new { id, stage, host = peek.Host, title = peek.Title, group = peek.Group, owner = peek.OwnerName, newServer = peek.NewServer, replaces = active is null ? null : TitleOf(targets, active), sending = _uploads.IsBusy };
     }
 
     private string BuildReport(int? rowId)

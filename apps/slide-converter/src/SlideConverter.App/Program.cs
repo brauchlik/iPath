@@ -23,13 +23,22 @@ internal static class Program
 
         // One program per user. This comes before anything that touches the data folder: the work folders of a running conversion must not be
         // cleaned by a second start. A second start (also the one a browser makes for an ipath-wsi:// link) hands its text to the first and leaves.
+        // Once an argument is an ipath-wsi: link, every other argument is ignored (a link that reaches the program split in several arguments must
+        // never turn into an option).
         var launchText = args.FirstOrDefault(BrowserLinkParser.LooksLikeOne);
-        using var single = args.Contains("--dev-http") ? null : new SingleInstance();
+#if DEBUG
+        var devHttp = launchText is null && args.Contains("--dev-http");
+#else
+        const bool devHttp = false;
+#endif
+        using var single = devHttp ? null : new SingleInstance();
         if (single is { IsFirst: false })
         {
             single.Send(launchText ?? "");
             return 0;
         }
+        // Listening starts now, before the slow start-up: a link clicked meanwhile waits in a queue until the window can handle it.
+        single?.Listen();
 
         var paths = AppPaths.Default();
         paths.EnsureCreated();
@@ -61,7 +70,7 @@ internal static class Program
         var wwwroot = Path.Combine(baseDir, "wwwroot");
 
 #if DEBUG
-        var devAt = Array.IndexOf(args, "--dev-http");
+        var devAt = devHttp ? Array.IndexOf(args, "--dev-http") : -1;
         if (devAt >= 0)
         {
             return RunDev(devAt + 1 < args.Length && int.TryParse(args[devAt + 1], out var p) ? p : 8765, wwwroot, service, uploads, clipboard, setup, manifest, version);
@@ -96,7 +105,7 @@ internal static class Program
         if (OperatingSystem.IsWindows() && thisExe.Length > 0 && service.OpenBrowserLinks)
         {
             // Installed copies were registered by the install hook; this finds a missing key (a copy from the portable zip, a moved folder) and says so once.
-            if (new ProtocolRegistration(new WindowsProtocolStore(), log.Info).Ensure(thisExe) != RegistrationChange.None)
+            if (new ProtocolRegistration(new WindowsProtocolStore(), log.Info).Ensure(thisExe) != RegistrationChange.None && service.NoticeRegistrationOnce(thisExe))
             {
                 bridge.Notify("The converter registered itself for links from the browser (one key in your own part of the Windows registry). You can switch this off in Settings under Open links from the browser.");
             }
@@ -118,7 +127,7 @@ internal static class Program
         }
         window.Load(Path.Combine(wwwroot, "index.html"));
         // A later start hands its text over: an ipath-wsi:// link waits for the person's confirmation, anything else only brings the window forward.
-        single?.Listen(text =>
+        single?.Handle(text =>
         {
             bridge.OnLaunchArgument(text);
             try
@@ -175,7 +184,7 @@ internal static class Program
         }
         else
         {
-            registration.RemoveIfOurs(exe);
+            registration.Remove();
         }
     }
 

@@ -104,6 +104,23 @@ public sealed class ConverterService
         get { lock (_gate) { return _settings.OpenBrowserLinks; } }
     }
 
+    /// <summary>True the first time this program file is asked about (then the person is told once that the copy registered itself).</summary>
+    public bool NoticeRegistrationOnce(string exePath)
+    {
+        lock (_gate)
+        {
+            if (_settings.RegistrationNoticed.Contains(exePath, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var list = _settings.RegistrationNoticed.Count >= 8 ? _settings.RegistrationNoticed.Skip(1).ToList() : [.. _settings.RegistrationNoticed];
+            list.Add(exePath);
+            _settings = _settings with { RegistrationNoticed = list };
+            _settings.Save(_paths.SettingsFile);
+            return true;
+        }
+    }
+
     public void SetOpenBrowserLinks(bool on)
     {
         lock (_gate)

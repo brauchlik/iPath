@@ -106,10 +106,13 @@ $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
 $('browserSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-b]'); if (b) send('setOpenBrowserLinks', { on: b.dataset.b === 'on' }); });
-$('bUse').onclick = () => send('browserLinkUse');
-$('bCancel').onclick = () => send('browserLinkCancel');
+// The answers carry the id of the question they answer: a later link can never be confirmed by an answer meant for an earlier one.
+let browserId = -1;
+let browserStage = '';
+$('bUse').onclick = () => send(browserStage === 'contact' ? 'browserLinkContact' : 'browserLinkUse', { id: browserId });
+$('bCancel').onclick = () => send('browserLinkCancel', { id: browserId });
 // Escape is "Cancel" too; a click on the dimmed area does not confirm anything.
-$('dBrowser').addEventListener('cancel', () => send('browserLinkCancel'));
+$('dBrowser').addEventListener('cancel', () => send('browserLinkCancel', { id: browserId }));
 $('updateInstall').onclick = () => send('installUpdate');
 $('updateOpen').onclick = () => send('openUpdatePage');
 $('updateNo').onclick = () => send('dismissUpdate');
@@ -204,11 +207,19 @@ function draw() {
   $('browserHint').textContent = BROWSER_HINT[brKey];
   const bl = s.browserLink;
   if (bl) {
-    $('bTitle').textContent = bl.title || 'A case in iPath';
-    $('bGroup').textContent = bl.group ? `Group: ${bl.group}` : '';
-    $('bHost').textContent = `Server: ${bl.host}`;
-    $('bNew').hidden = !bl.newServer;
-    $('bReplace').hidden = !bl.replaces && !bl.sending;
+    browserId = bl.id;
+    browserStage = bl.stage;
+    const contact = bl.stage === 'contact';
+    $('dbh').textContent = contact ? 'Contact this server?' : 'Use this case?';
+    $('bSub').textContent = contact
+      ? 'A link from your browser wants the converter to read a case from the server below. The converter would contact it once, only to read the case\'s title and group. Nothing is converted or sent.'
+      : 'A link from your browser asks the converter to send Slide Scans to this case. Nothing is converted or sent until you choose the files yourself.';
+    $('bUse').textContent = contact ? 'Contact the server' : 'Use this case';
+    $('bTitle').textContent = contact ? bl.host : (bl.title || 'A case in iPath');
+    $('bGroup').textContent = contact ? 'This server is not in your Target list yet.' : (bl.group ? `Group: ${bl.group}` : '');
+    $('bHost').textContent = contact ? '' : `Server: ${bl.host}`;
+    $('bNew').hidden = contact || !bl.newServer;
+    $('bReplace').hidden = contact || (!bl.replaces && !bl.sending);
     $('bReplace').textContent = (bl.replaces ? `New Slide Scans now go to "${bl.replaces}"; after this they go to the case above. Files already in the list stay with their case.` : '')
       + (bl.sending ? ' A sending is running and continues.' : '');
     if (!$('dBrowser').open) $('dBrowser').showModal();
