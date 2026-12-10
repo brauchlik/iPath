@@ -22,7 +22,7 @@ import ModalDialog from './ModalDialog.vue';
 // UPLINK1: "Upload with slide converter" on the case page. A link is made on request and shown once in a dialog (the address holds the ticket in its
 // fragment: paste it into the slide converter). The ticket lives in this component's state only and is dropped when the dialog closes.
 // UPLINK3: no list of earlier links on the page (they expire by themselves); a small line points to the manual page about the converter and its download.
-// WSI1: enabled is false while Slide Scan upload is off for the case's group: the button is disabled and the plain reason shown (the server refuses a new link as well).
+// R47 (was WSI1): enabled is false while Slide Scan upload is off for the case's group: then nothing about the Slide Converter is shown, not even inactive (the server refuses a new link as well).
 const props = withDefaults(defineProps<{ caseId: string; enabled?: boolean }>(), { enabled: true });
 const { t, locale } = useI18n();
 // CONVURL1: the whole block (and its request) exists only when the installation configured the Slide Converter's download page (App:ConverterUrl).
@@ -94,13 +94,12 @@ async function copyNow() {
 </script>
 
 <template>
-  <div v-if="converterUrl" class="ulink" data-testid="upload-links">
+  <div v-if="converterUrl && enabled" class="ulink" data-testid="upload-links">
     <h3>{{ t('uplink.title') }}</h3>
-    <p v-if="!enabled" class="note warn" role="status" data-testid="upload-link-off">{{ t('error.Slides.NotEnabled') }}</p>
     <p v-if="errorKey" class="note bad" role="alert" data-testid="upload-link-error">{{ t(errorKey) }}</p>
     <div class="ulact">
-      <button type="button" class="sbtn pri" data-testid="upload-link-make" :disabled="creating || !enabled" @click="make">{{ t('uplink.button') }}</button>
-      <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating || !enabled" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
+      <button type="button" class="sbtn pri" data-testid="upload-link-make" :disabled="creating" @click="make">{{ t('uplink.button') }}</button>
+      <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
     </div>
     <p class="more" data-testid="upload-link-more">{{ t('uplink.more') }} <a class="link" data-testid="upload-link-download" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('uplink.moreLink') }}</a></p>
     <p v-if="launched" class="note ok" role="status" data-testid="upload-link-launched">{{ t('uplink.launched') }}</p>

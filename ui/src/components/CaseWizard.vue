@@ -24,6 +24,7 @@ import { caseTypeForSave, chosenForm, formDescription, type FormPick } from '../
 import { formText } from '../questionnaires/formText';
 import { hasAnswers, parseResponse, sanitizeResponse } from '../questionnaires/sanitizeResponse';
 import ImageUploader from './ImageUploader.vue';
+import UploadLinkPanel from './UploadLinkPanel.vue';
 import WizardAdminRow from './WizardAdminRow.vue';
 import WizardAiLine from './WizardAiLine.vue';
 import WizardCaseHeader from './WizardCaseHeader.vue';
@@ -750,6 +751,8 @@ watch(
       <h2 class="wz-h">{{ t('shell.wizard.imagesTitle') }}</h2>
       <p class="sub">{{ t('shell.wizard.imagesHint') }}</p>
       <ImageUploader v-if="caseId" :case-id="caseId" :images="images" @changed="imagesChanged" />
+      <!-- R46/R47: the same Slide Converter block as on the case page's Add images; only where Slide Scan upload is on for the group (else nothing about it is shown). -->
+      <UploadLinkPanel v-if="caseId && group.slideScan?.effective" :case-id="caseId" />
     </section>
 
     <template v-else>
