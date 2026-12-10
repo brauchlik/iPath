@@ -1,6 +1,6 @@
 <script setup>
 // The download addresses of the converter: change ONLY the next line when a new converter version is released.
-const version = '0.7.0'
+const version = '0.8.0'
 
 const tag = `slide-converter-v${version}`
 const releases = 'https://github.com/brauchlik/iPath/releases'
@@ -47,12 +47,15 @@ The work happens on your computer. The converter goes online only for these thin
 - at **each start**, to ask GitHub if a newer version exists (you can switch this off, see [New versions](#new-versions)),
 - when you press **Update and restart**, to download the new version.
 
+The browser link and the slide preview need no internet. The only new thing on your PC is the registry entry for the browser link (see [Open the converter from the case page](#open-from-browser)). It is local and is not sent anywhere.
+
 <!-- SCREENSHOT: the converter window with the Target and Settings boxes on the left and one Slide Scan converted and sent ("In iPath") -->
 
 ### What you should know about privacy
 
 - Removing the label and overview picture helps a lot, but it is **not anonymisation**. The converter does not look at the picture itself. Writing or marks that are part of the tissue image stay in it.
 - A **file name** can contain a patient's name or number. iPath stores the file name that you send. You can use neutral names (see below).
+- If you switch on the **Preview of the slide**, the label sticker can be visible on your screen (see [Choose how to convert](#choose-how)). Do not take screenshots then.
 - Please use only files that contain **no patient data**.
 
 ### What changes in the picture
@@ -101,6 +104,8 @@ The link belongs to **one case**. You make it on the case page.
    - Or press the small **copy icon** next to it ("Make a link and copy it to the clipboard"). This makes the link and copies it in one step. The page says "Link copied. Paste it into the Slide Converter."
 4. Next to them, **Download the Slide Converter** takes you to the download page, if you do not have the program yet.
 
+On a **Windows** PC with the converter (version 0.8.0 or newer), the button **Upload with Slide Converter** can also start the converter for you. See [Open the converter from the case page](#open-from-browser).
+
 ![The Slide Converter part of the case page, with the button "Upload with Slide Converter" and, next to it, the small copy icon marked by a red arrow](/img/converter-upload-link.png)
 
 <!-- SCREENSHOT: the "Link for the Slide Converter" window with the link and the copy button -->
@@ -117,6 +122,23 @@ The list under the button shows the active links of the case: when each was made
 
 If **Slide Scan upload** is off for the group, the button is greyed out. Ask your administrator.
 
+## Open the converter from the case page (Windows) {#open-from-browser}
+
+From version 0.8.0, the converter can be started from the case page. This works only in a **Windows** browser.
+
+1. Open the case in iPath and press **Add images**.
+2. Press **Upload with Slide Converter**.
+3. The browser starts the converter with this case. The converter shows the **server**, the **title of the case** and its **group**, and asks **Use this case?** Press the button to confirm.
+
+If you use this server for the first time, the converter asks **Contact this server?** first.
+
+- Such a link **never converts, never selects files and never sends anything by itself**. You still add the files and press **Convert**.
+- Only **one converter** runs at a time. If it is already open, a second click brings its window to the front.
+- To make this work, the converter writes **one entry in your own part of the Windows registry**, for the link type `ipath-wsi://`. This stays on your PC and is not sent anywhere. The installer writes the entry. The portable version writes it at its first start and tells you once.
+- To switch it off, open **Settings** and set **Open links from the browser** to **Off**. This removes the entry. Uninstalling the converter removes it too. If you delete a portable folder by hand, its entry stays until you switch the setting off once.
+
+> TODO (Kurt): The text assumes that the button on the case page starts the converter in every iPath version that has this feature. Please check which iPath version this needs, and whether the link window ("Link for the Slide Converter") is still shown.
+
 ## Convert and send
 
 The converter has three main steps. They are marked 1, 2 and 3 in the picture. Each one is explained below.
@@ -131,6 +153,7 @@ The converter has three main steps. They are marked 1, 2 and 3 in the picture. E
 
 Use one of these ways:
 
+- On Windows, start the converter from the case page (see [Open the converter from the case page](#open-from-browser)). The case then appears by itself.
 - Press **Paste case linkâ€¦** in the **Target** box on the left. If the link is on the clipboard, the converter takes it when you press the button. Otherwise paste it into the field **Upload link** (or press **Paste from clipboard**) and press **Check the link**.
 - Or just copy the link. When the converter window comes to the front, a blue bar says "A link to an iPath case is in the clipboard. Use it?" Press **Use the link**.
 
@@ -152,7 +175,7 @@ Press **+ Add Slide Scans** (Ctrl+O) and choose the files. Press **Add a folderâ
 - Names with square brackets `[` `]` do not work.
 - Dragging files from the file manager onto the window does **not** work yet. Use the buttons.
 
-### 3. Choose how to convert (optional)
+### 3. Choose how to convert (optional) {#choose-how}
 
 Open the **Settings** box (press its gear). The defaults are fine for most people. Press **Done** when you have finished.
 
@@ -160,7 +183,13 @@ Open the **Settings** box (press its gear). The defaults are fine for most peopl
 - **Picture format**: **Automatic** (default) gives JPEG tiles for a JPEG scanner file, WebP for everything else. **JPEG** is fast to convert. **WebP** makes smaller files, but conversion is several times slower. On a slow internet line, choose WebP.
 - **After it is in iPath**: **Keep the file** (default) or **Delete it from this PC**.
 - **New versions**: **Tell me at start** (default) or **Do not check**. See [New versions](#new-versions).
+- **Preview of the slide**: **Off** (default) or **Show a small picture**. See below.
+- **Open links from the browser**: **On** or **Off**. See [Open the converter from the case page](#open-from-browser).
 - **File names**: **Original names** or **Neutral names** (slide-001, slide-002, and so on). You can also type another name for each Slide Scan in the field **Name of the converted file**. A file name can identify a patient, so please think about this.
+
+**Preview of the slide.** If you choose **Show a small picture**, each .ndpi, .svs and .mrxs row shows a small picture: the **overview picture** of the slide (the "macro" picture). It is not available for .vsi files.
+
+> **Take care:** the overview picture often shows the **label sticker**. Names and barcodes can then be **visible on your screen**. Do not take screenshots of the converter window while the preview is on, and do not share them. The small picture is kept in the computer's memory only. It is never part of the converted Slide Scan.
 
 ### 4. Convert
 
