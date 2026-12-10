@@ -117,6 +117,18 @@ public static class RoomEndpoints
 
         MapAudio(rooms);
 
+        // ROOMCHAT1: the room's chat. Any member with an open stream, a guest included; the message reaches every open stream of the room as an
+        // "event: chat". Memory only, so allowed while read-only. The text is never logged.
+        rooms.MapPost("/{id:guid}/chat", async (Guid id, RoomChatRequest request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+                await WithCallerAsync(http, id, callers, caller => store.SendChat(id, caller, request.Text), _ => TypedResults.NoContent(), ct))
+            .AllowAnonymous()
+            .AllowedWhileReadOnly()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
         rooms.MapPost("/{id:guid}/sync", async (Guid id, RoomSync request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
                 await WithCallerAsync(http, id, callers, caller => store.Sync(id, caller, request), _ => TypedResults.NoContent(), ct))
             .AllowAnonymous()

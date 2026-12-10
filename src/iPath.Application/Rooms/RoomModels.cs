@@ -34,6 +34,16 @@ public sealed record RoomOptions
     // AUDIO1: live audio in the room (WebRTC mesh between the members' browsers, TURN as the way through firewalls).
     public RoomAudioOptions Audio { get; init; } = new();
 
+    // ROOMCHAT1: the room's chat (memory only, gone with the room): the last messages kept per room, the longest message, and at most
+    // ChatBurst messages per member within ChatWindow.
+    public const int ChatMaxMessages = 200;
+
+    public const int ChatMaxChars = 1000;
+
+    public const int ChatBurst = 5;
+
+    public static readonly TimeSpan ChatWindow = TimeSpan.FromSeconds(10);
+
     // Plausible OSD coordinates: finite and within this range; zoom in (0, MaxZoom].
     public const double MaxCoordinate = 1000;
 
@@ -105,6 +115,12 @@ public static class RoomErrors
     public static readonly Error NotInAudio = Error.Conflict("Room.NotInAudio", "Join the audio first.");
 
     public static readonly Error AudioPeerGone = Error.NotFound("Room.AudioPeerGone", "That member is no longer in the audio.");
+
+    public static readonly Error ChatNoStream = Error.Conflict("Room.NoStream", "Open the room first: the chat needs the room's stream.");
+
+    public static readonly Error ChatRateLimited = Error.TooManyRequests("Room.ChatRateLimited", "Too many messages; wait a few seconds.");
+
+    public static Error InvalidChat(string description) => Error.Validation("Room.InvalidChat", "text", description);
 
     public static Error InvalidSignal(string field, string description) => Error.Validation("Room.InvalidSignal", field, description);
 
@@ -194,6 +210,44 @@ public static class RoomSignalKinds
 public sealed record RoomSignal(Guid From, string Kind, string Data)
 {
     public override string ToString() => nameof(RoomSignal);
+}
+
+// ROOMCHAT1: one chat message as the stream carries it ("event: chat"). MemberId, Name and GuestNo are the sender as the room shows them (the
+// caller's own member, never taken from the request). The text is plain text, never stored outside the room's memory and never logged:
+// ToString leaves it out.
+public sealed record RoomChatMessage(Guid Id, Guid MemberId, string? Name, int? GuestNo, string Text, DateTimeOffset SentAt)
+{
+    public override string ToString() => nameof(RoomChatMessage);
+}
+
+// ROOMCHAT1: what a member posts. The sender is the caller.
+public sealed record RoomChatRequest(string? Text)
+{
+    public override string ToString() => nameof(RoomChatRequest);
+}
+
+public static class RoomChatText
+{
+    // Line breaks become "\n"; every other control character goes; the text is trimmed. Length and emptiness are checked on the result.
+    public static string Clean(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        var kept = new System.Text.StringBuilder(normalized.Length);
+        foreach (var c in normalized)
+        {
+            if (c == '\n' || !char.IsControl(c))
+            {
+                kept.Append(c);
+            }
+        }
+
+        return kept.ToString().Trim();
+    }
 }
 
 public sealed record MyRoomDto(Guid RoomId, Guid? CaseId, DateTimeOffset CreatedOn);

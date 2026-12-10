@@ -660,6 +660,10 @@ The migration `QPREV2ExistingQuestionnairesSummary` (Sqlite and Postgres, data o
 
 Optional. Without `Rooms:Audio:IceServers` (the default) a room has no audio button at all. With a STUN entry (and, for networks that block direct connections, your own coturn: `deploy/coturn/README.md`) the members of a live room can talk through their browsers; iPath passes only the set-up messages and never sees the audio (ADR 0005, `docs/api-for-ui.md` section 7g). **Since AUDIO2 each room opens with its voice room off:** the room's owner switches it on with the "Voice room" button in the room toolbar, and only then can people press "Join audio" (each person still answers the browser's microphone question). The owner switching it off ends everybody's audio at once. The switch is kept only in the live room; a new room starts off again. Switching off ends the audio for cooperating clients (signalling is refused at once; peer-to-peer connections already open and TURN credentials end on their own, at the latest after `CredentialMinutes`). A room whose owner has left stays in the state it was in until the room ends by its own timeout. Nothing to configure for the switch.
 
+## Case room chat (ROOMCHAT1)  [server TESTED; not tried in a real browser by the developers]
+
+Every live case room has a text chat (the chat icon in the room toolbar opens a drawer on the right). **Nothing is saved:** the room keeps its last 200 messages in memory only, they are never written to the database, a file or the log, and they are gone when the room ends (or the server restarts). Everybody in the room may write, guests included. Limits (fixed, nothing to configure): at most 1000 characters per message, 5 messages per person in 10 seconds. An administrator cannot read a room's chat, during or after the room (ADR 0006).
+
 ## 7. Where to look when something fails  [UNTESTED]
 
 | Symptom | Look here |
