@@ -448,16 +448,15 @@ function buildRow(item) {
   r.original = h('button', { class: 'btn sm', type: 'button', onclick: () => send('useNeutral', { id: item.id }) }, 'Neutral name');
   r.nameRow = h('div', { class: 'namerow' }, h('span', {}, 'Save as'), r.input, h('span', {}, '.dzi.zip'), r.original);
   r.pill = h('span', { class: 'pill' });
-  r.text = h('span', {});
-  r.stat = h('div', { class: 'sstat' }, r.pill, r.text);
+  r.stat = h('div', { class: 'sstat' }, r.pill);
+  r.info = h('div', { class: 'infoline' });
   r.barFill = h('i', {});
   r.bar = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, r.barFill);
   r.note = h('div', { class: 'note' });
   r.err = h('div', { class: 'err' });
   r.sendPill = h('span', { class: 'pill' });
-  r.sendText = h('span', {});
   r.sendErr = h('div', { class: 'err' });
-  r.sendLine = h('div', { class: 'sstat' }, r.sendPill, r.sendText);
+  r.sendLine = h('div', { class: 'sstat' }, r.sendPill);
   r.acts = h('div', { class: 'sact' });
   r.sizeLine = h('div', { class: 'sizeline' });
   r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
@@ -476,7 +475,7 @@ function buildRow(item) {
   r.root = h('div', { class: 'slide', role: 'listitem' },
     h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow),
     h('div', { class: 'sright' }, r.acts, r.sizeLine),
-    h('div', { class: 'band' }, h('div', { class: 'status2' }, r.stat, r.sendLine), r.bar, r.note, r.err, r.sendErr, r.menu));
+    h('div', { class: 'band' }, h('div', { class: 'status2' }, r.stat, r.sendLine), r.bar, r.info, r.note, r.err, r.sendErr, r.menu));
   return r;
 }
 
@@ -527,7 +526,7 @@ function drawTarget(r, i) {
 function drawSend(r, i) {
   const sd = i.send;
   r.sendLine.hidden = !sd;
-  if (!sd) { r.sendErr.hidden = true; return; }
+  if (!sd) { r.sendErr.hidden = true; return ''; }
   const [cls, word] = SEND_PILLS[sd.state] || ['', sd.state];
   r.sendPill.className = 'pill ' + cls;
   r.sendPill.textContent = word;
@@ -539,7 +538,6 @@ function drawSend(r, i) {
   else if (sd.state === 'interrupted') text = sd.retryInSeconds != null ? `tries again in ${sd.retryInSeconds} s` : '';
   else if (sd.state === 'done') text = 'checked: the same content as the file here';
   else if (sd.state === 'waiting') text = 'starts when the Slide Scan before it is in iPath';
-  r.sendText.textContent = text;
   // The one bar of the row shows the sending while it runs (the conversion bar is hidden by then: they never run together).
   if (['sending', 'done', 'interrupted', 'finishing'].includes(sd.state)) {
     const w = sd.state === 'done' || sd.state === 'finishing' ? 100 : (pct || 0);
@@ -556,6 +554,7 @@ function drawSend(r, i) {
     kids.push(' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => send('report', { id: i.id }) }, 'Copy report…'));
     r.sendErr.replaceChildren(...kids);
   }
+  return text;
 }
 
 function updateRow(r, i) {
@@ -574,11 +573,12 @@ function updateRow(r, i) {
   const [cls, word] = pills[i.status];
   r.pill.className = 'pill ' + cls;
   r.pill.textContent = word;
-  if (i.status === 'converting') r.text.textContent = `Step ${i.step} of ${i.steps}: ${i.stepName}` + (i.percent != null ? ` · ${Math.round(i.percent * 100)} %` : '') + (i.resultName ? ` · saving as ${i.resultName}` : '');
-  else if (i.status === 'done') r.text.textContent = `Converted: ${i.resultName}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}`;
-  else if (i.status === 'waiting') r.text.textContent = 'starts when the Slide Scan before it is done' + (i.formatText ? ' · ' + i.formatText : '');
-  else if (i.status === 'cancelled') r.text.textContent = 'nothing was saved';
-  else r.text.textContent = i.formatText || '';
+  let conv;
+  if (i.status === 'converting') conv = `Step ${i.step} of ${i.steps}: ${i.stepName}` + (i.percent != null ? ` · ${Math.round(i.percent * 100)} %` : '') + (i.resultName ? ` · saving as ${i.resultName}` : '');
+  else if (i.status === 'done') conv = `Converted: ${i.resultName}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}`;
+  else if (i.status === 'waiting') conv = 'starts when the Slide Scan before it is done' + (i.formatText ? ' · ' + i.formatText : '');
+  else if (i.status === 'cancelled') conv = 'nothing was saved';
+  else conv = i.formatText || '';
 
   // One bar per row: converting has its bar, and when it is done the bar of the sending (if any) takes over.
   r.bar.hidden = i.status !== 'converting';
@@ -604,7 +604,13 @@ function updateRow(r, i) {
     r.err.replaceChildren(...kids);
   }
 
-  drawSend(r, i);
+  const sent = drawSend(r, i);
+  // The line under the bar says what is going on now: the conversion while it runs, the sending while it runs, else what was done.
+  const sd = i.send;
+  const sendingNow = sd && ['preparing', 'sending', 'finishing', 'interrupted', 'waiting'].includes(sd.state);
+  const info = sendingNow && sent ? sent : sd && sd.state === 'done' && sent ? `${conv} · ${sent}` : conv;
+  r.info.textContent = info;
+  r.info.hidden = !info;
   r.sizeLine.textContent = i.sizeLine || '';
   r.sizeLine.hidden = !i.sizeLine;
 
