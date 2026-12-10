@@ -4,14 +4,15 @@ import { createApp, h, nextTick, ref, type App } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import en from '../../src/locales/en.json';
-import { chatOpenAtStart, parseChat } from '../../src/rooms/useChat';
+import { watch } from 'vue';
+import { chatOpenAtStart, parseChat, useChat } from '../../src/rooms/useChat';
 
 // ROOMCHAT1: the room's chat drawer and the badge on its toolbar button. The room is a fake; its stream's "chat" events are fed through the hook
 // the page hands to useRoom.
 const snapshot = ref<Record<string, unknown> | null>(null);
 const you = ref<unknown>(null);
 const sendChat = vi.fn();
-let hooks: { onChat?: (data: string) => void } = {};
+let hooks: { onChat?: (data: string) => void; onOpen?: () => void } = {};
 
 vi.mock('../../src/rooms/useRoom', () => ({
   useRoom: (_id: string, h: typeof hooks) => {
@@ -49,8 +50,8 @@ async function open() {
 }
 const q = <T extends HTMLElement = HTMLElement>(root: HTMLElement, id: string) => root.querySelector<T>(`[data-testid="${id}"]`);
 let n = 0;
-async function arrive(memberId: string, text: string, name: string | null = 'Dr. Example') {
-  hooks.onChat?.(JSON.stringify({ id: `msg-${++n}`, memberId, name, guestNo: name ? null : 2, text, sentAt: '2026-12-10T10:00:00Z' }));
+async function arrive(memberId: string, text: string, name: string | null = 'Dr. Example', replay = false, id = `msg-${++n}`) {
+  hooks.onChat?.(JSON.stringify({ id, memberId, name, guestNo: name ? null : 2, text, sentAt: '2026-12-10T10:00:00Z', replay }));
   await nextTick();
 }
 async function click(el: HTMLElement | null) {
@@ -166,5 +167,83 @@ describe('the badge', () => {
     expect(parseChat('not json')).toBeNull();
     expect(parseChat('{"id":"a"}')).toBeNull();
     expect(parseChat('{"id":"a","memberId":"m","text":"t","sentAt":"s"}')?.name).toBeNull();
+  });
+});
+
+describe('review fixes', () => {
+  it('lastId_changesWithEveryMessage_alsoAtTheCapOf200', () => {
+    const chat = useChat('r1', () => 'me', null, false);
+    let fired = 0;
+    watch(chat.lastId, () => { fired++; }, { flush: 'sync' });
+    for (let i = 0; i < 205; i++) chat.onChat(JSON.stringify({ id: `cap-${i}`, memberId: 'other', name: 'X', guestNo: null, text: `m${i}`, sentAt: 's', replay: false }));
+    expect(chat.messages.value).toHaveLength(200);
+    expect(fired).toBe(205);
+    expect(chat.lastId.value).toBe('cap-204');
+  });
+
+  it('replay_onTheFirstStream_isNotUnread_afterAReconnect_missedMessagesAre', async () => {
+    window.localStorage.setItem('ipath.room.chatOpen', '0');
+    const root = await open();
+    hooks.onOpen?.();
+    await arrive('other', 'history one', 'X', true, 'h1');
+    await arrive('other', 'history two', 'X', true, 'h2');
+    expect(q(root, 'room-chat-badge')).toBeNull();
+    await arrive('other', 'live');
+    expect(q(root, 'room-chat-badge')!.textContent).toBe('1');
+
+    hooks.onOpen?.();
+    await arrive('other', 'history one', 'X', true, 'h1');
+    await arrive('other', 'missed while away', 'X', true, 'h3');
+    expect(q(root, 'room-chat-badge')!.textContent).toBe('2');
+  });
+
+  it('theLiveRegion_saysOnlyOthersLiveMessages_notTheReplay_notMyOwn', async () => {
+    const root = await open();
+    hooks.onOpen?.();
+    expect(q(root, 'room-chat-list')!.getAttribute('aria-live')).toBeNull();
+    await arrive('other', 'old', 'X', true);
+    expect(q(root, 'room-chat-live')!.textContent).toBe('');
+    await arrive('other', 'new one', 'X');
+    await arrive('me', 'mine', 'Me');
+    expect(q(root, 'room-chat-live')!.textContent).toBe('X: new one');
+  });
+
+  it('closeAndEscape_closeTheDrawer_focusTheChatIcon_andEscapeGoesNoFurther', async () => {
+    const root = await open();
+    await click(q(root, 'room-chat-close'));
+    await nextTick();
+    expect(document.activeElement).toBe(q(root, 'room-chat-toggle'));
+
+    await click(q(root, 'room-chat-toggle'));
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    q(root, 'room-chat-input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await nextTick();
+    await nextTick();
+    document.removeEventListener('keydown', outer);
+    expect(q(root, 'room-chat')).toBeNull();
+    expect(outer).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(q(root, 'room-chat-toggle'));
+  });
+
+  it('enterWhileSending_isIgnoredQuietly_andTextTypedMeanwhileStays', async () => {
+    let finish: (v: unknown) => void = () => {};
+    sendChat.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const root = await open();
+    const input = q<HTMLTextAreaElement>(root, 'room-chat-input')!;
+    input.value = 'first';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await nextTick();
+    input.value = 'first and more';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await nextTick();
+    expect(sendChat).toHaveBeenCalledTimes(1);
+    expect(q(root, 'room-chat-error')).toBeNull();
+
+    finish({ ok: true, status: 204, data: undefined });
+    await vi.waitFor(() => expect(input.value).toBe(' and more'));
+    expect(q(root, 'room-chat-error')).toBeNull();
   });
 });

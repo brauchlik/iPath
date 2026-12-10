@@ -33,6 +33,7 @@ hooks.onSnapshot = audio.onSnapshot;
 // ROOMCHAT1: the room's chat (a drawer on the right, a sheet over the screen on a phone); the text is shown as plain text only.
 const chat = useChat(roomId, () => you.value?.memberId, browserNoteStore(), isNarrowScreen());
 hooks.onChat = chat.onChat;
+hooks.onOpen = chat.onStreamOpen;
 
 const viewerRef = ref<InstanceType<typeof SlideViewer> | null>(null);
 const copied = ref(false);
@@ -118,6 +119,7 @@ const chatText = ref('');
 const chatNotice = ref<'rate' | 'failed' | null>(null);
 const chatList = ref<HTMLElement | null>(null);
 const chatInput = ref<HTMLTextAreaElement | null>(null);
+const chatToggle = ref<HTMLElement | null>(null);
 let chatPinned = true;
 const chatShown = computed(() => flags.value.chat && chat.open.value);
 const chatLeft = computed(() => chatMaxChars - chatText.value.length);
@@ -125,6 +127,8 @@ const chatToggleLabel = computed(() => {
   if (chat.unread.value > 0) return t('shell.room.chat.unread', { n: chat.unread.value });
   return chat.open.value ? t('shell.room.chat.close') : t('shell.room.chat.open');
 });
+// The drawer's screen-reader live region says only messages of others that arrive live (never the replayed history).
+const chatAnnouncement = computed(() => (chat.announced.value ? `${chatName(chat.announced.value)}: ${chat.announced.value.text}` : ''));
 const chatName = (m: RoomChatMessage) => m.name ?? (m.guestNo !== null ? t('shell.room.guestN', { n: m.guestNo }) : t('shell.room.anonymous'));
 const chatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -140,7 +144,8 @@ async function scrollChatDown() {
   if (el) el.scrollTop = el.scrollHeight;
 }
 
-watch(() => chat.messages.value.length, () => { if (chatPinned) void scrollChatDown(); });
+// The newest message's id, not the list's length: at the cap of 200 the length no longer changes.
+watch(chat.lastId, () => { if (chatPinned) void scrollChatDown(); });
 watch(chatShown, (shown) => {
   if (!shown) return;
   chatPinned = true;
@@ -155,12 +160,22 @@ async function toggleChat() {
   }
 }
 
+// Closed by its own button or Escape: the focus goes back to the toolbar's chat icon.
+async function closeChat() {
+  chat.setOpen(false);
+  await nextTick();
+  chatToggle.value?.focus();
+}
+
 async function sendChat() {
-  const text = chatText.value.trim();
+  // Enter again while a message is on its way does nothing (no error); what is typed meanwhile stays.
+  if (chat.sending.value) return;
+  const raw = chatText.value;
+  const text = raw.trim();
   if (!text || text.length > chatMaxChars) return;
   const result = await chat.send(text);
   if (result === 'ok') {
-    chatText.value = '';
+    chatText.value = chatText.value.startsWith(raw) ? chatText.value.slice(raw.length) : chatText.value;
     chatNotice.value = null;
     chatPinned = true;
   } else {
@@ -228,6 +243,8 @@ function onKey(event: KeyboardEvent) {
     void hidePanel();
   } else if (isPresenter.value && pointerOn.value) {
     hidePointer();
+  } else if (chatShown.value) {
+    void closeChat();
   }
 }
 
@@ -373,7 +390,7 @@ function dismissInvite() {
         <button v-if="flags.comments" type="button" class="rtb" :class="{ on: panel === 'comments' }" :title="t('shell.room.comments')" :aria-label="t('shell.room.comments')" :aria-expanded="panel === 'comments'" data-testid="room-comments-toggle" @click="show('comments', $event)">
           <RoomIcon name="comments" />
         </button>
-        <button v-if="flags.chat" type="button" class="rtb rtchat" :class="{ on: chatShown }" :title="t('shell.room.chat.title')" :aria-label="chatToggleLabel" :aria-expanded="chatShown" aria-controls="room-chat" data-testid="room-chat-toggle" @click="toggleChat">
+        <button v-if="flags.chat" ref="chatToggle" type="button" class="rtb rtchat" :class="{ on: chatShown }" :title="t('shell.room.chat.title')" :aria-label="chatToggleLabel" :aria-expanded="chatShown" aria-controls="room-chat" data-testid="room-chat-toggle" @click="toggleChat">
           <RoomIcon name="chat" /><span v-if="chat.unread.value > 0" class="rtbadge" aria-hidden="true" data-testid="room-chat-badge">{{ chat.unread.value > 99 ? '99+' : chat.unread.value }}</span>
         </button>
         <button v-if="flags.members" type="button" class="rtb rtcounted" :class="{ on: panel === 'members' }" :title="t('shell.room.participants')" :aria-label="t('shell.room.membersCount', { n: snapshot?.participants.length ?? 0 })" :aria-expanded="panel === 'members'" data-testid="room-members" @click="show('members', $event)">
@@ -518,13 +535,14 @@ function dismissInvite() {
         </template>
       </main>
 
-      <aside v-if="chatShown" id="room-chat" class="roomchat" :aria-label="t('shell.room.chat.title')" data-testid="room-chat">
+      <aside v-if="chatShown" id="room-chat" class="roomchat" :aria-label="t('shell.room.chat.title')" data-testid="room-chat" @keydown.esc.stop="closeChat">
         <div class="rchead">
           <h2>{{ t('shell.room.chat.title') }}</h2>
-          <button type="button" class="rtb small" :title="t('shell.room.chat.close')" :aria-label="t('shell.room.chat.close')" data-testid="room-chat-close" @click="toggleChat"><RoomIcon name="dismiss" /></button>
+          <button type="button" class="rtb small" :title="t('shell.room.chat.close')" :aria-label="t('shell.room.chat.close')" data-testid="room-chat-close" @click="closeChat"><RoomIcon name="dismiss" /></button>
         </div>
         <p class="rcnote">{{ t('shell.room.chat.notSaved') }}</p>
-        <ol ref="chatList" class="rclist" aria-live="polite" data-testid="room-chat-list" @scroll="onChatScroll">
+        <p class="sr-only" aria-live="polite" data-testid="room-chat-live">{{ chatAnnouncement }}</p>
+        <ol ref="chatList" class="rclist" data-testid="room-chat-list" @scroll="onChatScroll">
           <li v-if="chat.messages.value.length === 0" class="rcempty">{{ t('shell.room.chat.empty') }}</li>
           <li v-for="m in chat.messages.value" :key="m.id" :class="{ mine: m.memberId === you?.memberId }" data-testid="room-chat-message">
             <div class="rcmeta"><strong>{{ chatName(m) }}</strong> <time :datetime="m.sentAt">{{ chatTime(m.sentAt) }}</time></div>

@@ -167,6 +167,8 @@ export interface RoomChatMessage {
   guestNo: number | null;
   text: string;
   sentAt: string;
+  // The message was in the room before this stream opened (the history a new stream starts with).
+  replay: boolean;
 }
 
 export const sendRoomChat = (roomId: string, text: string) => request<void>('POST', `/api/rooms/${id(roomId)}/chat`, { text });

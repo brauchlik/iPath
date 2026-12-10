@@ -1,10 +1,12 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { sendRoomChat, type RoomChatMessage } from '../api/rooms';
 import type { NoteStore } from './roomToolbar';
 
 // ROOMCHAT1: the room's chat on one page. Messages come from the room stream ("chat" events; a new stream replays the room's last 200, so
 // they are kept once by id). The drawer's open state is remembered per browser; on a phone it always starts closed (there it covers the
-// screen). The badge counts messages of others that arrived while the drawer was closed; opening it clears the count. Plain text only.
+// screen). The badge counts messages of others that arrived while the drawer was closed; opening it clears the count. The history the page's
+// first stream starts with (replay) is not unread; after a reconnect the replay is counted, so messages missed while away show (each once).
+// `announced`: the newest message of someone else that arrived live, for the drawer's screen-reader live region (never a replay). Plain text only.
 export const chatMaxChars = 1000;
 export const chatKeep = 200;
 const openKey = 'ipath.room.chatOpen';
@@ -13,7 +15,7 @@ export function parseChat(data: string): RoomChatMessage | null {
   try {
     const m = JSON.parse(data) as Partial<RoomChatMessage>;
     return typeof m.id === 'string' && typeof m.memberId === 'string' && typeof m.text === 'string' && typeof m.sentAt === 'string'
-      ? { id: m.id, memberId: m.memberId, name: m.name ?? null, guestNo: m.guestNo ?? null, text: m.text, sentAt: m.sentAt }
+      ? { id: m.id, memberId: m.memberId, name: m.name ?? null, guestNo: m.guestNo ?? null, text: m.text, sentAt: m.sentAt, replay: m.replay === true }
       : null;
   } catch {
     return null;
@@ -52,12 +54,22 @@ export function useChat(roomId: string, myMemberId: () => string | undefined, st
   const open = ref(chatOpenAtStart(store, narrow));
   const unread = ref(0);
   const sending = ref(false);
+  const announced = ref<RoomChatMessage | null>(null);
+  // The newest message's id: it changes with every new message, also once the list is at its cap (the length then stays the same).
+  const lastId = computed(() => messages.value[messages.value.length - 1]?.id ?? null);
+  let streams = 0;
+
+  function onStreamOpen() {
+    streams++;
+  }
 
   function onChat(data: string) {
     const message = parseChat(data);
     if (!message || messages.value.some((m) => m.id === message.id)) return;
     messages.value = [...messages.value, message].slice(-chatKeep);
-    if (!open.value && message.memberId !== myMemberId()) unread.value++;
+    if (message.memberId === myMemberId()) return;
+    if (!message.replay) announced.value = message;
+    if (!open.value && !(message.replay && streams <= 1)) unread.value++;
   }
 
   function setOpen(value: boolean) {
@@ -78,5 +90,5 @@ export function useChat(roomId: string, myMemberId: () => string | undefined, st
     }
   }
 
-  return { messages, open, unread, sending, onChat, setOpen, toggle: () => setOpen(!open.value), send };
+  return { messages, lastId, open, unread, sending, announced, onChat, onStreamOpen, setOpen, toggle: () => setOpen(!open.value), send };
 }
