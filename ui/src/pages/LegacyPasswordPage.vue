@@ -108,7 +108,7 @@ async function submit() {
 </script>
 
 <template>
-  <PublicLayout card="narrow" hide-register>
+  <PublicLayout card="narrow">
     <form class="stack" novalidate data-testid="legacy-step" @submit.prevent="submit">
       <div class="big-ic" aria-hidden="true">↪</div>
       <h1 tabindex="-1">{{ step?.reason === 'PasswordReset' ? t('account.legacy.resetTitle') : t('account.legacy.title') }}</h1>

@@ -98,7 +98,7 @@ async function submit() {
 </script>
 
 <template>
-  <PublicLayout card="narrow" hide-register>
+  <PublicLayout card="narrow">
     <form v-if="state === 'form'" class="stack" novalidate @submit.prevent="submit">
       <div class="big-ic" aria-hidden="true">↪</div>
       <h1 tabindex="-1">{{ t('account.reset.title') }}</h1>

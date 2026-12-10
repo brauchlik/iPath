@@ -75,14 +75,14 @@ const account = (overrides: Partial<MyAccount>): MyAccount => ({
 } as MyAccount);
 
 describe('PublicHeader', () => {
-  it('createAccount_OpenWithoutCommunity_LinkShown', async () => {
-    registration.value = pageOf(true);
-    expect((await mount(PublicHeader)).querySelector('.reg-link')?.textContent?.trim()).toBe('Create account');
-  });
-
-  it('createAccount_Closed_NoLink', async () => {
-    registration.value = pageOf(false);
-    expect((await mount(PublicHeader)).querySelector('.reg-link')).toBeNull();
+  // The header offers "Sign in" (the sign-in page offers "Create an account" when sign-up is open), whatever the registration state.
+  it('signIn_LinkShownWhetherSignUpIsOpenOrClosed', async () => {
+    for (const open of [true, false]) {
+      registration.value = pageOf(open);
+      const link = (await mount(PublicHeader)).querySelector('.reg-link');
+      expect(link?.textContent?.trim()).toBe('Sign in');
+      expect(link?.getAttribute('href')).toBe('/login');
+    }
   });
 });
 

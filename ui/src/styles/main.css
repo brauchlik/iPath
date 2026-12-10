@@ -1389,3 +1389,4 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
   /* The removable filter chips of the phone filter bar. */
   .fcompact .chip.rm { min-height: 44px; }
 }
+.about-links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

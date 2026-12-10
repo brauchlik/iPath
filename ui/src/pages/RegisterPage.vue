@@ -165,7 +165,7 @@ async function submit() {
 </script>
 
 <template>
-  <PublicLayout card="wide" hide-register>
+  <PublicLayout card="wide">
     <div v-if="!page && !registration.failed.value" class="stack" aria-busy="true">
       <p class="sub">{{ t('common.loading') }}</p>
     </div>

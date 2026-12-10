@@ -72,7 +72,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PublicLayout card="wide" hide-register>
+  <PublicLayout card="wide">
     <section class="stack terms-gate" data-testid="terms-gate" aria-labelledby="tg-title">
       <h1 id="tg-title" ref="heading" tabindex="-1">{{ t('account.termsGate.title') }}</h1>
       <p class="sub">{{ t('account.termsGate.subtitle') }}</p>

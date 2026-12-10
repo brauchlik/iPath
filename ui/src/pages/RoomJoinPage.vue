@@ -29,7 +29,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PublicLayout card="narrow" hide-register>
+  <PublicLayout card="narrow">
     <h1 tabindex="-1">{{ t('shell.room.join.title') }}</h1>
     <p v-if="state === 'joining'" role="status">{{ t('shell.room.join.joining') }}</p>
     <p v-else-if="state === 'full'" class="note bad" role="alert">{{ t('shell.room.join.full') }}</p>
