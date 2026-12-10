@@ -99,6 +99,59 @@ public sealed class ConverterService
         get { lock (_gate) { return _settings.LastSourceFolder; } }
     }
 
+    public bool CheckForUpdates
+    {
+        get { lock (_gate) { return _settings.CheckForUpdates; } }
+    }
+
+    private string? _newerVersion;
+
+    /// <summary>The newer converter version to tell the person about, or null (none found, the check is off, or "Not now" was said to it).</summary>
+    public string? UpdateAvailable
+    {
+        get { lock (_gate) { return _settings.CheckForUpdates && _newerVersion is { } v && v != _settings.DismissedUpdate ? v : null; } }
+    }
+
+    public void SetCheckForUpdates(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { CheckForUpdates = on };
+            _settings.Save(_paths.SettingsFile);
+        }
+        Raise();
+    }
+
+    public void DismissUpdate()
+    {
+        lock (_gate)
+        {
+            if (_newerVersion is null)
+            {
+                return;
+            }
+            _settings = _settings with { DismissedUpdate = _newerVersion };
+            _settings.Save(_paths.SettingsFile);
+        }
+        Raise();
+    }
+
+    /// <summary>Asks (once, in the background) whether a newer converter exists. Does nothing when the check is switched off.</summary>
+    public async Task CheckForUpdateAsync(string currentVersion, HttpMessageHandler? handler = null, string? url = null, CancellationToken cancel = default)
+    {
+        if (!CheckForUpdates)
+        {
+            return;
+        }
+        var newer = await UpdateCheck.NewerAsync(currentVersion, handler, url, cancel).ConfigureAwait(false);
+        lock (_gate)
+        {
+            _newerVersion = newer;
+        }
+        _log.Info(newer is null ? "update check no newer version" : "update check newer version found");
+        Raise();
+    }
+
     public void SetDeleteAfterUpload(bool on)
     {
         lock (_gate)
