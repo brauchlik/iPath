@@ -33,19 +33,18 @@ function mount(enabled: boolean): HTMLElement {
   return root;
 }
 
-// WSI1: while Slide Scan upload is off for the case's group, the case page's Slide Converter button is disabled and says why in plain words.
+// R47: while Slide Scan upload is off for the case's group, nothing about the Slide Converter is shown, not even inactive.
 describe('UploadLinkPanel', () => {
-  it('slideScanOff_DisablesTheButton_AndSaysWhy', () => {
+  it('slideScanOff_ShowsNothingAtAll', () => {
     const root = mount(false);
 
-    expect((root.querySelector('[data-testid="upload-link-make"]') as HTMLButtonElement).disabled).toBe(true);
-    expect(root.querySelector('[data-testid="upload-link-off"]')!.textContent).toBe('Slide Scan upload is not switched on for this community or group. Ask your administrator.');
+    expect(root.querySelector('[data-testid="upload-links"]')).toBeNull();
+    expect(root.textContent).toBe('');
   });
 
-  it('slideScanOn_KeepsTheButtonAndShowsNoReason', () => {
+  it('slideScanOn_ShowsTheEnabledButton', () => {
     const root = mount(true);
 
     expect((root.querySelector('[data-testid="upload-link-make"]') as HTMLButtonElement).disabled).toBe(false);
-    expect(root.querySelector('[data-testid="upload-link-off"]')).toBeNull();
   });
 });

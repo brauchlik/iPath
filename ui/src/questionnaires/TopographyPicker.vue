@@ -89,6 +89,9 @@ watch(() => props.chip, (code) => { if (code) void ensureTitles(props.valueSet, 
 async function open(node: ValueSetCode, depth: number) {
   levels.value = [...levels.value.slice(0, depth), node];
   await loadChildren(node.code);
+  // R45: a region with a single entry that has sub-sites (Breast, C50) opens that entry by itself, so its sub-sites show without another click.
+  const only = children.get(node.code);
+  if (only?.length === 1 && only[0]!.hasChildren && levels.value[depth] === node) await open(only[0]!, depth + 1);
 }
 
 function back(depth: number) {
