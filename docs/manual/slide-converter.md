@@ -28,7 +28,7 @@ Current version: **{{ version }}** · For **Windows** only, for now.
 
 The program is **not signed yet**. Windows SmartScreen therefore shows "Windows protected your PC". This is expected. Press **More info**, then **Run anyway**.
 
-The converter is a **test version**. It is still being developed and is not a medical product. It has **no automatic update**: when a new version comes out, come back to this page and download it again.
+The converter is a **test version**. It is still being developed and is not a medical product. At each start it tells you if a **newer version** exists, and it can update itself (see [New versions](#new-versions)). Versions before 0.7.0 do not do this: they need one manual download from this page.
 
 ## What it does
 
@@ -40,7 +40,12 @@ A slide scanner writes very large files in its own format. A web browser cannot 
 4. It saves the new file on your computer, under a name you choose.
 5. If you give it the **upload link** of a case, it also sends a copy to that case in iPath.
 
-The work happens on your computer. Nothing leaves your computer, except when you send a Slide Scan to a case. The converter sends it only to the iPath server of that case.
+The work happens on your computer. The converter goes online only for these things:
+
+- at the **first start**, to download its parts (see below),
+- when **you send** a Slide Scan to a case: it goes only to the iPath server of that case,
+- at **each start**, to ask GitHub if a newer version exists (you can switch this off, see [New versions](#new-versions)),
+- when you press **Update and restart**, to download the new version.
 
 <!-- SCREENSHOT: the converter window with the Target and Settings boxes on the left and one Slide Scan converted and sent ("In iPath") -->
 
@@ -144,6 +149,7 @@ Open the **Settings** box (press its gear). The defaults are fine for most peopl
 - **Quality**: **Same as the source** (default) is as good as the scanner file, never better. **Smaller** is a little lower and uploads faster.
 - **Picture format**: **Automatic** (default) gives JPEG tiles for a JPEG scanner file, WebP for everything else. **JPEG** is fast to convert. **WebP** makes smaller files, but conversion is several times slower. On a slow internet line, choose WebP.
 - **After it is in iPath**: **Keep the file** (default) or **Delete it from this PC**.
+- **New versions**: **Tell me at start** (default) or **Do not check**. See [New versions](#new-versions).
 - **File names**: **Original names** or **Neutral names** (slide-001, slide-002, and so on). You can also type another name for each Slide Scan in the field **Name of the converted file**. A file name can identify a patient, so please think about this.
 
 ### 4. Convert
@@ -168,6 +174,20 @@ If a case box is active, sending starts by itself after each conversion. The row
 - Press **Open in iPath** on a finished row. The case page shows the Slide Scan in its **Images**. If the case page is already open, reload it or press **Done** in **Add images**.
 
 You can also use several cases at once. Paste one link for each case. A box appears for each. To send a converted Slide Scan to another case, drag its grip onto a box, or press **Send to…**.
+
+## New versions {#new-versions}
+
+At each start, the converter asks GitHub which converter versions exist. This is one small request. It sends no data about you or your files. GitHub sees your internet address, as with any download.
+
+If a newer version exists, a bar says "Version X is available." You can press:
+
+- **Update and restart**: the converter downloads the new version from its GitHub release and restarts. Open uploads continue. A conversion that is running must finish first. This button appears only for a converter that you installed with the installer or the portable folder.
+- **Open the download page**: opens the release page of that version in your browser.
+- **Not now**: the converter does not offer this version again.
+
+**Nothing is installed unless you press the button.**
+
+To switch the check off, open **Settings** and set **New versions** to **Do not check**. Versions before 0.7.0 have no update check. For them, download the new version once from the [download section](#download) of this page.
 
 ## When an upload breaks off
 
