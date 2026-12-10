@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
           {{ t('shell.notifications.loadMore') }}
         </button>
       </div>
-      <div class="nf"><RouterLink to="/profile" @click="close">{{ t('shell.notifications.settings') }}</RouterLink></div>
+      <div class="nf"><RouterLink to="/my/notification-settings" @click="close">{{ t('shell.notifications.settings') }}</RouterLink></div>
     </div>
     <div v-if="note" class="ntoast" role="status" data-testid="notification-toast">
       <template v-if="note.kind === 'Message'">

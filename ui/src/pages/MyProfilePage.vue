@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSession } from '../session/useSession';
 import AppShell from '../components/AppShell.vue';
-import NotificationFilterBlock from '../components/NotificationFilterBlock.vue';
 import ProfilePanel from '../components/ProfilePanel.vue';
 
 // "My profile" (two-factor authentication and the password are on the Security page, ACCT1): the same ProfilePanel as the admin user page, for the signed-in account. User name and email are the admin's to change.
 const { t } = useI18n();
 const me = useSession().me;
-// NOTIF1: the notification block saves inside the profile's JSON; the profile form takes the new version token.
-const version = ref<string | undefined>(undefined);
 </script>
 
 <template>
@@ -24,9 +20,11 @@ const version = ref<string | undefined>(undefined);
       </p>
       <p class="sub">{{ t('profile.intro') }}</p>
       <section v-if="me" class="grp">
-        <ProfilePanel :user-id="me.account.id" :version="version" />
+        <ProfilePanel :user-id="me.account.id" />
       </section>
-      <NotificationFilterBlock v-if="me" @version-changed="(v: string) => (version = v)" />
+      <p v-if="me" class="sub" data-testid="profile-notifications">
+        {{ t('notif.profileLink.text') }} <RouterLink to="/my/notification-settings" data-testid="notif-settings-link">{{ t('notif.page.link') }}</RouterLink>
+      </p>
       <p v-if="me" class="sub" data-testid="profile-security-link">
         {{ t('profile.securityHint') }} <RouterLink to="/account/security">{{ t('security.title') }}</RouterLink>
       </p>

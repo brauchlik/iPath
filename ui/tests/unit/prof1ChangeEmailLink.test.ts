@@ -16,7 +16,6 @@ const me = ref<{ account: { id: string; userName: string; email: string; roles: 
 vi.mock('../../src/session/useSession', () => ({ useSession: () => ({ me }) }));
 const stub = (testid: string) => ({ render: () => h('div', { 'data-testid': testid }) });
 vi.mock('../../src/components/AppShell.vue', () => ({ default: { render(this: { $slots: { default?: () => unknown[] } }) { return h('div', this.$slots.default?.() as never); } } }));
-vi.mock('../../src/components/NotificationFilterBlock.vue', () => ({ default: stub('stub-notifications') }));
 vi.mock('../../src/components/ProfilePanel.vue', () => ({ default: stub('stub-profile-panel') }));
 vi.mock('../../src/components/ChangePasswordBlock.vue', () => ({ default: stub('stub-change-password') }));
 vi.mock('../../src/components/OwnApiTokensBlock.vue', () => ({ default: stub('stub-tokens') }));
