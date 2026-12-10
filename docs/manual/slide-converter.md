@@ -214,6 +214,15 @@ Before it says **Done**, the converter checks the result: the file may hold only
 
 Open an issue on the project's GitHub page and write the version number and the exact message. For a question or an idea, use the [GitHub Discussions](https://github.com/brauchlik/iPath/discussions). **Never attach scanner files with patient data, and never paste an upload link.**
 
+### Copy a report for the iPath team
+
+Every error box has a button **Copy report…**. You find it also in the **About** box of the converter. First the converter **shows you the text** in a window. Only when you press **Copy**, the text goes to the clipboard. You can then paste it into an issue or into a mail to support.
+
+The report holds the version of the converter, your system, the state of the downloaded parts and the last lines of the converter's own log. It holds **no file names, no folder names, no links and no addresses**. A Slide Scan appears in it only as a number.
+
+The **About** box also shows the version number (write it in your issue), a link to the **Source code**, and the **Third-party licences**.
+
+
 > TODO (Kurt): Confirm that "GitHub issues" is the support channel you want the manual to name.
 
 Back to the [user manual](./).
