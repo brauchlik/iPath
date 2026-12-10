@@ -4,3 +4,4 @@ README.md	- kurt.brauchli@gmail.com
 README.md	- kurt.brauchli@ipathnetwork.org
 README.md	Thanks to Basys Data GmbH for supporting the project.
 SECURITY.md	security@ipathnetwork.org
+src/iPath.Application/Communities/ManualLink.cs	    public const string Default = "https://docs.ipath-network.com/";

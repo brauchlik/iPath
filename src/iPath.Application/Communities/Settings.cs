@@ -89,7 +89,7 @@ public static class GetSystemSettingsHandler
 // filled in by the endpoint (null: no built UI is served); an open page that was built with another id shows "a new version is available".
 // Version, Commit and BuiltOn (VERSION2) are the server's build (BuildInfo), also filled in by the endpoint: the About page and Admin > System show them.
 // EnvironmentName (ENV1) is the installation's own label from the configuration (App:EnvironmentName), never from the database; the footer shows it.
-// ManualUrl (MANLINK1) is the address of the user manual from the configuration (App:ManualUrl), also filled in by the endpoint; null: no link is shown.
+// ManualUrl (MANLINK1, MANLINK2) is the address of the user manual from the configuration (App:ManualUrl; the project's manual unless the installation sets another address or "none"), also filled in by the endpoint; null: no link is shown.
 public sealed record SystemStatusDto(bool ReadOnly, string? ReadOnlyMessage, IReadOnlyList<string>? ActiveLanguages, string? ContactAddress, string? UiBuild = null, string? Version = null, string? Commit = null, DateTimeOffset? BuiltOn = null, string? EnvironmentName = null, string? ManualUrl = null);
 
 public sealed record GetSystemStatus : IQuery<Result<SystemStatusDto, Error>>;
