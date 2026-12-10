@@ -100,7 +100,7 @@ The link belongs to **one case**. You make it on the case page.
 1. Open the case in iPath.
 2. Press **Add images**.
 3. Scroll to **Slide Converter**. There are two ways to get the link:
-   - Press **Upload with Slide Converter**. A window shows the **Link for the Slide Converter**. Press the copy button, then **Done**.
+   - Press **Upload with Slide Converter**. In a Windows browser, this may start the converter directly (see [Open the converter from the case page](#open-from-browser)). Otherwise a window shows the **Link for the Slide Converter**. Press the copy button, then **Done**.
    - Or press the small **copy icon** next to it ("Make a link and copy it to the clipboard"). This makes the link and copies it in one step. The page says "Link copied. Paste it into the Slide Converter."
 4. Next to them, **Download the Slide Converter** takes you to the download page, if you do not have the program yet.
 
@@ -137,7 +137,11 @@ If you use this server for the first time, the converter asks **Contact this ser
 - To make this work, the converter writes **one entry in your own part of the Windows registry**, for the link type `ipath-wsi://`. This stays on your PC and is not sent anywhere. The installer writes the entry. The portable version writes it at its first start and tells you once.
 - To switch it off, open **Settings** and set **Open links from the browser** to **Off**. This removes the entry. Uninstalling the converter removes it too. If you delete a portable folder by hand, its entry stays until you switch the setting off once.
 
-> TODO (Kurt): The text assumes that the button on the case page starts the converter in every iPath version that has this feature. Please check which iPath version this needs, and whether the link window ("Link for the Slide Converter") is still shown.
+When does the button start the converter? It does so in a **Windows browser**, with a **current iPath**, if your administrator has not switched this off. The page waits a few seconds for the converter to answer.
+
+If the converter does not answer, the window **Link for the Slide Converter** opens. This happens when the converter is not installed, or when you still have to confirm something. The window explains what to do. It shows the link to paste into the converter and the link to the download page.
+
+In a browser that is not on Windows, or when your administrator has switched this off, the button opens that window at once. The small **copy icon** next to the button copies the link without any window.
 
 ## Convert and send
 
