@@ -590,6 +590,9 @@ public static class AuthorizationMatrix
         "POST /api/rooms/{id:guid}/audio/leave",
         "POST /api/rooms/{id:guid}/audio/signal",
         "POST /api/rooms/{id:guid}/audio/switch",
+
+        // ROOMCHAT1: the room's chat, any member with an open stream (RoomChatTests).
+        "POST /api/rooms/{id:guid}/chat",
         "POST /api/rooms/{id:guid}/sync",
         "POST /api/rooms/{id:guid}/presenter",
         "GET /api/rooms/{id:guid}/case-view",

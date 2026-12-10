@@ -157,3 +157,18 @@ export const switchRoomAudio = (roomId: string, on: boolean) => request<void>('P
 export const leaveRoomAudio = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/leave`);
 
 export const sendRoomSignal = (roomId: string, to: string, kind: RoomSignalKind, data: string) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/signal`, { to, kind, data });
+
+// ROOMCHAT1: the room's chat (memory only on the server, gone when the room ends). A message arrives on the room stream as `event: chat`
+// for every member with an open stream, the sender's own page included; the sender is the caller's member, set by the server.
+export interface RoomChatMessage {
+  id: string;
+  memberId: string;
+  name: string | null;
+  guestNo: number | null;
+  text: string;
+  sentAt: string;
+  // The message was in the room before this stream opened (the history a new stream starts with).
+  replay: boolean;
+}
+
+export const sendRoomChat = (roomId: string, text: string) => request<void>('POST', `/api/rooms/${id(roomId)}/chat`, { text });

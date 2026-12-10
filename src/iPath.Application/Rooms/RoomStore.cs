@@ -9,7 +9,7 @@ namespace iPath.Application.Rooms;
 // The in-memory rooms (CR1; rule table in the CR1 report (project archive)): one process, no database. Everything that decides who
 // may do what in a room is here and runs under one lock: membership, owner, presenter, the presented case, limits, the
 // timeouts (TimeProvider). The database questions (may the owner present this case?) are asked by RoomService before and after;
-// this class never reads a case. Nothing here is logged with a token, a secret or a name.
+// this class never reads a case. Nothing here is logged with a token, a secret or a name, nor any chat text (ROOMCHAT1).
 public sealed class RoomStore(TimeProvider time, RoomOptions options)
 {
     private readonly Dictionary<Guid, Room> _rooms = [];
@@ -412,7 +412,10 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             member.Streams.Add(subscription);
             member.NoStreamSince = null;
             subscription.Signal();
-            if (member.Signals.Count > 0)
+
+            // ROOMCHAT1: a new stream (a late joiner, a reload) gets the room's chat so far, after its first snapshot, marked as replayed.
+            subscription.ReplayUpTo = room.Chat.Count > 0 ? room.Chat[^1].Seq : 0;
+            if (member.Signals.Count > 0 || room.Chat.Count > 0)
             {
                 subscription.SignalIncoming();
             }
@@ -666,6 +669,81 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         }
     }
 
+    // ---- ROOMCHAT1: the room's chat, in memory only ----
+
+    // Any member, a guest included, with an open stream (a page that can show the answer). The text is cleaned (RoomChatText) and kept in the
+    // room's last ChatMaxMessages; every open stream of every member gets it as its own "chat" event. Never logged, never stored elsewhere:
+    // it goes when the room ends.
+    public Result<RoomChatMessage, Error> SendChat(Guid roomId, RoomCaller caller, string? text)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out var room, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            if (member.Streams.Count == 0)
+            {
+                return RoomErrors.ChatNoStream;
+            }
+
+            if (text is { Length: > RoomOptions.ChatMaxChars * 4 })
+            {
+                return RoomErrors.InvalidChat($"A message has at most {RoomOptions.ChatMaxChars} characters.");
+            }
+
+            var clean = RoomChatText.Clean(text);
+            if (clean.Length == 0)
+            {
+                return RoomErrors.InvalidChat("The message is empty.");
+            }
+
+            if (clean.Length > RoomOptions.ChatMaxChars)
+            {
+                return RoomErrors.InvalidChat($"A message has at most {RoomOptions.ChatMaxChars} characters.");
+            }
+
+            var now = time.GetUtcNow();
+            if (!member.TakeChatSlot(now))
+            {
+                return RoomErrors.ChatRateLimited;
+            }
+
+            var message = new RoomChatMessage(Guid.NewGuid(), member.Id, member.Name, member.GuestNo, clean, now);
+            room.AddChat(message);
+            room.Touch(now);
+            foreach (var stream in room.Members.SelectMany(m => m.Streams))
+            {
+                stream.SignalIncoming();
+            }
+
+            return message;
+        }
+    }
+
+    // The chat messages this stream has not written yet, in order (a member's every stream gets them, unlike the signalling messages). Replay:
+    // the message was in the room before this stream opened (the history a new stream starts with), not one that arrived while it was open.
+    internal IReadOnlyList<(RoomChatMessage Message, bool Replay)> TakeChat(RoomSubscription subscription)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(subscription.RoomId, out var room) || !room.Members.Any(m => m.Id == subscription.MemberId))
+            {
+                return [];
+            }
+
+            var fresh = room.Chat.Where(c => c.Seq > subscription.ChatSeen).ToList();
+            if (fresh.Count == 0)
+            {
+                return [];
+            }
+
+            subscription.ChatSeen = fresh[^1].Seq;
+            return fresh.Select(c => (c.Message, c.Seq <= subscription.ReplayUpTo)).ToList();
+        }
+    }
+
     // The member leaves the audio (or goes): their flag, their queue and every message of theirs still waiting for others.
     private static void EndAudio(Room room, Member member)
     {
@@ -799,6 +877,7 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
 
         room.Members.Clear();
         room.Invites.Clear();
+        room.Chat.Clear();
     }
 
     private RoomSnapshot SnapshotOf(Room room, Member me)
@@ -870,6 +949,20 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
 
         public List<byte[]> Invites { get; } = [];
 
+        // ROOMCHAT1: the last messages (oldest first), each with its number in the room; gone with the room.
+        public List<ChatEntry> Chat { get; } = [];
+
+        private long _chatSeq;
+
+        public void AddChat(RoomChatMessage message)
+        {
+            Chat.Add(new ChatEntry(++_chatSeq, message));
+            if (Chat.Count > RoomOptions.ChatMaxMessages)
+            {
+                Chat.RemoveAt(0);
+            }
+        }
+
         public void Touch(DateTimeOffset at) => LastActivity = at;
 
         public void Present(Guid caseId, IReadOnlyCollection<Guid> imageIds, Guid? firstImage)
@@ -928,6 +1021,8 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         }
     }
 
+    internal sealed record ChatEntry(long Seq, RoomChatMessage Message);
+
     internal sealed class Member(Guid id, Guid? userId, string? stamp, string? name, byte[]? secretHash, int? guestNo)
     {
         private double _tokens = -1;
@@ -952,6 +1047,25 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         public bool InAudio { get; set; }
 
         public List<RoomSignal> Signals { get; } = [];
+
+        // ROOMCHAT1: when this member's last chat messages were sent (at most ChatBurst within ChatWindow).
+        private readonly Queue<DateTimeOffset> _chatSent = new();
+
+        public bool TakeChatSlot(DateTimeOffset now)
+        {
+            while (_chatSent.Count > 0 && now - _chatSent.Peek() >= RoomOptions.ChatWindow)
+            {
+                _chatSent.Dequeue();
+            }
+
+            if (_chatSent.Count >= RoomOptions.ChatBurst)
+            {
+                return false;
+            }
+
+            _chatSent.Enqueue(now);
+            return true;
+        }
 
         public bool IsOwner(Room room) => UserId is not null && UserId == room.OwnerUserId;
 
@@ -999,6 +1113,12 @@ public sealed class RoomSubscription : IDisposable
 
     public string? Reason { get; private set; }
 
+    // ROOMCHAT1: the number of the last chat message written to this stream (changed under the store's lock only).
+    internal long ChatSeen { get; set; }
+
+    // ROOMCHAT1: the number of the room's newest chat message when this stream opened (what it writes up to there is the replay).
+    internal long ReplayUpTo { get; set; }
+
     public ChannelReader<bool> Signals => _channel.Reader;
 
     // AUDIO1: "signalling messages are waiting" (a wake-up of its own, so a snapshot is not written for every ICE candidate).
@@ -1006,6 +1126,9 @@ public sealed class RoomSubscription : IDisposable
 
     // The messages themselves, taken once (empty unless this is the member's newest stream).
     public IReadOnlyList<RoomSignal> TakeSignals() => _store.TakeSignals(this);
+
+    // ROOMCHAT1: the chat messages this stream has not written yet (empty for a stream whose member is gone).
+    public IReadOnlyList<(RoomChatMessage Message, bool Replay)> TakeChat() => _store.TakeChat(this);
 
     public void Dispose()
     {

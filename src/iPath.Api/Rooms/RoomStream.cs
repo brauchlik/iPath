@@ -10,11 +10,19 @@ namespace iPath.Api.Rooms;
 // The room's stream (CR1 rule table R): server-sent events of ONE room, for a member of it. The first event is the member's
 // snapshot, then a snapshot per change (the buffer holds one signal, so a chatty presenter is coalesced), a comment line as heartbeat.
 // Membership is asked again before every write; a removed member or a closed room ends the stream ("left", "closed" events) and
-// the client does not reconnect. Nothing here writes a token, a name or a comment.
+// the client does not reconnect. Nothing here logs a token, a name, a comment or a chat text. ROOMCHAT1: chat messages go out as their own
+// "chat" events, to members of the room only (the store answers none for anyone else).
 public static class RoomStream
 {
     // What the browser gets as "event: signal": who sent it, what kind, and the opaque text (the stream never looks into it).
     private sealed record SignalEvent(Guid From, string Kind, string Data);
+
+    // ROOMCHAT1: what the browser gets as "event: chat". Replay: the message was in the room before this stream opened (its history), so a page
+    // does not count it as unread on its first stream.
+    private sealed record ChatEvent(Guid Id, Guid MemberId, string? Name, int? GuestNo, string Text, DateTimeOffset SentAt, bool Replay)
+    {
+        public override string ToString() => nameof(ChatEvent);
+    }
 
     private const int RetryMilliseconds = 5000;
 
@@ -106,6 +114,13 @@ public static class RoomStream
                     {
                         text.Append("event: snapshot\ndata: ").Append(JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web)).Append("\n\n");
                     }
+                }
+
+                // ROOMCHAT1: chat messages after the snapshot (a new stream's first write carries the snapshot, then the chat so far).
+                foreach (var (message, replay) in subscription.TakeChat())
+                {
+                    var chat = new ChatEvent(message.Id, message.MemberId, message.Name, message.GuestNo, message.Text, message.SentAt, replay);
+                    text.Append("event: chat\ndata: ").Append(JsonSerializer.Serialize(chat, JsonSerializerOptions.Web)).Append("\n\n");
                 }
 
                 if (text.Length > 0)

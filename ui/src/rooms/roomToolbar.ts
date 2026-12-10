@@ -15,6 +15,8 @@ export interface ToolbarFlags {
   audio: boolean;
   // AUDIO2: the owner's voice-room switch (only with audio configured)
   audioSwitch: boolean;
+  // ROOMCHAT1: the room's chat, for everyone in a live room (a guest included)
+  chat: boolean;
 }
 
 export interface ToolbarInput {
@@ -38,6 +40,7 @@ export function toolbarFlags({ you, phase, candidates, comments, audioAvailable 
     comments: live && comments !== null,
     audio: live && audioAvailable === true,
     audioSwitch: owner && audioAvailable === true,
+    chat: live,
   };
 }
 

@@ -34,6 +34,16 @@ public sealed record RoomOptions
     // AUDIO1: live audio in the room (WebRTC mesh between the members' browsers, TURN as the way through firewalls).
     public RoomAudioOptions Audio { get; init; } = new();
 
+    // ROOMCHAT1: the room's chat (memory only, gone with the room): the last messages kept per room, the longest message, and at most
+    // ChatBurst messages per member within ChatWindow.
+    public const int ChatMaxMessages = 200;
+
+    public const int ChatMaxChars = 1000;
+
+    public const int ChatBurst = 5;
+
+    public static readonly TimeSpan ChatWindow = TimeSpan.FromSeconds(10);
+
     // Plausible OSD coordinates: finite and within this range; zoom in (0, MaxZoom].
     public const double MaxCoordinate = 1000;
 
@@ -105,6 +115,12 @@ public static class RoomErrors
     public static readonly Error NotInAudio = Error.Conflict("Room.NotInAudio", "Join the audio first.");
 
     public static readonly Error AudioPeerGone = Error.NotFound("Room.AudioPeerGone", "That member is no longer in the audio.");
+
+    public static readonly Error ChatNoStream = Error.Conflict("Room.NoStream", "Open the room first: the chat needs the room's stream.");
+
+    public static readonly Error ChatRateLimited = Error.TooManyRequests("Room.ChatRateLimited", "Too many messages; wait a few seconds.");
+
+    public static Error InvalidChat(string description) => Error.Validation("Room.InvalidChat", "text", description);
 
     public static Error InvalidSignal(string field, string description) => Error.Validation("Room.InvalidSignal", field, description);
 
@@ -194,6 +210,52 @@ public static class RoomSignalKinds
 public sealed record RoomSignal(Guid From, string Kind, string Data)
 {
     public override string ToString() => nameof(RoomSignal);
+}
+
+// ROOMCHAT1: one chat message as the stream carries it ("event: chat"). MemberId, Name and GuestNo are the sender as the room shows them (the
+// caller's own member, never taken from the request). The text is plain text, never stored outside the room's memory and never logged:
+// ToString leaves it out.
+public sealed record RoomChatMessage(Guid Id, Guid MemberId, string? Name, int? GuestNo, string Text, DateTimeOffset SentAt)
+{
+    public override string ToString() => nameof(RoomChatMessage);
+}
+
+// ROOMCHAT1: what a member posts. The sender is the caller.
+public sealed record RoomChatRequest(string? Text)
+{
+    public override string ToString() => nameof(RoomChatRequest);
+}
+
+public static partial class RoomChatText
+{
+    // Line breaks become "\n"; every other control character goes, and so do the invisible ones that could hide or reorder text: the bidi
+    // embeddings, overrides and isolates (U+202A-202E, U+2066-2069), zero-width space and BOM (U+200B, U+FEFF), the line and paragraph separators
+    // (U+2028, U+2029). The zero-width joiner and variation selectors stay (emoji). More than two line breaks in a row become two; the text is trimmed.
+    // Length and emptiness are checked on the result, so a message of invisible characters only is empty.
+    public static string Clean(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        var kept = new System.Text.StringBuilder(normalized.Length);
+        foreach (var c in normalized)
+        {
+            if (c == '\n' || !(char.IsControl(c) || IsInvisible(c)))
+            {
+                kept.Append(c);
+            }
+        }
+
+        return ExtraLineBreaks().Replace(kept.ToString(), "\n\n").Trim();
+    }
+
+    private static bool IsInvisible(char c) => c is (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069') or '\u200B' or '\uFEFF' or '\u2028' or '\u2029';
+
+    [System.Text.RegularExpressions.GeneratedRegex("\n{3,}")]
+    private static partial System.Text.RegularExpressions.Regex ExtraLineBreaks();
 }
 
 public sealed record MyRoomDto(Guid RoomId, Guid? CaseId, DateTimeOffset CreatedOn);

@@ -11,6 +11,10 @@ import { applyEnd, applySnapshot, createSyncSender, initialRoomState, parseSnaps
 export interface RoomHooks {
   onSignal?: (data: string) => void;
   onSnapshot?: (snapshot: RoomSnapshot) => void;
+  // ROOMCHAT1: a chat message of the room ("chat" events; a new stream replays the room's last messages).
+  onChat?: (data: string) => void;
+  // ROOMCHAT1: the stream (re)connected; the chat counts a replay as unread only after a reconnect.
+  onOpen?: () => void;
 }
 
 export function useRoom(roomId: string, hooks: RoomHooks = {}) {
@@ -70,6 +74,7 @@ export function useRoom(roomId: string, hooks: RoomHooks = {}) {
     source = new EventSource(roomStreamPath(roomId));
     source.addEventListener('snapshot', (e) => onSnapshot((e as MessageEvent<string>).data));
     source.addEventListener('signal', (e) => hooks.onSignal?.((e as MessageEvent<string>).data));
+    source.addEventListener('chat', (e) => hooks.onChat?.((e as MessageEvent<string>).data));
     for (const name of ['closed', 'left'] as const) {
       source.addEventListener(name, (e) => {
         const before = state.value;
@@ -79,7 +84,10 @@ export function useRoom(roomId: string, hooks: RoomHooks = {}) {
     }
 
     // A dropped connection is retried by the browser; one refused outright (404: no longer a member) is the end of this member's part.
-    source.addEventListener('open', () => { reconnecting.value = false; });
+    source.addEventListener('open', () => {
+      reconnecting.value = false;
+      hooks.onOpen?.();
+    });
     source.addEventListener('error', () => {
       reconnecting.value = source?.readyState === EventSource.CONNECTING;
       if (source?.readyState === EventSource.CLOSED && state.value.phase !== 'closed') {
