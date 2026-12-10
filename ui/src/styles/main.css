@@ -1191,7 +1191,8 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .roompage { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; color: #ddd; color-scheme: dark; --surface: #161618; --surface-2: #1d1d21; --line: #2a2a2e; --text: #ddd; --text-2: #aaa; --text-3: #888; }
 .roomtb { flex: none; position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px; background: #0b0b0c; border-bottom: 1px solid #222; }
 .roomtb .rtgroup { display: flex; align-items: center; flex: none; }
-.rttitle { flex: 1; min-width: 0; margin: 0; padding: 0 8px; font-size: 14px; font-weight: 600; color: #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roomtb .rtright { flex: 1 1 0; justify-content: flex-end; }
+.rttitle { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 8px; font-size: 14px; font-weight: 600; color: #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rttitle:focus { outline: none; }
 .rtb { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #ddd; font: inherit; font-size: 13px; cursor: pointer; }
 .rtb:hover:not(:disabled), .rtb.on { background: #26262b; }
@@ -1243,6 +1244,7 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
   .roomtb { gap: 0; padding: 0 4px; }
   .rttitle { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .roomtb .rtgroup:last-child { margin-left: auto; }
+  .roomtb { overflow-x: auto; }
   .rt-wide { display: none; }
   .rt-narrow { display: flex; }
   .roompop .rpnote { display: block; }

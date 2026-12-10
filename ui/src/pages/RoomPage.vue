@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { isTypingTarget } from '../content/browse';
 import { caseDisplayTitle } from '../content/caseSummary';
 import { useRoute, useRouter } from 'vue-router';
 import type { RoomParticipant } from '../api/rooms';
@@ -8,7 +9,7 @@ import ImageUnavailable from '../components/ImageUnavailable.vue';
 import SlideViewer from '../components/SlideViewer.vue';
 import RoomIcon from '../rooms/RoomIcon.vue';
 import { roomSlideSource, roomThumbnailUrl, sameView } from '../rooms/roomState';
-import { browserNoteStore, panelStillValid, rememberShareNote, roomBand, shareNoteSeen, toolbarFlags, togglePanel, type RoomPanel } from '../rooms/roomToolbar';
+import { browserNoteStore, neighbourImage, panelStillValid, rememberShareNote, roomBand, shareNoteSeen, toolbarFlags, togglePanel, type RoomPanel } from '../rooms/roomToolbar';
 import { useAudio } from '../rooms/useAudio';
 import { useRoom, type RoomHooks } from '../rooms/useRoom';
 import { useSession } from '../session/useSession';
@@ -86,9 +87,9 @@ const nameOf = (p: RoomParticipant) => p.name ?? (p.guestNo !== null ? t('shell.
 
 onMounted(() => {
   room.open();
-  document.addEventListener('keydown', onEscape);
+  document.addEventListener('keydown', onKey);
 });
-onBeforeUnmount(() => document.removeEventListener('keydown', onEscape));
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 // The room ended for everybody or for this member (left, removed, the stream ended for good): the microphone is let go.
 watch(() => state.value.phase, (phase) => {
@@ -120,7 +121,14 @@ async function hidePanel() {
   opener?.focus();
 }
 
-function onEscape(event: KeyboardEvent) {
+// ← → page the images through the same handler as the thumbnails and the toolbar buttons (as in the focus view); only who may pick an image can.
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing || isTypingTarget(event.target)) return;
+    if (stepImage(event.key === 'ArrowLeft' ? -1 : 1)) event.preventDefault();
+    return;
+  }
+
   if (event.key !== 'Escape') return;
   if (leaving.value || closing.value) {
     void cancelConfirm();
@@ -144,6 +152,18 @@ function pickImage(id: string) {
   if (id === snapshot.value?.imageId) return;
   if (pointerOn.value) hidePointer();
   room.selectImage(id);
+}
+
+const images = computed(() => (loaded.value ? caseView.value?.images ?? [] : []));
+const previousImage = computed(() => neighbourImage(images.value, snapshot.value?.imageId, -1));
+const nextImage = computed(() => neighbourImage(images.value, snapshot.value?.imageId, 1));
+
+// The toolbar buttons and the arrow keys: the same as a click on the neighbouring thumbnail (which is disabled for everyone but the presenter).
+function stepImage(step: -1 | 1): boolean {
+  const id = step < 0 ? previousImage.value : nextImage.value;
+  if (!isPresenter.value || state.value.phase !== 'live' || !id) return false;
+  pickImage(id);
+  return true;
 }
 
 function onView(view: { x: number; y: number; zoom: number }) {
@@ -245,7 +265,16 @@ function dismissInvite() {
 
       <h1 class="rttitle" tabindex="-1" :title="title">{{ title }}</h1>
 
-      <div class="rtgroup">
+      <div v-if="state.phase === 'live' && images.length > 1" class="rtgroup rtnav" role="group" :aria-label="t('shell.room.images')" data-testid="room-image-nav">
+        <button type="button" class="rtb" :title="`${t('shell.imageView.previous')} (←)`" :aria-label="t('shell.imageView.previous')" :disabled="!isPresenter || !previousImage" data-testid="room-image-previous" @click="stepImage(-1)">
+          <RoomIcon name="previous" />
+        </button>
+        <button type="button" class="rtb" :title="`${t('shell.imageView.next')} (→)`" :aria-label="t('shell.imageView.next')" :disabled="!isPresenter || !nextImage" data-testid="room-image-next" @click="stepImage(1)">
+          <RoomIcon name="next" />
+        </button>
+      </div>
+
+      <div class="rtgroup rtright">
         <button v-if="flags.members" type="button" class="rtb rt-wide" :class="{ on: panel === 'info' }" :title="t('shell.room.info')" :aria-label="t('shell.room.info')" :aria-expanded="panel === 'info'" data-testid="room-info" @click="show('info', $event)">
           <RoomIcon name="info" />
         </button>
@@ -292,8 +321,8 @@ function dismissInvite() {
           <p v-else class="roomcenter" data-testid="room-no-image">{{ t('shell.room.noImage') }}</p>
         </div>
 
-        <ul v-if="state.phase === 'live' && loaded && (caseView?.images.length ?? 0) > 1" class="roomstrip" :aria-label="t('shell.room.images')">
-          <li v-for="i in caseView?.images" :key="i.id">
+        <ul v-if="state.phase === 'live' && images.length > 1" class="roomstrip" :aria-label="t('shell.room.images')">
+          <li v-for="i in images" :key="i.id">
             <button type="button" :disabled="!isPresenter" :aria-pressed="i.id === snapshot.imageId" :title="i.title ?? ''" :aria-label="i.title ?? t('shell.room.images')" @click="pickImage(i.id)">
               <img :src="roomThumbnailUrl(roomId, i.id)" alt="" width="64" height="48">
             </button>
