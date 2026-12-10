@@ -59,7 +59,8 @@ public class RealIPathTests
         var item = second.Snapshot().Single();
         item.State.Should().Be(SendState.Done, $"error={item.Error} detail={item.Detail}");
         item.FileId.Should().NotBeNull();
-        StoredLinks.Parse(store.Load()).Links.Should().ContainSingle("the case stays the active one, so its link is kept; nothing else is");
+        StoredLinks.Parse(store.Load()).Links.Should().BeEmpty("nothing is open any more, and the active case is never kept");
+        second.ActiveKey.Should().BeNull("after a start no remote case is active");
         if (Environment.GetEnvironmentVariable("SLIDECONV_IT_RESULT") is { Length: > 0 } result)
         {
             File.WriteAllText(result, $"{item.FileId} {sha} pieces={item.Pieces}\n");

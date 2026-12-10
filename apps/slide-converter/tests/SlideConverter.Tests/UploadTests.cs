@@ -237,9 +237,7 @@ public class UploadTests
         item.FileId.Should().NotBeNull();
         u.Stub.Stored.Single().Name.Should().Be("scan one.tif");
         u.Stub.PutsPerIndex.Keys.Should().Equal(0, 1, 2, 3);      // 7000 bytes in pieces of 2048: a short last piece
-        u.Store.Text.Should().NotBeNull("the case new Slide Scans use keeps its link");
-        u.Uploads.Forget(u.Uploads.ActiveKey!);
-        u.Store.Text.Should().BeNull("a link nothing needs is not kept");
+        u.Store.Text.Should().BeNull("a link nothing needs is not kept, the active case included");
     }
 
     [Fact]
@@ -299,7 +297,8 @@ public class UploadTests
         u.Stub.PutsPerIndex.Values.Count(n => n == 2).Should().BeLessThanOrEqualTo(1, "only the piece that was in flight when the program stopped can go twice");
         u.Stub.PutsPerIndex.Keys.Count.Should().Be(10);
         converter.Snapshot().Should().ContainSingle(i => i.OutputPath == path);
-        converter.Snapshot().Single().TargetKey.Should().Be(restarted.ActiveKey, "the restored file comes back for its own case");
+        converter.Snapshot().Single().TargetKey.Should().Be(TargetKeys.Of($"127.0.0.1:{u.Stub.Port}", u.Stub.CaseId), "the restored file comes back for its own case");
+        restarted.ActiveKey.Should().BeNull("after a start no remote case is active: the person chooses again");
         restarted.Dispose();
     }
 
