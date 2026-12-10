@@ -456,10 +456,8 @@ function buildRow(item) {
   r.err = h('div', { class: 'err' });
   r.sendPill = h('span', { class: 'pill' });
   r.sendText = h('span', {});
-  r.sendBarFill = h('i', {});
-  r.sendBar = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, r.sendBarFill);
   r.sendErr = h('div', { class: 'err' });
-  r.sendLine = h('div', { class: 'sendline' }, h('div', { class: 'sstat' }, r.sendPill, r.sendText), r.sendBar, r.sendErr);
+  r.sendLine = h('div', { class: 'sstat' }, r.sendPill, r.sendText);
   r.acts = h('div', { class: 'sact' });
   r.sizeLine = h('div', { class: 'sizeline' });
   r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
@@ -473,7 +471,12 @@ function buildRow(item) {
   r.chipCase = h('span', { class: 'chip' });
   r.tline = h('div', { class: 'tline' }, r.chipFolder, r.chipCase);
   r.menu = h('div', { class: 'menu', role: 'menu' });
-  r.root = h('div', { class: 'slide', role: 'listitem' }, h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow, r.stat, r.bar, r.note, r.err, r.sendLine, r.menu), h('div', { class: 'sright' }, r.acts, r.sizeLine));
+  // The row: the file and its buttons on top; below, across the whole width, the converting (left half) and the sending (right half) side by side, then ONE bar
+  // (conversion and sending never run at the same time), the notes and the errors.
+  r.root = h('div', { class: 'slide', role: 'listitem' },
+    h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow),
+    h('div', { class: 'sright' }, r.acts, r.sizeLine),
+    h('div', { class: 'band' }, h('div', { class: 'status2' }, r.stat, r.sendLine), r.bar, r.note, r.err, r.sendErr, r.menu));
   return r;
 }
 
@@ -524,7 +527,7 @@ function drawTarget(r, i) {
 function drawSend(r, i) {
   const sd = i.send;
   r.sendLine.hidden = !sd;
-  if (!sd) return;
+  if (!sd) { r.sendErr.hidden = true; return; }
   const [cls, word] = SEND_PILLS[sd.state] || ['', sd.state];
   r.sendPill.className = 'pill ' + cls;
   r.sendPill.textContent = word;
@@ -537,13 +540,15 @@ function drawSend(r, i) {
   else if (sd.state === 'done') text = 'checked: the same content as the file here';
   else if (sd.state === 'waiting') text = 'starts when the Slide Scan before it is in iPath';
   r.sendText.textContent = text;
-  const showBar = ['sending', 'done', 'interrupted', 'finishing'].includes(sd.state);
-  r.sendBar.hidden = !showBar;
-  r.sendBar.className = 'bar' + (sd.state === 'done' ? ' ok' : '');
-  const w = sd.state === 'done' || sd.state === 'finishing' ? 100 : (pct || 0);
-  r.sendBarFill.style.width = w + '%';
-  r.sendBar.setAttribute('aria-valuenow', String(w));
-  r.sendBar.setAttribute('aria-label', 'Sending ' + i.fileName);
+  // The one bar of the row shows the sending while it runs (the conversion bar is hidden by then: they never run together).
+  if (['sending', 'done', 'interrupted', 'finishing'].includes(sd.state)) {
+    const w = sd.state === 'done' || sd.state === 'finishing' ? 100 : (pct || 0);
+    r.bar.hidden = false;
+    r.bar.className = 'bar' + (sd.state === 'done' ? ' ok' : '');
+    r.barFill.style.width = w + '%';
+    r.bar.setAttribute('aria-valuenow', String(w));
+    r.bar.setAttribute('aria-label', 'Sending ' + i.fileName);
+  }
   r.sendErr.hidden = !sd.error;
   if (sd.error) {
     const kids = [h('b', {}, sd.error.title), ' ', sd.error.action];

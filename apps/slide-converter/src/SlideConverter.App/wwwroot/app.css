@@ -119,8 +119,12 @@ code { font-size: 12px; }
 .check input { margin-top: 3px; }
 .check small { display: block; color: var(--text-3); font-size: 12px; }
 .offer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.sendline { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
-.sendline .bar { margin-top: 6px; }
+/* The row's lower band: across the whole width; converting (left half) and sending (right half) side by side, one bar below. */
+.band { grid-column: 1 / -1; min-width: 0; }
+.status2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; margin-top: 8px; align-items: start; }
+.status2 .sstat { min-width: 0; margin-top: 0; }
+/* A pill that is "info" is not the info BOX (which has a margin and a padding of its own): it kept 10 px of margin, which put the sending pill lower than the converting one. */
+.pill.info { margin-top: 0; padding: 0 10px; border-radius: 999px; }
 
 /* Targets and cases (CONV4) */
 .tgt { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
@@ -249,3 +253,5 @@ dialog::backdrop { background: rgba(20, 26, 36, .45); backdrop-filter: blur(3px)
 /* The report dialog */
 .report { height: auto; min-height: 220px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.45; resize: vertical; white-space: pre; overflow: auto; }
 #dReport { width: min(720px, 94vw); }
+
+@media (max-width: 720px) { .status2 { grid-template-columns: minmax(0, 1fr); } }
