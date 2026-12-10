@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createApp, h, nextTick, type App } from 'vue';
+import { createI18n } from 'vue-i18n';
+import en from '../../src/locales/en.json';
+import UploadLinkPanel from '../../src/components/UploadLinkPanel.vue';
+import { createUploadLink } from '../../src/api/uploadLinks';
+
+vi.mock('../../src/api/uploadLinks', () => ({
+  listUploadLinks: async () => ({ ok: true, data: [] }),
+  createUploadLink: vi.fn(),
+  revokeUploadLink: vi.fn(),
+}));
+
+// jsdom has no modal dialog support: the dialog's open/close calls are stubs.
+HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.setAttribute('open', ''); };
+HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) { this.removeAttribute('open'); };
+
+const mounted: { app: App; root: HTMLElement }[] = [];
+afterEach(() => {
+  for (const { app, root } of mounted.splice(0)) {
+    app.unmount();
+    root.remove();
+  }
+  document.body.innerHTML = '';
+});
+
+function mount(): HTMLElement {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const app = createApp({ render: () => h(UploadLinkPanel, { caseId: 'case-1', enabled: true }) });
+  app.use(createI18n({ legacy: false, locale: 'en', messages: { en }, missingWarn: false, fallbackWarn: false })).mount(root);
+  mounted.push({ app, root });
+  return root;
+}
+
+const flush = async () => { for (let i = 0; i < 5; i++) { await Promise.resolve(); await nextTick(); } };
+const made = { ok: true, data: { id: 'l1', url: 'https://example.org/upload#ticket', expiresOn: '2026-12-20T00:00:00Z' } };
+
+// UPLINK2: next to the main button, an icon button makes a link and copies it straight to the clipboard; a download link points to the Releases page.
+describe('UploadLinkPanel copy and download', () => {
+  it('copyNow_PutsTheLinkOnTheClipboard_WithoutTheDialog', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    vi.mocked(createUploadLink).mockResolvedValue(made as never);
+    const root = mount();
+    (root.querySelector('[data-testid="upload-link-copy-now"]') as HTMLButtonElement).click();
+    await flush();
+
+    expect(write).toHaveBeenCalledWith('https://example.org/upload#ticket');
+    expect(root.querySelector('[data-testid="upload-link-copied"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).toBeNull();
+  });
+
+  it('copyNow_ClipboardRefused_ShowsTheDialogSoTheLinkIsNotLost', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
+    vi.mocked(createUploadLink).mockResolvedValue(made as never);
+    const root = mount();
+    (root.querySelector('[data-testid="upload-link-copy-now"]') as HTMLButtonElement).click();
+    await flush();
+
+    expect(root.querySelector('[data-testid="upload-link-copied"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).not.toBeNull();
+  });
+
+  it('downloadLink_PointsToTheReleasesPage', () => {
+    const link = mount().querySelector('[data-testid="upload-link-download"]') as HTMLAnchorElement;
+
+    expect(link.getAttribute('href')).toBe('https://github.com/brauchlik/iPath/releases');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+});

@@ -3,10 +3,12 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { createUploadLink, listUploadLinks, revokeUploadLink, type CreatedUploadLink, type UploadLinkRow } from '../api/uploadLinks';
 import { errorMessageKey } from '../account/errorMessages';
+import { RELEASES_URL } from '../content/sourceCode';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import ConfirmDialog from './ConfirmDialog.vue';
 import CopyButton from './CopyButton.vue';
+import Icon from './Icon.vue';
 import ModalDialog from './ModalDialog.vue';
 
 // UPLINK1: "Upload with slide converter" on the case page. A link is made on request and shown once in a dialog (the address holds the ticket in its
@@ -20,6 +22,7 @@ const created = ref<CreatedUploadLink | null>(null);
 const creating = ref(false);
 const errorKey = ref('');
 const revoking = ref<UploadLinkRow | null>(null);
+const copiedNote = ref(false);
 
 const when = (value: string) => formatDateTime(value, locale.value as Locale);
 
@@ -28,11 +31,12 @@ async function load() {
   if (result.ok) links.value = result.data;
 }
 
+// A second press while a call is out is ignored: it would make a second link and lose the first ticket.
 async function make() {
-  // A second press (a double click, a repeated Enter) while the first call is out would make a second link and lose the first ticket.
   if (creating.value) return;
   creating.value = true;
   errorKey.value = '';
+  copiedNote.value = false;
   const result = await createUploadLink(props.caseId);
   creating.value = false;
   if (!result.ok) {
@@ -41,6 +45,29 @@ async function make() {
   }
 
   created.value = result.data;
+  await load();
+}
+
+// The icon button: a new link goes straight to the clipboard, without the dialog. When the browser refuses the clipboard, the dialog shows the link as usual (the ticket is never lost).
+async function copyNow() {
+  if (creating.value) return;
+  creating.value = true;
+  errorKey.value = '';
+  copiedNote.value = false;
+  const result = await createUploadLink(props.caseId);
+  creating.value = false;
+  if (!result.ok) {
+    errorKey.value = errorMessageKey(result);
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(result.data.url);
+    copiedNote.value = true;
+  } catch {
+    created.value = result.data;
+  }
+
   await load();
 }
 
@@ -67,7 +94,12 @@ onMounted(load);
     <p class="sub">{{ t('uplink.intro') }}</p>
     <p v-if="!enabled" class="note warn" role="status" data-testid="upload-link-off">{{ t('error.Slides.NotEnabled') }}</p>
     <p v-if="errorKey" class="note bad" role="alert" data-testid="upload-link-error">{{ t(errorKey) }}</p>
-    <button type="button" class="sbtn pri" data-testid="upload-link-make" :disabled="creating || !enabled" @click="make">{{ t('uplink.button') }}</button>
+    <div class="ulact">
+      <button type="button" class="sbtn pri" data-testid="upload-link-make" :disabled="creating || !enabled" @click="make">{{ t('uplink.button') }}</button>
+      <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating || !enabled" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
+      <a class="link" data-testid="upload-link-download" :href="RELEASES_URL" target="_blank" rel="noopener noreferrer">{{ t('uplink.download') }}</a>
+    </div>
+    <p v-if="copiedNote" class="note ok" role="status" data-testid="upload-link-copied">{{ t('uplink.copiedNote') }}</p>
 
     <ul v-if="links.length > 0" class="draftlist ulinks" data-testid="upload-link-list">
       <li v-for="link in links" :key="link.id" :data-link="link.id">
@@ -106,6 +138,8 @@ onMounted(load);
 .ulink h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .ulink .sub { margin: 0 0 10px; }
 .ulink .sbtn.pri { margin: 0; padding: 6px 14px; font-size: 13px; }
+.ulact { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ulink .sbtn.ico { margin: 0; padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
 .ulinks { margin-top: 12px; }
 .ulinks li { grid-template-columns: minmax(0, 1fr) auto; }
