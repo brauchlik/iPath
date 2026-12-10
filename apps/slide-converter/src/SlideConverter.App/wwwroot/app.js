@@ -56,6 +56,10 @@ const boxEls = new Map();
 const rowEls = new Map();
 const openDetails = new Set();
 
+const DELETE_HINT = {
+  keep: 'The converted file stays on this PC next to the original (or in the folder you chose).',
+  delete: 'Only the converted file (.dzi.zip) is deleted, and only after iPath has stored it and the check of the whole file passed. The scanner file is never touched. A file that did not reach iPath is kept.',
+};
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
   same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
@@ -92,6 +96,7 @@ $('setupSvs').onclick = () => send('setupInstall', { includeVsi: false });
 $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
+$('deleteSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (b) send('setDeleteAfterUpload', { on: b.dataset.d === 'delete' }); });
 $('qualitySeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) send('setQuality', { quality: b.dataset.q }); });
 // "Paste case link…": the program looks at the clipboard; a good link is added at once, and the field is shown only when there is none (or it is not accepted).
 function openPaste() { $('dTarget').close(); send('pasteCase'); }
@@ -177,6 +182,9 @@ function draw() {
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  const delKey = s.deleteAfterUpload ? 'delete' : 'keep';
+  for (const b of $('deleteSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.d === delKey));
+  $('deleteHint').textContent = DELETE_HINT[delKey];
   $('outputText').textContent = s.outputFolder ? `Saved in ${s.outputFolder}` : 'Saved next to the original file.';
   $('nextToOriginal').hidden = !s.outputFolder;
 
@@ -226,6 +234,7 @@ const ICONS = {
   text: [['path', { d: 'M4 7h16M4 12h16M4 17h10' }]],
   left: [['path', { d: 'm15 18-6-6 6-6' }]],
   right: [['path', { d: 'm9 18 6-6-6-6' }]],
+  trash: [['path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3' }]],
   sliders: [['path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9' }], ['circle', { cx: 15, cy: 7, r: 2 }], ['circle', { cx: 9, cy: 17, r: 2 }]],
 };
 function icon(name) {
@@ -281,13 +290,14 @@ function drawSummaries(s) {
     if (ip.foreignOpen) items.push(h('div', { class: 'more' }, ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`));
     $('tgSummary').replaceChildren(...items);
   }
-  const ssig = s.quality + '|' + s.pictureFormat;
+  const ssig = s.quality + '|' + s.pictureFormat + '|' + s.deleteAfterUpload;
   if (ssig !== stSig) {
     stSig = ssig;
-    $('stSummary').replaceChildren(
+    $('stSummary').replaceChildren(...[
       sumItem('quality', QUALITY_NAME[s.quality] || '', QUALITY_SUB[s.quality] || ''),
       sumItem('picture', FORMAT_NAME[s.pictureFormat] || '', FORMAT_SUB[s.pictureFormat] || ''),
-      sumItem('text', 'Original file names', 'Changeable per Slide Scan. Label and overview are always removed.'));
+      sumItem('text', 'Original file names', 'Changeable per Slide Scan. Label and overview are always removed.'),
+      s.deleteAfterUpload ? sumItem('trash', 'Delete after sending', 'The converted file leaves this PC once it is in iPath.') : null].filter(Boolean));
   }
 }
 
@@ -304,7 +314,7 @@ function drawIpath(s) {
 
   $('tgSub').textContent = ip.server
     ? `Where the Slide Scans go. New Slide Scans use the highlighted case. Server: ${ip.server}.`
-    : 'Where the Slide Scans go. A converted file always stays on this PC; paste a case link to send a copy to iPath.';
+    : 'Where the Slide Scans go. A converted file stays on this PC; paste a case link to send a copy to iPath.';
   $('pasteHint').textContent = boxes.length ? 'or copy the link in iPath: a blue bar offers it here.' : 'Copy the upload link on the case page in iPath.';
   $('ipForeign').hidden = !ip.foreignOpen;
   $('ipForeignText').textContent = ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`;
@@ -536,7 +546,7 @@ function drawSend(r, i) {
   else if (sd.state === 'sending') text = `piece ${sd.piece} of ${sd.pieces}` + (pct != null ? ` · ${pct} %` : '') + (sd.speedText ? ` · ${sd.speedText}` : '');
   else if (sd.state === 'finishing') text = 'iPath joins the pieces and checks the whole file';
   else if (sd.state === 'interrupted') text = sd.retryInSeconds != null ? `tries again in ${sd.retryInSeconds} s` : '';
-  else if (sd.state === 'done') text = 'checked: the same content as the file here';
+  else if (sd.state === 'done') text = sd.localDeleted ? 'checked in iPath; the file on this PC is deleted' : 'checked: the same content as the file here';
   else if (sd.state === 'waiting') text = 'starts when the Slide Scan before it is in iPath';
   // The one bar of the row shows the sending while it runs (the conversion bar is hidden by then: they never run together).
   if (['sending', 'done', 'interrupted', 'finishing'].includes(sd.state)) {
@@ -625,7 +635,7 @@ function updateRow(r, i) {
   }
   if (i.status === 'converting') act.push(h('button', { class: 'btn sm danger', type: 'button', onclick: () => send('cancel', { id: i.id }) }, 'Cancel'));
   if (i.status === 'waiting') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('cancel', { id: i.id }) }, 'Skip'));
-  if (i.status === 'done') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('showInFolder', { id: i.id }) }, 'Show in folder'));
+  if (i.status === 'done' && !(i.send && i.send.localDeleted)) act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('showInFolder', { id: i.id }) }, 'Show in folder'));
   if (i.status === 'failed' || i.status === 'cancelled') act.push(h('button', { class: 'btn sm', type: 'button', onclick: () => send('retry', { id: i.id }) }, 'Try again'));
   const sending = i.send && ['waiting', 'preparing', 'sending', 'interrupted', 'finishing'].includes(i.send.state);
   if (i.status !== 'converting' && !sending) act.push(h('button', { class: 'ibtn', type: 'button', 'aria-label': `Remove ${i.fileName} from the list`, title: 'Remove from the list', onclick: () => send('remove', { id: i.id }) }, '✕'));

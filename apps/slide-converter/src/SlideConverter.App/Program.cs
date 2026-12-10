@@ -204,11 +204,11 @@ internal static class Program
 
 internal sealed class PhotinoDialogs(Func<PhotinoWindow> window) : IDialogs
 {
-    public IReadOnlyList<string> ChooseSlides() =>
-        window().ShowOpenFile("Choose Slide Scan files", multiSelect: true,
+    public IReadOnlyList<string> ChooseSlides(string? startFolder) =>
+        window().ShowOpenFile("Choose Slide Scan files", defaultPath: startFolder, multiSelect: true,
             filters: [("Slide Scan files", ["svs", "ndpi", "mrxs", "vsi"]), ("All files", ["*"])]) ?? [];
 
-    public string? ChooseFolder(string title) => window().ShowOpenFolder(title, multiSelect: false)?.FirstOrDefault();
+    public string? ChooseFolder(string title, string? startFolder) => window().ShowOpenFolder(title, defaultPath: startFolder, multiSelect: false)?.FirstOrDefault();
 
     public string? ChoosePackage() =>
         window().ShowOpenFile("Choose a downloaded part (zip or jar)", multiSelect: false,
@@ -218,8 +218,8 @@ internal sealed class PhotinoDialogs(Func<PhotinoWindow> window) : IDialogs
 #if DEBUG
 internal sealed class NoDialogs : IDialogs
 {
-    public IReadOnlyList<string> ChooseSlides() => [];
-    public string? ChooseFolder(string title) => null;
+    public IReadOnlyList<string> ChooseSlides(string? startFolder) => [];
+    public string? ChooseFolder(string title, string? startFolder) => null;
     public string? ChoosePackage() => null;
 }
 #endif

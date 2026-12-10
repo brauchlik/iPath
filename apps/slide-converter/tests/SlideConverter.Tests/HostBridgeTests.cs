@@ -7,8 +7,8 @@ public class HostBridgeTests
 {
     private sealed class NoDialogs : IDialogs
     {
-        public IReadOnlyList<string> ChooseSlides() => [];
-        public string? ChooseFolder(string title) => null;
+        public IReadOnlyList<string> ChooseSlides(string? startFolder) => [];
+        public string? ChooseFolder(string title, string? startFolder) => null;
         public string? ChoosePackage() => null;
     }
 
@@ -159,8 +159,8 @@ public class HostBridgeStartTests
 {
     private sealed class NoDialogs : IDialogs
     {
-        public IReadOnlyList<string> ChooseSlides() => [];
-        public string? ChooseFolder(string title) => null;
+        public IReadOnlyList<string> ChooseSlides(string? startFolder) => [];
+        public string? ChooseFolder(string title, string? startFolder) => null;
         public string? ChoosePackage() => null;
     }
 

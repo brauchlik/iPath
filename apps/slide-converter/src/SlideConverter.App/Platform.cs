@@ -6,8 +6,8 @@ namespace SlideConverter.App;
 /// <summary>What the page may ask the computer to do: file dialogs and showing a file in the file manager.</summary>
 public interface IDialogs
 {
-    IReadOnlyList<string> ChooseSlides();
-    string? ChooseFolder(string title);
+    IReadOnlyList<string> ChooseSlides(string? startFolder);
+    string? ChooseFolder(string title, string? startFolder);
     string? ChoosePackage();
 }
 

@@ -89,7 +89,7 @@
 <dialog id="dTarget" aria-labelledby="dth">
   <div class="dh"><h2 id="dth">Target</h2><button class="dx" id="dTargetX" type="button" aria-label="Close">&#10005;</button></div>
   <div class="db">
-    <p class="sub" id="tgSub">Where the Slide Scans go. A converted file always stays on this PC; a case in iPath gets a copy.</p>
+    <p class="sub" id="tgSub">Where the Slide Scans go. A converted file stays on this PC and a case in iPath gets a copy, unless you switch on "Delete after sending" in Settings.</p>
     <div class="tgt" aria-label="This PC">
       <div class="tt"><b>This PC</b></div>
       <small id="outputText"></small>
@@ -117,6 +117,11 @@
         <button type="button" data-f="automatic">Automatic</button><button type="button" data-f="jpeg">JPEG</button><button type="button" data-f="webp">WebP</button>
       </div>
       <span class="hint" id="formatHint"></span></div>
+    <div class="field"><span class="lbl" id="dl">After it is in iPath</span>
+      <div class="seg" role="group" aria-labelledby="dl" id="deleteSeg">
+        <button type="button" data-d="keep">Keep the file</button><button type="button" data-d="delete">Delete it from this PC</button>
+      </div>
+      <span class="hint" id="deleteHint"></span></div>
     <div class="field"><span class="lbl">File names</span>
       <div class="row"><button class="btn sm" id="allOriginal" type="button">Original names</button><button class="btn sm" id="allNeutral" type="button">Neutral names</button></div>
       <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>

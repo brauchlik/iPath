@@ -10,6 +10,10 @@ public sealed record Settings
     public PictureFormat PictureFormat { get; init; } = PictureFormat.Automatic;
     /// <summary>Null: next to the original file.</summary>
     public string? OutputFolder { get; init; }
+    /// <summary>Remove the converted file from this PC once iPath has stored it and the check of the whole file passed. Off by default.</summary>
+    public bool DeleteAfterUpload { get; init; }
+    /// <summary>The folder the person last chose Slide Scans from (files or folder): the next choice opens there. A path on this PC, kept only here.</summary>
+    public string? LastSourceFolder { get; init; }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 

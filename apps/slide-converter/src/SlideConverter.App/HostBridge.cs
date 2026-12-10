@@ -149,11 +149,19 @@ public sealed class HostBridge : IDisposable
             case "ready":
                 break;
             case "chooseFiles":
-                AddPaths(_dialogs.ChooseSlides());
+                {
+                    var chosen = _dialogs.ChooseSlides(_service.LastSourceFolder);
+                    if (chosen.Count > 0)
+                    {
+                        _service.SetLastSourceFolder(Path.GetDirectoryName(chosen[0]));
+                    }
+                    AddPaths(chosen);
+                }
                 break;
             case "chooseFolder":
-                if (_dialogs.ChooseFolder("Choose a folder with Slide Scans") is { } folder && Directory.Exists(folder))
+                if (_dialogs.ChooseFolder("Choose a folder with Slide Scans", _service.LastSourceFolder) is { } folder && Directory.Exists(folder))
                 {
+                    _service.SetLastSourceFolder(folder);
                     var found = SlideFormats.FindSlides(folder);
                     if (found.Count == 0)
                     {
@@ -176,6 +184,9 @@ public sealed class HostBridge : IDisposable
                     _service.SetPictureFormat(pf);
                 }
                 break;
+            case "setDeleteAfterUpload":
+                _service.SetDeleteAfterUpload(m.GetProperty("on").GetBoolean());
+                break;
             case "setQuality":
                 if (Enum.TryParse<Quality>(m.GetProperty("quality").GetString(), true, out var q) && Enum.IsDefined(q))
                 {
@@ -183,7 +194,7 @@ public sealed class HostBridge : IDisposable
                 }
                 break;
             case "chooseOutputFolder":
-                if (_dialogs.ChooseFolder("Choose where to save the converted files") is { } outFolder)
+                if (_dialogs.ChooseFolder("Choose where to save the converted files", _service.OutputFolder) is { } outFolder)
                 {
                     _service.SetOutputFolder(outFolder);
                 }
@@ -626,6 +637,7 @@ public sealed class HostBridge : IDisposable
             quality = _service.Quality.ToString().ToLowerInvariant(),
             pictureFormat = _service.PictureFormat.ToString().ToLowerInvariant(),
             outputFolder = _service.OutputFolder,
+            deleteAfterUpload = _service.DeleteAfterUpload,
             busy = _service.IsBusy,
             counts = new
             {
@@ -732,6 +744,7 @@ public sealed class HostBridge : IDisposable
             speedText = s.BytesPerSecond is { } bps ? $"{ConverterService.FormatBytes((long)bps)}/s" : null,
             retryInSeconds = s.RetryAt is { } at ? Math.Max(0, (int)Math.Ceiling((at - DateTimeOffset.UtcNow).TotalSeconds)) : (int?)null,
             hasSession = s.HasSession,
+            localDeleted = s.LocalDeleted,
             error = problem is null ? null : new { problem.Title, problem.Action, detail = s.Detail },
         };
     }
