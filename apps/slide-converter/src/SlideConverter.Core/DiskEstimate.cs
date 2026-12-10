@@ -35,4 +35,21 @@ public static class DiskEstimate
 
     public static long IntermediateBytes(long width, long height) =>
         (long)(width * height * 3 * IntermediateBytesPerPixelAndBand * Margin);
+
+    // JPEG tiles of a pyramid written at the quality of the source: about 0.35 byte per pixel (public slide, quality 90, pyramid included); noisy slides and quality 95 take more.
+    private const double JpegBytesPerPixel = 0.6;
+
+    /// <summary>
+    /// The DICOM files (JPEG tiles, the whole pyramid). The picture file that is made first and the DICOM files exist side by side for a while,
+    /// and both are about this big.
+    /// </summary>
+    public static long DicomBytes(long width, long height, long sourceBytes, SourceKind kind)
+    {
+        var byPixels = width * height * JpegBytesPerPixel * Margin;
+        if (kind != SourceKind.Jpeg)
+        {
+            return (long)byPixels;
+        }
+        return (long)Math.Min(byPixels, Math.Max(sourceBytes, 64L << 20) * 1.5);
+    }
 }

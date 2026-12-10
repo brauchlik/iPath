@@ -113,6 +113,11 @@
         <button type="button" data-q="smaller">Smaller</button><button type="button" data-q="same">Same as the source</button>
       </div>
       <span class="hint" id="qualityHint"></span></div>
+    <div class="field"><span class="lbl" id="rl">Result</span>
+      <div class="seg" role="group" aria-labelledby="rl" id="resultSeg">
+        <button type="button" data-r="ipath">iPath file</button><button type="button" data-r="dicom">DICOM files (this PC only)</button>
+      </div>
+      <span class="hint" id="resultHint"></span></div>
     <div class="field"><span class="lbl" id="fl">Picture format</span>
       <div class="seg" role="group" aria-labelledby="fl" id="formatSeg">
         <button type="button" data-f="automatic">Automatic</button><button type="button" data-f="jpeg">JPEG</button><button type="button" data-f="webp">WebP</button>
@@ -143,6 +148,7 @@
       <span class="hint">A file name can identify a patient. The converted file keeps the original name unless you change it; "Neutral names" gives slide-001, slide-002 and so on. iPath stores the name you send.</span></div>
     <details class="priv" id="privacy"><summary>Always on: label and overview pictures are removed</summary><p>Barcode, slide name, scan date and operator are not copied. The result is a set of picture tiles; for an SVS, NDPI or MRXS file it also carries the pixel size and the magnification as plain numbers in one small file (nothing else of the scanner's text; not yet for a VSI; iPath does not show a scale bar yet). The scanner's colour profile is not carried (the colours are treated as standard sRGB).</p>
       <p>The converter registers the link type <b>ipath-wsi://</b> for your Windows user (one key in your own part of the registry; the installer does it, the Portable version at its first start), so the case page in iPath can open the converter. A link from a browser only shows you the case and asks; it never converts or sends anything by itself. Switch it off in Settings under <i>Open links from the browser</i> (this removes the key, whichever copy wrote it; uninstalling removes it too). If you delete a Portable copy its key stays until you switch the setting off once in any copy (or delete the key <b>HKEY_CURRENT_USER\Software\Classes\ipath-wsi</b>).</p>
+      <p>DICOM files (Settings, Result) have one file for each zoom level in a folder named like the slide with <i>-dicom</i> at the end. They hold the picture tiles as JPEG, the pixel size and the magnification, and the name you chose as the slide's identifier. Patient and study fields are left empty; no label, overview, barcode, scan date or operator is written. They are meant for programs that read DICOM slides (viewers, archives). iPath does not take them: they are never sent.</p>
       <p>Your files stay on this PC. The program goes online only to download its parts at the first start, to send a Slide Scan to the iPath case you chose, and, unless you switch it off above (New versions: Do not check), to ask GitHub at each start whether a newer converter exists (one small request; nothing about you or your files) and, if you press Update, to download that version from GitHub.</p></details>
   </div>
   <div class="df"><button class="btn primary" id="dSettingsDone" type="button">Done</button></div>

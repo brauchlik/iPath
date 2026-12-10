@@ -118,6 +118,23 @@ public static partial class SlideJson
         return Encoding.ASCII.GetBytes(text.ToString());
     }
 
+    /// <summary>The numbers of a slide.json made by <see cref="Render"/> (the pixel size of x and y, and the magnification when there is one).</summary>
+    public static bool TryRead(byte[] bytes, out double micronsPerPixelX, out double micronsPerPixelY, out double? magnification)
+    {
+        (micronsPerPixelX, micronsPerPixelY, magnification) = (0, 0, null);
+        if (bytes.Length > MaxBytes || Encoding.ASCII.GetString(bytes) is not { } text || Shape().Match(text) is not { Success: true } m
+            || !double.TryParse(m.Groups[1].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out micronsPerPixelX)
+            || !double.TryParse(m.Groups[2].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out micronsPerPixelY))
+        {
+            return false;
+        }
+        if (m.Groups[3].Success && double.TryParse(m.Groups[3].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var power))
+        {
+            magnification = power;
+        }
+        return true;
+    }
+
     private static string Number(double value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
 
     /// <summary>

@@ -2553,6 +2553,7 @@ The converter is its own application, released apart from the server (MIT, like 
 - **Velopack 1.2.161** (MIT, © Velopack Ltd), https://github.com/velopack/velopack: installer and update hooks.
 - **System.Security.Cryptography.ProtectedData 10.0.15** (MIT, © .NET Foundation and Contributors), https://github.com/dotnet/runtime: Windows DPAPI, keeps the upload link protected for the current user while an upload is open (CONV3).
 - **The .NET runtime** (MIT, © .NET Foundation and contributors), self-contained in the installer, as for the other .NET parts of iPath.
+- **A standard sRGB colour profile** (480 bytes of data, `src/SlideConverter.Core/Dicom/srgb.icc`), written by **Little CMS** (MIT, https://www.littlecms.com): the converter puts it into DICOM files of scans that carry no colour profile of their own. No Little CMS code is in the converter.
 
 **Downloaded by the user's own PC at first start, not part of this repository and not part of the installer.** The converter starts each of them as a separate program and talks to it by command line and files only; the exact files, sizes and SHA-256 checksums are pinned in `apps/slide-converter/src/SlideConverter.App/engines.json`.
 The converter's setup screen shows the licence and the source of each part. Nothing below is linked into the converter.

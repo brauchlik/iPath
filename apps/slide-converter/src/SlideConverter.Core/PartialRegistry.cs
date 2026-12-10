@@ -8,6 +8,9 @@ public sealed class PartialRegistry(string listFile)
 {
     private readonly object _gate = new();
 
+    /// <summary>A DICOM result is written into a folder with this ending ("~slideconv-xxxxxxxx.part.dicom") that is renamed when it is complete.</summary>
+    public const string DicomPartialEnding = ".part.dicom";
+
     public void Add(string path)
     {
         lock (_gate)
@@ -71,6 +74,11 @@ public sealed class PartialRegistry(string listFile)
                             File.Delete(line);
                             deleted++;
                         }
+                        else if (line.Length > 0 && Directory.Exists(line) && IsDicomPartial(line))
+                        {
+                            Directory.Delete(line, true);
+                            deleted++;
+                        }
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                     {
@@ -83,5 +91,12 @@ public sealed class PartialRegistry(string listFile)
             }
             return deleted;
         }
+    }
+
+    /// <summary>Only a folder this program made as a partial result is ever deleted from the list (the name is the proof; the list itself is only a hint).</summary>
+    private static bool IsDicomPartial(string path)
+    {
+        var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return name.StartsWith("~slideconv-", StringComparison.Ordinal) && name.EndsWith(DicomPartialEnding, StringComparison.Ordinal);
     }
 }

@@ -7,6 +7,10 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
   <ItemGroup>
+    <!-- A standard sRGB colour profile (made by Little CMS), for slides whose scanner file has none. -->
+    <EmbeddedResource Include="Dicom\srgb.icc" LogicalName="srgb.icc" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="SlideConverter.Tests" />
   </ItemGroup>
 </Project>

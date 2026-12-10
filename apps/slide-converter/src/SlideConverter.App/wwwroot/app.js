@@ -72,6 +72,10 @@ const BROWSER_HINT = {
   on: 'The case page in iPath can open this program. The converter is registered for ipath-wsi:// links (one key for your Windows user). Such a link only shows the case and asks you; it never converts or sends anything by itself.',
   off: 'Links from the browser are refused and the registration is removed. Use Paste case link instead.',
 };
+const RESULT_HINT = {
+  ipath: 'The file for iPath (.dzi.zip): can be sent to a case, and is the file the case page expects.',
+  dicom: 'One DICOM file for each zoom level, in a folder named like the slide with -dicom at the end, for viewers and archives that read DICOM slides. JPEG tiles only, no label or overview picture, no patient data. It stays on this PC: iPath does not take it, so nothing is sent. Needs a scan that gives its pixel size (SVS, NDPI, MRXS; not VSI yet).',
+};
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
   same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
@@ -107,6 +111,7 @@ $('setupAll').onclick = () => send('setupInstall', { includeVsi: true });
 $('setupSvs').onclick = () => send('setupInstall', { includeVsi: false });
 $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
+$('resultSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-r]'); if (b) send('setResult', { result: b.dataset.r }); });
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
 $('previewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) send('setShowPreview', { on: b.dataset.p === 'on' }); });
@@ -205,6 +210,8 @@ function draw() {
 
   for (const b of $('qualitySeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.q === s.quality));
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
+  for (const b of $('resultSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.r === s.result));
+  $('resultHint').textContent = RESULT_HINT[s.result] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
   const pvKey = s.showPreview ? 'on' : 'off';
@@ -357,12 +364,13 @@ function drawSummaries(s) {
     if (ip.foreignOpen) items.push(h('div', { class: 'more' }, ip.foreignOpen === 1 ? 'An open upload of a case that is not listed is waiting.' : `${ip.foreignOpen} open uploads of cases that are not listed are waiting.`));
     $('tgSummary').replaceChildren(...items);
   }
-  const ssig = s.quality + '|' + s.pictureFormat + '|' + s.deleteAfterUpload;
+  const ssig = s.quality + '|' + s.pictureFormat + '|' + s.deleteAfterUpload + '|' + s.result;
   if (ssig !== stSig) {
     stSig = ssig;
     $('stSummary').replaceChildren(...[
       sumItem('quality', QUALITY_NAME[s.quality] || '', QUALITY_SUB[s.quality] || ''),
       sumItem('picture', FORMAT_NAME[s.pictureFormat] || '', FORMAT_SUB[s.pictureFormat] || ''),
+      s.result === 'dicom' ? sumItem('picture', 'DICOM files', 'A folder with one file for each zoom level, for this PC only. Nothing is sent to iPath.') : null,
       sumItem('text', 'Original file names', 'Changeable per Slide Scan. Label and overview are always removed.'),
       s.deleteAfterUpload ? sumItem('trash', 'Delete after sending', 'The converted file leaves this PC once it is in iPath.') : null].filter(Boolean));
   }
@@ -523,7 +531,8 @@ function buildRow(item) {
   r.input.addEventListener('change', () => send('setName', { id: item.id, name: r.input.value }));
   r.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') r.input.blur(); });
   r.original = h('button', { class: 'btn sm', type: 'button', onclick: () => send('useNeutral', { id: item.id }) }, 'Neutral name');
-  r.nameRow = h('div', { class: 'namerow' }, h('span', {}, 'Save as'), r.input, h('span', {}, '.dzi.zip'), r.original);
+  r.ext = h('span', {}, '.dzi.zip');
+  r.nameRow = h('div', { class: 'namerow' }, h('span', {}, 'Save as'), r.input, r.ext, r.original);
   r.pill = h('span', { class: 'pill' });
   r.stat = h('div', { class: 'sstat' }, r.pill);
   r.info = h('div', { class: 'infoline' });
@@ -563,7 +572,13 @@ const SEND_PILLS = {
 };
 
 // A Slide Scan can change its case until it is stored (or being finished) in iPath; one that is only converted can still be given a case.
+// A row makes DICOM files when it did (converting or done), or, before that, when the setting says so.
+function dicomRow(i) {
+  return ['converting', 'done'].includes(i.status) ? i.result === 'dicom' : !!state && state.result === 'dicom';
+}
+
 function canMove(i) {
+  if (dicomRow(i)) return false;
   if (i.status === 'converting') return true;
   return !i.send || ['waiting', 'preparing', 'sending', 'interrupted', 'notsent', 'stopped'].includes(i.send.state);
 }
@@ -575,7 +590,8 @@ function drawTarget(r, i) {
   r.chipFolder.title = state.outputFolder || 'Saved next to the original file';
   const t = i.target;
   let text; let cls = 'chip';
-  if (t.state === 'none') { text = 'no case: not sent'; cls += ' none'; }
+  if (dicomRow(i)) { text = 'DICOM files: stay on this PC'; cls += ' none'; }
+  else if (t.state === 'none') { text = 'no case: not sent'; cls += ' none'; }
   else if (t.state === 'missing') { text = 'case link missing: paste it again'; cls += ' none'; }
   else if (t.state === 'ended') { text = `→ ${t.title} (link ended)`; cls += ' none'; }
   else if (t.state === 'paused') { text = `→ ${t.title} (paused)`; cls += ' case'; }
@@ -644,6 +660,7 @@ function updateRow(r, i) {
   drawTarget(r, i);
   const idle = ['ready', 'waiting', 'failed', 'cancelled'].includes(i.status);
   r.nameRow.hidden = !idle;
+  r.ext.textContent = dicomRow(i) ? '-dicom (folder)' : '.dzi.zip';
   if (document.activeElement !== r.input) r.input.value = i.outputName;
   r.original.disabled = false;
 
@@ -653,7 +670,7 @@ function updateRow(r, i) {
   r.pill.textContent = word;
   let conv;
   if (i.status === 'converting') conv = `Step ${i.step} of ${i.steps}: ${i.stepName}` + (i.percent != null ? ` · ${Math.round(i.percent * 100)} %` : '') + (i.resultName ? ` · saving as ${i.resultName}` : '');
-  else if (i.status === 'done') conv = `Converted: ${i.resultName}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}`;
+  else if (i.status === 'done') conv = `Converted: ${i.resultName}${i.result === 'dicom' ? ' (DICOM folder)' : ''}${i.qualityText ? ' · ' + i.qualityText : ''} · ${i.elapsedText}`;
   else if (i.status === 'waiting') conv = 'starts when the Slide Scan before it is done' + (i.formatText ? ' · ' + i.formatText : '');
   else if (i.status === 'cancelled') conv = 'nothing was saved';
   else conv = i.formatText || '';
@@ -667,8 +684,10 @@ function updateRow(r, i) {
   r.bar.setAttribute('aria-label', i.fileName);
 
   const vsiNote = i.vsiNeedsParts && i.status === 'ready';
-  r.note.hidden = !vsiNote && !i.qualityNote;
-  r.note.textContent = vsiNote ? 'VSI support is not installed yet. Open Setup to download it.' : (i.qualityNote || '');
+  const dicomVsi = i.format === 'VSI' && i.status === 'ready' && dicomRow(i);
+  r.note.hidden = !vsiNote && !dicomVsi && !i.qualityNote;
+  r.note.textContent = dicomVsi ? 'DICOM files cannot be made from a .vsi file yet (its pixel size is not read). Choose the iPath file in Settings, Result.'
+    : vsiNote ? 'VSI support is not installed yet. Open Setup to download it.' : (i.qualityNote || '');
 
   r.err.hidden = !i.error || i.status === 'cancelled';
   if (!r.err.hidden) {
