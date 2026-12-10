@@ -111,6 +111,7 @@ public static class PostCommentHandler
         IAuthorizer authorizer,
         UserManager<User> users,
         TaskMailer mailer,
+        CommentMailer commentMailer,
         IAppDbContext db,
         CommentSettings settings,
         IValueSetCatalog catalog,
@@ -273,7 +274,7 @@ public static class PostCommentHandler
         // the task. A community that sets the grace time to 0 publishes at once, here.
         if (!posted.Value.IsDraft(now))
         {
-            await CommentPublication.PublishAsync(db, users, mailer, scene.Case, posted.Value, now, ct);
+            await CommentPublication.PublishAsync(db, users, mailer, commentMailer, scene.Case, posted.Value, now, ct);
         }
 
         var people = await People.LoadAsync(users, db, [actor.Value.UserId], ct);
@@ -408,7 +409,7 @@ public static class CommentPublication
             .ToListAsync(ct);
 
     // False: nothing to do (published already, removed or not due any more); the caller saves after a true.
-    public static async Task<bool> RunAsync(IAppDbContext db, UserManager<User> users, TaskMailer mailer, Guid commentId, DateTimeOffset now, CancellationToken ct)
+    public static async Task<bool> RunAsync(IAppDbContext db, UserManager<User> users, TaskMailer mailer, CommentMailer commentMailer, Guid commentId, DateTimeOffset now, CancellationToken ct)
     {
         var comment = await db.Comments.SingleOrDefaultAsync(c => c.Id == commentId && c.NotifiedOn == null && c.RemovedOn == null && c.EditableUntil <= now, ct);
         if (comment is null)
@@ -419,7 +420,7 @@ public static class CommentPublication
         var @case = await db.Cases.AsNoTracking().SingleOrDefaultAsync(c => c.Id == comment.CaseId, ct);
         if (@case is not null)
         {
-            await PublishAsync(db, users, mailer, @case, comment, now, ct);
+            await PublishAsync(db, users, mailer, commentMailer, @case, comment, now, ct);
         }
         else
         {
@@ -429,12 +430,12 @@ public static class CommentPublication
         return true;
     }
 
-    // What publication does, once, in the caller's save: the bell rows (OnCommentAsync), the completion of the author's task by a FinalAssessment or a
+    // What publication does, once, in the caller's save: the bell rows and (NOTIF5) the comment mails (OnCommentAsync), the completion of the author's task by a FinalAssessment or a
     // FollowUp (TaskCompletion: a state change, so it waits for the publication too: a draft that is deleted must not complete a task), the live signal to the
     // readers (the author is the actor and gets none: the page refreshes the comment from its PublishAt), and the marker.
-    internal static async Task PublishAsync(IAppDbContext db, UserManager<User> users, TaskMailer mailer, Case @case, Comment comment, DateTimeOffset now, CancellationToken ct)
+    internal static async Task PublishAsync(IAppDbContext db, UserManager<User> users, TaskMailer mailer, CommentMailer commentMailer, Case @case, Comment comment, DateTimeOffset now, CancellationToken ct)
     {
-        await CaseNotifications.OnCommentAsync(db, users, @case, comment, now, ct);
+        await CaseNotifications.OnCommentAsync(db, users, commentMailer, @case, comment, now, ct);
         await TaskCompletion.OnCommentAsync(db, users, mailer, @case, comment.AuthorId, comment.Type, now, ct);
         db.RaiseLive(LiveEvent.CommentPosted(@case.GroupId, @case.Id, comment.Id, comment.AuthorId, now));
         comment.MarkNotified(now);
@@ -521,6 +522,7 @@ public static class LockCommentHandler
         IAuthorizer authorizer,
         UserManager<User> users,
         TaskMailer mailer,
+        CommentMailer commentMailer,
         IAppDbContext db,
         IOperationClock clock,
         CancellationToken ct)
@@ -573,7 +575,7 @@ public static class LockCommentHandler
         }
 
         // CGRACE1: the lock ends the grace time, so the opinion is published now (nobody is told in a blind case; a task is completed).
-        await CommentPublication.PublishAsync(db, users, mailer, @case, comment, now, ct);
+        await CommentPublication.PublishAsync(db, users, mailer, commentMailer, @case, comment, now, ct);
 
         var people = await People.LoadAsync(users, db, [comment.AuthorId], ct);
         var response = await db.CommentResponses.AsNoTracking().SingleOrDefaultAsync(r => r.CommentId == comment.Id, ct);

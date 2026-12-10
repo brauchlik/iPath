@@ -305,6 +305,10 @@ export interface NotificationSources {
   newCaseMail: boolean;
   // NOTIF4: the case description in the new-case mail. In an answer: the value that counts (the group's own choice or the profile default). It counts only while the community allows it.
   newCaseContent: boolean;
+  // NOTIF5: an e-mail for a new comment on any case of the group, and for a new comment on my case. The group's own choice only (no profile default: false is off).
+  // Always in an answer; in a request a missing field keeps the stored choice.
+  commentOnAnyCaseMail: boolean;
+  commentOnMyCaseMail: boolean;
 }
 
 export interface GroupSubscription {

@@ -208,6 +208,7 @@ public static class InfrastructureSetup
         services.AddScoped<IMailQueue, MailQueue>();
         services.AddScoped<TaskMailer>();
         services.AddScoped<NewCaseMailer>();
+        services.AddScoped<CommentMailer>();
         services.AddJobQueue<MailMessage, SendMailJobHandler>(
             JobQueueSettings.FromConfiguration(configuration, MailSettings.QueueDefaults),
             s => s.SetProperty(m => m.Model, string.Empty),

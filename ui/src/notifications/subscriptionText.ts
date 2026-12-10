@@ -30,11 +30,12 @@ export function contentUsesProfile(item: Pick<GroupSubscription, 'contentUsesPro
   return item.contentUsesProfile && content === item.sources.newCaseContent;
 }
 
-// The e-mail channel as a word for the overview: on or off (the profile default included).
-export const mailOn = (item: { sources: Pick<GroupSubscription['sources'], 'newCaseMail'> }): boolean => item.sources.newCaseMail;
+// The e-mail channel as a word for the overview: on or off (the profile default included). NOTIF5: on when any of the three events is mailed.
+export const mailOn = (item: { sources: Pick<GroupSubscription['sources'], 'newCaseMail'> & Partial<Pick<GroupSubscription['sources'], 'commentOnAnyCaseMail' | 'commentOnMyCaseMail'>> }): boolean =>
+  item.sources.newCaseMail || !!item.sources.commentOnAnyCaseMail || !!item.sources.commentOnMyCaseMail;
 
-// GRPBELL1: is anything switched on for this group, in any channel (the three bell sources or the e-mail for new cases)? The group page's bell shows this.
+// GRPBELL1: is anything switched on for this group, in any channel (the three bell sources or an e-mail: new cases, NOTIF5 comments)? The group page's bell shows this.
 // The case description in the mail is a setting of the mail, not a source, so it does not count.
 export function anySourceOn(sources: GroupSubscription['sources'] | undefined): boolean {
-  return !!sources && (sources.newCase || sources.commentOnAnyCase || sources.commentOnMyCase || sources.newCaseMail);
+  return !!sources && (sources.newCase || sources.commentOnAnyCase || sources.commentOnMyCase || sources.newCaseMail || !!sources.commentOnAnyCaseMail || !!sources.commentOnMyCaseMail);
 }

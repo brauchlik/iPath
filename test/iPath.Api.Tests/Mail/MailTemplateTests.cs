@@ -81,6 +81,45 @@ public sealed class MailTemplateTests
         none.Subject.Should().Be("New case in Sample group");
     }
 
+    // NOTIF5: the new-comment mail in each language: subject by the new-case rule, the commenter, the comment's text escaped line by line in the HTML and unchanged in the text,
+    // exactly two links; no author: the neutral word; nothing in the subject: "New comment in <group>".
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("en", "New comment: A <b> & C · Breast (C50.4) · Histology", "Open the case", "A colleague commented")]
+    [InlineData("de", "Neuer Kommentar: A <b> & C · Breast (C50.4) · Histology", "Fall öffnen", "Eine Kollegin oder ein Kollege hat")]
+    [InlineData("fr", "Nouveau commentaire : A <b> & C · Breast (C50.4) · Histology", "Ouvrir le cas", "Un ou une collègue a commenté")]
+    public async Task RenderAsync_NewComment_SubjectAuthorAndText_EscapedInHtml_UnchangedInText(string language, string subject, string openWords, string colleague)
+    {
+        var mail = new NewCommentMail("Group <g>", "Community & Co", "https://example.org/cases/1", "https://example.org/my/notification-settings", "Dr <i>Who</i>", "Breast", "Histology", "A <b> & C", "C50.4", "<script>alert(1)</script> & \"x\"\nsecond line");
+
+        var rendered = await CreateRenderer().RenderAsync(NewCommentMail.TemplateName, language, System.Text.Json.JsonSerializer.Serialize(mail), Ct);
+
+        rendered.Subject.Should().Be(subject);
+        rendered.HtmlBody.Should().Contain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;").And.Contain("<br>").And.NotContain("<script").And.NotContain("<b>").And.NotContain("<i>");
+        rendered.HtmlBody.Should().Contain("Dr &lt;i&gt;Who&lt;/i&gt;").And.Contain("Group &lt;g&gt;").And.Contain(openWords);
+        System.Text.RegularExpressions.Regex.Matches(rendered.HtmlBody, "href=\"").Count.Should().Be(2);
+        rendered.TextBody.Should().Contain("<script>alert(1)</script> & \"x\"\nsecond line\n\n" + openWords + ": https://example.org/cases/1").And.StartWith("Dr <i>Who</i>");
+
+        var plain = await CreateRenderer().RenderAsync(NewCommentMail.TemplateName, language, System.Text.Json.JsonSerializer.Serialize(mail with { Author = null, Text = null, Title = null, BodySite = null, BodySiteCode = null, Material = null }), Ct);
+        plain.Subject.Should().EndWith("Group <g>").And.NotContain("·");
+        plain.TextBody.Should().StartWith(colleague).And.NotContain("script");
+    }
+
+    // NOTIF5: the comment's text for the mail: control and invisible characters gone, line breaks kept, cut at 1,500 characters with an ellipsis, never inside a surrogate pair.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void NewCommentText_CleansAndCuts()
+    {
+        NewCommentText.Of(null).Should().BeNull();
+        NewCommentText.Of(" \u0007 ").Should().BeNull();
+        NewCommentText.Of("one\r\ntwo\u202Ethree\u0000").Should().Be("one\ntwothree");
+        var cut = NewCommentText.Of(string.Concat(Enumerable.Repeat("word ", 400)))!;
+        cut.Length.Should().BeLessThanOrEqualTo(NewCommentText.MaxLength);
+        cut.Should().EndWith("word…");
+        var emoji = NewCommentText.Of(new string('x', NewCommentText.MaxLength - 2) + "\U0001F600\U0001F600")!;
+        emoji.Should().EndWith("…");
+        char.IsHighSurrogate(emoji[^2]).Should().BeFalse();
+        NewCommentText.Of(new string('y', NewCommentText.MaxLength))!.Length.Should().Be(NewCommentText.MaxLength, "a text of exactly the limit is not cut");
+    }
+
     private static RazorMailRenderer CreateRenderer() =>
         new(new ServiceCollection().BuildServiceProvider(), NullLoggerFactory.Instance);
 }
