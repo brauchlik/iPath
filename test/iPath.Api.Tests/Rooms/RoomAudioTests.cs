@@ -136,11 +136,48 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
         (await scene.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    // AUDIO2: the owner's switch through the route. A room opens with it off; a guest or another member is refused, a stranger gets the one 404;
+    // switching off ends the audio of everybody, and every open page learns it from the next snapshot.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task VoiceRoom_Switch_OwnerOnly_StartsOff_AndOffEndsTheAudioForAll()
+    {
+        var scene = await StartAsync(audioOn: false);
+        var guest = await GuestAsync(scene);
+        var (stranger, _) = await _factory.SignedInClientAsync("audio-switch-stranger", Ct);
+        await using var ownerStream = await RoomEventStream.OpenAsync(scene.Client, _factory, scene.Room);
+        await using var guestStream = await RoomEventStream.OpenAsync(guest.Client, _factory, scene.Room);
+        var url = $"/api/rooms/{scene.Room}/audio/switch";
+
+        (await guestStream.NextSnapshotAsync()).AudioOn.Should().BeFalse();
+        var off = await guest.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct);
+        off.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await off.ProblemCodeAsync(Ct)).Should().Be("Room.AudioOff");
+
+        var byGuest = await guest.Client.PostAsJsonAsync(url, new { on = true }, Ct);
+        byGuest.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await byGuest.ProblemCodeAsync(Ct)).Should().Be("Room.NotOwner");
+        (await stranger.PostAsJsonAsync(url, new { on = true }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var anonymous = _factory.CreateBrowser();
+        (await anonymous.PostAsJsonAsync(url, new { on = true }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await scene.Client.PostAsJsonAsync(url, new { on = true }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await guestStream.SnapshotWhereAsync(s => s.AudioOn);
+        (await scene.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await guest.Client.PostAsync($"/api/rooms/{scene.Room}/audio/join", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await guestStream.SnapshotWhereAsync(s => s.Participants.Count(p => p.InAudio) == 2);
+
+        (await scene.Client.PostAsJsonAsync(url, new { on = false }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var ended = await guestStream.SnapshotWhereAsync(s => !s.AudioOn);
+        ended.Participants.Should().HaveCount(2).And.OnlyContain(p => !p.InAudio);
+        (await ownerStream.SnapshotWhereAsync(s => !s.AudioOn)).Participants.Should().OnlyContain(p => !p.InAudio);
+    }
+
     private sealed record Scene(HttpClient Client, Guid Room, Guid Member, string Token);
 
     private sealed record Guest(HttpClient Client, Guid Member);
 
-    private async Task<Scene> StartAsync()
+    // The owner has switched the voice room on (AUDIO2) unless audioOn is false.
+    private async Task<Scene> StartAsync(bool audioOn = true)
     {
         var community = await _factory.CreateCommunityAsync(Ct, "AUDIO1");
         var group = await _factory.CreateGroupAsync(community.Id, GroupMembershipMode.Inherit, Ct);
@@ -150,6 +187,11 @@ public sealed class RoomAudioTests(RoomAudioTests.AudioFactory factory) : IClass
         var started = await (await client.PostAsJsonAsync("/api/rooms", new { caseId = @case.Id }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
         var room = started.GetProperty("roomId").GetGuid();
         var invite = await (await client.PostAsync($"/api/rooms/{room}/invite", null, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        if (audioOn)
+        {
+            (await client.PostAsJsonAsync($"/api/rooms/{room}/audio/switch", new { on = true }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
         return new Scene(client, room, started.GetProperty("memberId").GetGuid(), new Uri(invite.GetProperty("link").GetString()!).Fragment.Split("&token=")[1]);
     }
 

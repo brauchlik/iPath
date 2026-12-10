@@ -1200,6 +1200,23 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .rtb:focus-visible, .roompage .btn:focus-visible, .roomcases button:focus-visible, .roomstrip button:focus-visible { outline: 2px solid #6b9cff; outline-offset: -2px; }
 .rtb.small { min-width: 36px; height: 36px; }
 .rtcount { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* AUDIO2: my audio state must show without hovering and not by colour alone: in the audio the button is filled, carries a live dot and the text "In audio". */
+.rtb.rtaudio.live { background: #1f6f43; color: #fff; padding: 0 10px; }
+.rtb.rtaudio.live:hover:not(:disabled) { background: #24804e; }
+.rtmic { position: relative; display: inline-flex; }
+.rtdot { position: absolute; top: -2px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #1f6f43; }
+.rtaudiotext { font-weight: 600; white-space: nowrap; }
+/* Disabled for a reason (voice room off, audio full): the reason as visible text, since a disabled button's tooltip is not shown everywhere. */
+.rtb:disabled .rtaudiotext.dim { font-weight: 400; }
+.rtb.rtaudio:disabled[data-state='off'], .rtb.rtaudio:disabled[data-state='full'] { opacity: .7; }
+.roomband.rtnarrowband { display: none; }
+/* The owner's voice-room switch: a track with a knob (left = off, right = on) and the state in words; a look of its own, unlike "I am in the audio". */
+.rtb.rtswitch { gap: 6px; padding: 0 8px; }
+.rttrack { position: relative; display: inline-block; width: 28px; height: 16px; border-radius: 8px; border: 2px solid #888; }
+.rtknob { position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: #aaa; transition: left .12s; }
+.rtswitch.swon .rttrack { border-color: #6b9cff; background: #26304a; }
+.rtswitch.swon .rtknob { left: 14px; background: #6b9cff; }
+.rtswtext { white-space: nowrap; }
 .roomstage { position: relative; flex: 1; min-height: 0; }
 .roomview { position: absolute; inset: 0; background: #000; }
 .roomcenter { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; color: #aaa; text-align: center; }
@@ -1247,6 +1264,8 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
   .roomtb { overflow-x: auto; }
   .rt-wide { display: none; }
   .rt-narrow { display: flex; }
+  .rtaudiotext, .rtswtext { display: none; }
+  .roomband.rtnarrowband { display: flex; }
   .roompop .rpnote { display: block; }
   .roombands { padding-right: 8px; }
   .roomscrim { background: rgba(0, 0, 0, .45); }

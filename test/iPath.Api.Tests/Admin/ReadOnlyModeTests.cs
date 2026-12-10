@@ -183,6 +183,8 @@ public abstract partial class ReadOnlyModeTests(ApiFactory factory)
         "POST /api/rooms/{id:guid}/leave", "POST /api/rooms/{id:guid}/sync", "POST /api/rooms/{id:guid}/presenter",
         // AUDIO1: the room's audio is live state, not content: join, leave, credentials and signalling stay allowed.
         "POST /api/rooms/{id:guid}/audio/join", "POST /api/rooms/{id:guid}/audio/leave", "POST /api/rooms/{id:guid}/audio/credentials", "POST /api/rooms/{id:guid}/audio/signal",
+        // AUDIO2: the owner's voice-room switch is live state of the room as well.
+        "POST /api/rooms/{id:guid}/audio/switch",
         // MOB3: the phone's sync only reads (it is a POST for its id lists).
         "POST /api/sync",
         "POST /api/admin/users/search", "POST /api/admin/users/counts", "POST /api/admin/events/search", "POST /api/admin/events/counts", "POST /api/errors/search", "POST /api/admin/mail/log/search", "POST /api/admin/mail/log/counts", "POST /api/admin/email-import/log/search", "POST /api/admin/email-import/log/counts",

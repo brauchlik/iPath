@@ -46,6 +46,8 @@ export interface RoomSnapshot {
   // AUDIO1: an ICE server is configured; the audio of the room already has the most members it may have
   audioAvailable: boolean;
   audioFull: boolean;
+  // AUDIO2: the owner has switched the voice room on (off when the room opens; always false without audio)
+  audioOn: boolean;
 }
 
 export interface RoomImage {
@@ -148,6 +150,9 @@ export const roomStreamPath = (roomId: string) => `/api/rooms/${id(roomId)}/stre
 export const roomAudioCredentials = (roomId: string) => request<RoomAudioCredentials>('POST', `/api/rooms/${id(roomId)}/audio/credentials`);
 
 export const joinRoomAudio = (roomId: string) => request<{ peers: string[] }>('POST', `/api/rooms/${id(roomId)}/audio/join`);
+
+// AUDIO2: the owner's voice-room switch (off ends everybody's audio).
+export const switchRoomAudio = (roomId: string, on: boolean) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/switch`, { on });
 
 export const leaveRoomAudio = (roomId: string) => request<void>('POST', `/api/rooms/${id(roomId)}/audio/leave`);
 

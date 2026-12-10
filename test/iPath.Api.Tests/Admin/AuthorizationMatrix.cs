@@ -589,6 +589,7 @@ public static class AuthorizationMatrix
         "POST /api/rooms/{id:guid}/audio/join",
         "POST /api/rooms/{id:guid}/audio/leave",
         "POST /api/rooms/{id:guid}/audio/signal",
+        "POST /api/rooms/{id:guid}/audio/switch",
         "POST /api/rooms/{id:guid}/sync",
         "POST /api/rooms/{id:guid}/presenter",
         "GET /api/rooms/{id:guid}/case-view",
