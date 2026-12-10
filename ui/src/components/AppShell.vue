@@ -10,6 +10,7 @@ import { useNewFeedback } from '../feedback/useNewFeedback';
 import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
+import { useSystemStatus } from '../session/useSystemStatus';
 import { adminFoldable, adminSectionOpen, isAdminPath, narrowQuery, phoneQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
 import BrandWordmark from './BrandWordmark.vue';
 import EnvLine from './EnvLine.vue';
@@ -32,6 +33,8 @@ const { unread: bellCounts } = useNotifications();
 const { count: newFeedback, refresh: refreshNewFeedback, forget: forgetNewFeedback } = useNewFeedback();
 const feedbackOpen = ref(false);
 const devOpen = ref(false);
+// MANLINK1: the address of the user manual (App:ManualUrl); no address, no menu entry.
+const manualUrl = computed(() => useSystemStatus().value.manualUrl ?? null);
 const mailpitUrl = import.meta.env.VITE_MAILPIT_URL ?? 'http://127.0.0.1:8025';
 
 const drawerOpen = ref(false);
@@ -248,6 +251,13 @@ onBeforeUnmount(() => {
           <RouterLink class="nav" active-class="on" to="/profile" data-testid="nav-profile">
             <Icon class="ic" name="person" /><span class="lab">{{ t('shell.nav.myProfile') }}</span>
           </RouterLink>
+          <!-- MANLINK1: the user manual, when the installation has set its address (App:ManualUrl); it opens in a new tab. -->
+          <a
+            v-if="manualUrl" class="nav" :href="manualUrl" target="_blank" rel="noopener" :title="t('shell.nav.manualTip')"
+            data-testid="nav-manual"
+          >
+            <Icon class="ic" name="description" /><span class="lab">{{ t('shell.nav.manual') }}</span>
+          </a>
 
           <template v-if="isAnyAdmin(me) || isDeveloper(me)">
             <button

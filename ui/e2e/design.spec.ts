@@ -57,14 +57,14 @@ test('phone landing: the sign-in button is above the fold at 390 × 800', async 
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
 });
 
-test('public header: the wordmark leads home; language and "Create account" in the tab, but not on the register page', async ({ page }) => {
+test('public header: the wordmark leads home; language, About and "Create account" in the tab, but not "Create account" on the register page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/login');
   const header = page.locator('header.pubbar');
 
   await expect(header.getByRole('link', { name: 'Create account' })).toBeVisible();
   await expect(header.getByTestId('language')).toBeVisible();
-  await expect(header.getByRole('link', { name: 'About' })).toHaveCount(0);
+  await expect(header.getByRole('link', { name: 'About' })).toBeVisible();
 
   await header.getByRole('link', { name: 'iPath' }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -74,12 +74,13 @@ test('public header: the wordmark leads home; language and "Create account" in t
   await expect(header.getByTestId('language')).toBeVisible();
 });
 
-test('public header on the phone: only the language right of the wordmark', async ({ page }) => {
+test('public header on the phone: the language and About right of the wordmark, no "Create account"', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const header = page.locator('header.pubbar');
 
   await expect(header.getByTestId('language')).toBeVisible();
+  await expect(header.getByRole('link', { name: 'About' })).toBeVisible();
   await expect(header.getByRole('link', { name: 'Create account' })).toBeHidden();
 });
 

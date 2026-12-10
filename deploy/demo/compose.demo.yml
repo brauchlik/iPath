@@ -22,5 +22,7 @@ services:
       Demo__SlidesFolder: /slides
       # ENV1: the name shown in the footer next to the version; set App__EnvironmentName in the .env to change it, or to empty for none.
       App__EnvironmentName: ${App__EnvironmentName-demo}
+      # MANLINK1: the address of the user manual (absolute http or https; empty: no link).
+      App__ManualUrl: ${App__ManualUrl:-}
     volumes:
       - ${IPATH_SLIDES_DIR:-/opt/ipath-demo/slides}:/slides:ro
