@@ -3,13 +3,10 @@ using iPath.Application.Communities;
 
 namespace iPath.Api.Tests.Communities;
 
-// CONVURL1: the Slide Converter's download page is offered only when the configuration holds a plain absolute http(s) address; anything else means "not configured".
+// CONVURL1/CONVURL2: the Slide Converter's download page is the project's own page unless configured; "none"/"null" or anything that is not a plain absolute http(s) address switches it off.
 public sealed class ConverterLinkTests
 {
     [Theory(Timeout = TestTimeouts.Flow)]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
     [InlineData("none")]
     [InlineData(" None ")]
     [InlineData("NULL")]
@@ -20,7 +17,13 @@ public sealed class ConverterLinkTests
     [InlineData("https://")]
     [InlineData("https://docs.example.org/a b")]
     [InlineData("https://docs.example.org/\nx")]
-    public void NotConfigured_IsNull(string? value) => ConverterLink.Resolve(value).Should().BeNull();
+    public void SwitchedOffOrInvalid_IsNull(string? value) => ConverterLink.Resolve(value).Should().BeNull();
+
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void NotSet_IsTheDefaultPage(string? value) => ConverterLink.Resolve(value).Should().Be(ConverterLink.Default);
 
     [Fact(Timeout = TestTimeouts.Flow)]
     public void TooLong_IsNull() => ConverterLink.Resolve("https://docs.example.org/" + new string('a', ConverterLink.MaxLength)).Should().BeNull();
