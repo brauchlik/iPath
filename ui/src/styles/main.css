@@ -79,7 +79,7 @@ a.util:hover { text-decoration: underline; color: var(--text-2); }
 .pvtag { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); font-weight: 700; margin: 0 0 10px; }
 .sbtn.dng { color: var(--bad); }
 .md-foot .grow { flex: 1; }
-.front-tool { margin: 0 0 10px; text-align: right; }
+.sechead .mini.icon-only { display: inline-flex; align-items: center; justify-content: center; padding: 2px 5px; }
 .front-block { margin-bottom: 20px; }
 .front-block .intro { margin: 10px 0 0; color: var(--text-2); line-height: 1.55; }
 .cpage { max-width: 720px; }
@@ -1341,12 +1341,23 @@ textarea.inp.autogrow { min-height: 40px; resize: none; overflow-y: hidden; }
 /* UIMOB1 (5): touch-sized controls. On a screen that is touched (pointer: coarse, not a width) every button and button-like control is at least 44 px high, an icon button 44 x 44, and neighbouring
    buttons are 8 px apart. A mouse keeps the compact sizes. Text links inside running text (a, .link, .linkbtn) are not touched. The segments, the group toolbar and the room toolbar keep
    their joined or measured layout; their buttons only get taller (the toolbar re-measures and shows the rest behind its "+n"). */
+@media (max-width: 760px) {
+  /* UIMOB4: the signed-in home page on a phone shows Intro, My communities, News (the columns dissolve into one list; the status notes stay on top). */
+  .hgrid { gap: 16px; }
+  .hgrid > div { display: contents; }
+  .hgrid .front-block { order: 1; margin-bottom: 0; }
+  .hgrid .side-card { order: 2; margin-bottom: 0; }
+  .hgrid .news { order: 3; }
+  .hgrid .side-card.meanwhile { order: 4; }
+}
+
 @media (pointer: coarse) {
   .btn, .sbtn, .wbtn, .mini, .chip, .seg button { min-height: 44px; }
   .sbtn, .wbtn, .mini { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   .sbtn { margin: 4px 0; }
   .ib, .md-x, .tb, .bn, .rtb, .rtb.small, .pw .eye { min-width: 44px; min-height: 44px; }
   .ib, .md-x { width: 44px; height: 44px; }
+  .sechead .mini.icon-only { min-height: 32px; min-width: 32px; }
   .toolbar { gap: 8px; row-gap: 8px; }
   .filters, .pfoot, .md-foot { gap: 8px; }
 }

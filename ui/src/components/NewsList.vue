@@ -114,7 +114,7 @@ watch(locale, async () => {
     <h2 id="news-heading" class="sechead">
       {{ t('news.title') }}
       <span class="grow" />
-      <button v-if="admin" type="button" class="mini" data-testid="news-add" @click="editing = 'new'"><Icon name="add" size="16" /> {{ t('news.addNews') }}</button>
+      <button v-if="admin" type="button" class="mini icon-only" data-testid="news-add" :aria-label="t('news.addNews')" :title="t('news.addNews')" @click="editing = 'new'"><Icon name="add" size="16" /></button>
     </h2>
     <p v-if="pinFailed" class="note bad" role="alert" data-testid="news-pin-failed">{{ t('content.error.Conflict.Concurrency') }}</p>
     <p v-if="status === 'error'" class="empty" data-testid="news-error">{{ t('common.error.generic') }}</p>

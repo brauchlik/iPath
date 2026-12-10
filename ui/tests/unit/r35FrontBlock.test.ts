@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App } from 'vue';
+import { createI18n } from 'vue-i18n';
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const getContentPage = vi.fn();
@@ -14,7 +15,7 @@ async function mount() {
   const root = document.createElement('div');
   document.body.append(root);
   const app = createApp(FrontPageBlock);
-  app.mount(root);
+  app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } })).mount(root);
   mounted.push({ app, root });
   await flushPromises();
   return root;

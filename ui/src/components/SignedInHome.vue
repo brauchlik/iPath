@@ -57,8 +57,7 @@ const communities = computed(() => {
           <div v-if="!me.profile.completeness.complete" class="note" data-testid="profile-incomplete">
             <Icon name="info" size="20" /><span>{{ t('shell.home.profileIncomplete') }}</span>
           </div>
-          <FrontPageBlock />
-          <p v-if="isSystemAdmin(me)" class="front-tool"><RouterLink class="mini" to="/admin/content/front" data-testid="edit-front"><Icon name="edit" size="16" /> {{ t('news.editFront') }}</RouterLink></p>
+          <FrontPageBlock :editable="isSystemAdmin(me)" />
           <NewsList :admin="isSystemAdmin(me)" :limit="5" />
         </div>
         <div>
@@ -90,7 +89,7 @@ const communities = computed(() => {
             </ul>
             <p v-else>{{ t('shell.home.noCommunities') }}</p>
           </section>
-          <section v-if="me.pendingApplications.length > 0" class="side-card" aria-labelledby="meanwhile-heading">
+          <section v-if="me.pendingApplications.length > 0" class="side-card meanwhile" aria-labelledby="meanwhile-heading">
             <h2 id="meanwhile-heading" class="sechead">{{ t('shell.home.meanwhile') }}</h2>
             <p>{{ t('shell.home.meanwhileText') }}</p>
           </section>
