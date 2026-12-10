@@ -249,7 +249,7 @@ public abstract class NotificationSubscriptionTests(ApiFactory factory)
 
         await _factory.AddGroupMemberAsync(group, member.Id, Ct);
         var back = (await SubscriptionsAsync(member)).Single(s => s.GroupId == group);
-        back.Should().BeEquivalentTo(new { IsDefault = false, DailySummary = true, Sources = new NotificationSourcesDto(false, false, true) });
+        back.Should().BeEquivalentTo(new { IsDefault = false, DailySummary = true, Sources = new NotificationSourcesDto(false, false, true, CommentOnAnyCaseMail: false, CommentOnMyCaseMail: false) });
         var again = await PublishAsync(sender, group, null);
         (await RowsOfAsync(member, again)).Should().BeEmpty("New case is still off");
     }
@@ -284,7 +284,7 @@ public abstract class NotificationSubscriptionTests(ApiFactory factory)
         items.Should().ContainSingle(s => s.GroupId == group).Which.Should().BeEquivalentTo(new
         {
             IsDefault = true,
-            Sources = new NotificationSourcesDto(true, false, true),
+            Sources = new NotificationSourcesDto(true, false, true, CommentOnAnyCaseMail: false, CommentOnMyCaseMail: false),
             UseProfileFilter = true,
             FilterCodes = Array.Empty<string>(),
             EffectiveFilterCodes = new[] { "C34" },
@@ -304,7 +304,7 @@ public abstract class NotificationSubscriptionTests(ApiFactory factory)
         saved.Should().BeEquivalentTo(new
         {
             GroupId = group,
-            Sources = new NotificationSourcesDto(true, true, false),
+            Sources = new NotificationSourcesDto(true, true, false, CommentOnAnyCaseMail: false, CommentOnMyCaseMail: false),
             UseProfileFilter = false,
             FilterCodes = new[] { "C34.1", "C18" },
             EffectiveFilterCodes = new[] { "C34.1", "C18" },

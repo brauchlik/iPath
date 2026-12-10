@@ -10,7 +10,7 @@ import BodySiteChips from '../questionnaires/BodySiteChips.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 import ModalDialog from './ModalDialog.vue';
 
-// NOTIF1: what one group tells me: the sources, the body-site filter (my default or an own list) and the daily summary. Save saves at once and closes
+// NOTIF1: what one group tells me: the sources (NOTIF3/NOTIF5: each event in the app and by e-mail), the body-site filter (my default or an own list) and the daily summary. Save saves at once and closes
 // the dialog (as the membership dialog does). The one reusable dialog: the group page and the "My notification settings" page open this one.
 const props = defineProps<{ groupId: string; groupName: string }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
@@ -22,6 +22,9 @@ const anyComment = ref(false);
 const myComment = ref(true);
 // NOTIF3: the e-mail channel (off unless the person or the profile default switched it on). The bell switches above are the app channel.
 const newCaseMail = ref(false);
+// NOTIF5: the e-mail for a new comment (any case of the group, my case): the group's own choice, off unless switched on (no profile default).
+const anyCommentMail = ref(false);
+const myCommentMail = ref(false);
 // NOTIF4: the case description in the mail (on unless the person or the profile default switched it off; counts only while the community allows it).
 const newCaseContent = ref(true);
 const useProfile = ref(true);
@@ -45,6 +48,8 @@ async function load() {
   anyComment.value = found.sources.commentOnAnyCase;
   myComment.value = found.sources.commentOnMyCase;
   newCaseMail.value = found.sources.newCaseMail;
+  anyCommentMail.value = found.sources.commentOnAnyCaseMail ?? false;
+  myCommentMail.value = found.sources.commentOnMyCaseMail ?? false;
   newCaseContent.value = found.sources.newCaseContent;
   useProfile.value = found.useProfileFilter;
   codes.value = [...found.filterCodes];
@@ -61,7 +66,8 @@ async function save(close: () => void) {
   saving.value = true;
   failed.value = false;
   const result = await putGroupSubscription(props.groupId, {
-    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value, newCaseMail: newCaseMail.value, newCaseContent: newCaseContent.value },
+    sources: { newCase: newCase.value, commentOnAnyCase: anyComment.value, commentOnMyCase: myComment.value, newCaseMail: newCaseMail.value, newCaseContent: newCaseContent.value,
+      commentOnAnyCaseMail: anyCommentMail.value, commentOnMyCaseMail: myCommentMail.value },
     mailUsesProfile: item.value ? mailUsesProfile(item.value, newCaseMail.value) : true,
     contentUsesProfile: item.value ? contentUsesProfile(item.value, newCaseContent.value) : true,
     useProfileFilter: useProfile.value,
@@ -113,12 +119,12 @@ onMounted(load);
         <div class="chrow">
           <span class="chlab">{{ t('notif.source.commentOnAnyCase') }}</span>
           <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="anyComment" :label="`${t('notif.source.commentOnAnyCase')}: ${t('notif.channel.app')}`" testid="sub-any-comment" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
-          <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="anyCommentMail" :label="`${t('notif.source.commentOnAnyCase')}: ${t('notif.channel.mail')}`" testid="sub-any-comment-mail" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
         </div>
         <div class="chrow">
           <span class="chlab">{{ t('notif.source.commentOnMyCase') }}</span>
           <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="myComment" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.app')}`" testid="sub-my-comment" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
-          <span class="chcell none">{{ t('notif.channel.noMail') }}</span>
+          <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="myCommentMail" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.mail')}`" testid="sub-my-comment-mail" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
         </div>
         <p class="hint" data-testid="sub-mail-hint">{{ item.mailUsesProfile && newCaseMail === item.sources.newCaseMail ? t(newCaseMail ? 'notif.mail.followsOn' : 'notif.mail.followsOff') : t('notif.mail.own') }}</p>
         <p class="hint">{{ t('notif.channel.hint') }}</p>

@@ -25,6 +25,16 @@ public enum NotificationSources
     NewCaseContent = 32,
 
     NewCaseContentOwn = 64,
+
+    // NOTIF5: an e-mail (beside the bell row) for a new comment on any case of the group, and for a new comment on my case. Opt-in, and unlike the new-case mail there is
+    // no profile default: the mail goes out only while the row carries both bits of the pair (the choice and its "own" marker), so a row written before NOTIF5 reads as off.
+    CommentOnAnyCaseMail = 128,
+
+    CommentOnAnyCaseMailOwn = 256,
+
+    CommentOnMyCaseMail = 512,
+
+    CommentOnMyCaseMailOwn = 1024,
 }
 
 public static class NotificationFilterErrors
@@ -142,6 +152,11 @@ public sealed class GroupSubscription : AuditableEntity
     // NOTIF4: the two description bits together.
     public const NotificationSources ContentSources = NotificationSources.NewCaseContent | NotificationSources.NewCaseContentOwn;
 
+    // NOTIF5: the two bits of each comment e-mail together.
+    public const NotificationSources AnyCommentMailSources = NotificationSources.CommentOnAnyCaseMail | NotificationSources.CommentOnAnyCaseMailOwn;
+
+    public const NotificationSources MyCommentMailSources = NotificationSources.CommentOnMyCaseMail | NotificationSources.CommentOnMyCaseMailOwn;
+
     // The bell defaults. The mail bits are deliberately not here (NOTIF3: e-mail is opt-in).
     public const NotificationSources DefaultSources = NotificationSources.NewCase | NotificationSources.CommentOnMyCase;
 
@@ -193,6 +208,12 @@ public sealed class GroupSubscription : AuditableEntity
         rowSources is { } sources && sources.HasFlag(NotificationSources.NewCaseContentOwn)
             ? (sources.HasFlag(NotificationSources.NewCaseContent), false)
             : (profileOn, true);
+
+    // NOTIF5: the comment e-mails: on only while the row carries the pair (choice and marker); no row, or a row without the pair, is off (no profile default).
+    public static bool CommentMailOn(NotificationSources? rowSources, NotificationSources pair) => rowSources is { } sources && (sources & pair) == pair;
+
+    // NOTIF5: the bits a request stores for one comment e-mail: on is the pair, off is nothing (off and "never chose" read the same, so an off stores no row by itself).
+    public static NotificationSources CommentMailBits(bool on, NotificationSources pair) => on ? pair : NotificationSources.None;
 
     public static GroupSubscription Create(Guid id, Guid userId, Guid groupId) => new(id, userId, groupId);
 

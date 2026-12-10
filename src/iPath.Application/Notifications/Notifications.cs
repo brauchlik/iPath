@@ -405,7 +405,10 @@ public static class SendMessageHandler
 // and body-site filter); a person who is none of the N1a recipients is never a candidate.
 internal static class CaseNotifications
 {
-    public static async Task OnCommentAsync(IAppDbContext db, UserManager<User> users, Case @case, Comment comment, DateTimeOffset now, CancellationToken ct)
+    // NOTIF5: the e-mail channel of the same event. Its recipients are found by exactly the rules of the bell rows (the owner told only when OwnerMayBeToldAsync holds, the
+    // "any case" people only for a published case and only while they are effective members who can act, never the author, the body-site filter), with the e-mail bits in
+    // place of the bell bits; CommentMailer adds the mail's own guards. The owner who is both an "any case" and a "my case" person is one recipient, so one mail.
+    public static async Task OnCommentAsync(IAppDbContext db, UserManager<User> users, CommentMailer mailer, Case @case, Comment comment, DateTimeOffset now, CancellationToken ct)
     {
         if (@case.CommentsHiddenUntilOwnComment)
         {
@@ -417,13 +420,19 @@ internal static class CaseNotifications
         var ownerMayHear = ownerId != authorId && await OwnerMayBeToldAsync(db, users, @case, ct);
         var settings = await RecipientSettings.LoadAsync(db, @case.GroupId, [ownerId], ct);
         var recipients = new List<Guid>();
+        var mailed = new List<Guid>();
         if (ownerMayHear && settings.GetsComment(ownerId, true, @case.BodySiteCode))
         {
             recipients.Add(ownerId);
         }
 
-        // The group's people who asked for every comment: effective members who can act, and only for a case its members see (published).
-        var wanting = settings.WantingAnyComment().Where(id => id != authorId && id != ownerId).ToList();
+        if (ownerMayHear && settings.GetsCommentMail(ownerId, true, @case.BodySiteCode))
+        {
+            mailed.Add(ownerId);
+        }
+
+        // The group's people who asked for every comment (bell or e-mail): effective members who can act, and only for a case its members see (published).
+        var wanting = settings.WantingAnyComment().Concat(settings.WantingAnyCommentMail()).Where(id => id != authorId && id != ownerId).Distinct().ToList();
         if (@case.State == CaseState.Published && wanting.Count > 0)
         {
             var members = EffectiveMembers.Pairs(db).Where(p => p.GroupId == @case.GroupId).Select(p => p.UserId);
@@ -432,12 +441,15 @@ internal static class CaseNotifications
                 .Select(u => u.Id)
                 .ToListAsync(ct);
             recipients.AddRange(others.Where(id => settings.GetsComment(id, false, @case.BodySiteCode)));
+            mailed.AddRange(others.Where(id => settings.GetsCommentMail(id, false, @case.BodySiteCode)));
         }
 
         foreach (var recipient in recipients)
         {
             db.Notifications.Add(Notification.CaseComment(Guid.CreateVersion7(now), recipient, authorId, @case.Id, now));
         }
+
+        await mailer.QueueAsync(db, users, settings, @case, comment, mailed, recipients.ToHashSet(), ownerMayHear, now, ct);
     }
 
     // The N1a checks for the owner: can act, not banned in the case's group or community, still sees the case.

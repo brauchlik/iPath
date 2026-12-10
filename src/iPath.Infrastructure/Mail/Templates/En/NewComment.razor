@@ -1,0 +1,39 @@
+@inherits MailTemplate<NewCommentMail>
+@preservewhitespace true
+@{
+    // NOTIF5: the subject is built by NewCommentSubject from the parts the model holds (each only when its community setting allowed it). The body names who commented only when
+    // the model carries the name, else "A colleague", and holds the one link to the case and, when the model carries it (community allows, the person wants it, the person may see the
+    // case), the comment's text as PLAIN TEXT: the HTML part writes it escaped, line by line, never as markup, and makes no link of it.
+    var who = Model.Author ?? "A colleague";
+    var lines = string.IsNullOrEmpty(Model.Text) ? Array.Empty<string>() : Model.Text.Split('\n');
+    var openLine = (lines.Length == 0 ? "" : Model.Text + "\n\n") + "Open the case: " + Model.Link;
+}
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>@NewCommentSubject.Build("en", Model)</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>@who commented on a case in the group @Model.GroupName (@Model.CommunityName).</p>
+            @if (lines.Length > 0)
+            {
+                <p>@foreach (var line in lines)
+                {
+                    <span>@line</span><br />
+                }</p>
+            }
+            <p><a href="@Model.Link">Open the case</a></p>
+            <p>You get this mail because you asked for e-mails about new comments in this group. You can change that, or choose a daily summary instead, in your <a href="@Model.SettingsLink">notification settings</a>.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>@who commented on a case in the group @Model.GroupName (@Model.CommunityName).
+
+@openLine
+
+You get this mail because you asked for e-mails about new comments in this group. You can change that, or choose a daily summary instead, in your notification settings: @Model.SettingsLink</text>
+        break;
+}

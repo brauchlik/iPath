@@ -72,13 +72,15 @@ describe('contentUsesProfile', () => {
 
 // GRPBELL1: the group page's bell is on when any source is on in any channel.
 describe('anySourceOn', () => {
-  const off = { newCase: false, commentOnAnyCase: false, commentOnMyCase: false, newCaseMail: false, newCaseContent: true };
+  const off = { newCase: false, commentOnAnyCase: false, commentOnMyCase: false, newCaseMail: false, newCaseContent: true, commentOnAnyCaseMail: false, commentOnMyCaseMail: false };
   it.each([
     ['none', off, false],
     ['bell new case', { ...off, newCase: true }, true],
     ['bell any comment', { ...off, commentOnAnyCase: true }, true],
     ['bell my comment', { ...off, commentOnMyCase: true }, true],
     ['mail only', { ...off, newCaseMail: true }, true],
+    ['NOTIF5 comment mail on any case only', { ...off, commentOnAnyCaseMail: true }, true],
+    ['NOTIF5 comment mail on my case only', { ...off, commentOnMyCaseMail: true }, true],
     ['case description in the mail alone is no source', { ...off, newCaseContent: true }, false],
   ])('anySourceOn_%s_is%s', (_name, sources, expected) => {
     expect(anySourceOn(sources)).toBe(expected);

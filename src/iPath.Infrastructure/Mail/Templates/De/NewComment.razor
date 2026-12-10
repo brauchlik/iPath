@@ -1,0 +1,39 @@
+@inherits MailTemplate<NewCommentMail>
+@preservewhitespace true
+@{
+    // NOTIF5: the subject is built by NewCommentSubject from the parts the model holds (each only when its community setting allowed it). The body names who commented only when
+    // the model carries the name, else "Eine Kollegin oder ein Kollege", and holds the one link to the case and, when the model carries it (community allows, the person wants it, the person may see the
+    // case), the comment's text as PLAIN TEXT: the HTML part writes it escaped, line by line, never as markup, and makes no link of it.
+    var who = Model.Author ?? "Eine Kollegin oder ein Kollege";
+    var lines = string.IsNullOrEmpty(Model.Text) ? Array.Empty<string>() : Model.Text.Split('\n');
+    var openLine = (lines.Length == 0 ? "" : Model.Text + "\n\n") + "Fall öffnen: " + Model.Link;
+}
+@switch (Part)
+{
+    case MailPart.Subject:
+        <text>@NewCommentSubject.Build("de", Model)</text>
+        break;
+    case MailPart.Html:
+        <html>
+        <body>
+            <p>@who hat einen Fall in der Gruppe @Model.GroupName (@Model.CommunityName) kommentiert.</p>
+            @if (lines.Length > 0)
+            {
+                <p>@foreach (var line in lines)
+                {
+                    <span>@line</span><br />
+                }</p>
+            }
+            <p><a href="@Model.Link">Fall öffnen</a></p>
+            <p>Sie erhalten diese Mail, weil Sie E-Mails zu neuen Kommentaren in dieser Gruppe gewählt haben. Das können Sie ändern oder stattdessen eine tägliche Zusammenfassung wählen, in Ihren <a href="@Model.SettingsLink">Benachrichtigungseinstellungen</a>.</p>
+        </body>
+        </html>
+        break;
+    default:
+        <text>@who hat einen Fall in der Gruppe @Model.GroupName (@Model.CommunityName) kommentiert.
+
+@openLine
+
+Sie erhalten diese Mail, weil Sie E-Mails zu neuen Kommentaren in dieser Gruppe gewählt haben. Das können Sie ändern oder stattdessen eine tägliche Zusammenfassung wählen, in Ihren Benachrichtigungseinstellungen: @Model.SettingsLink</text>
+        break;
+}

@@ -101,8 +101,8 @@ public abstract class CommentDraftTests(ApiFactory factory)
         var b = second.ServiceProvider.GetRequiredService<iPath.Infrastructure.Persistence.AppDbContext>();
         var usersA = first.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<iPath.Application.Accounts.User>>();
         var usersB = second.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<iPath.Application.Accounts.User>>();
-        (await CommentPublication.RunAsync(a, usersA, first.ServiceProvider.GetRequiredService<iPath.Application.TaskAssignments.TaskMailer>(), draft.Id, now, Ct)).Should().BeTrue();
-        (await CommentPublication.RunAsync(b, usersB, second.ServiceProvider.GetRequiredService<iPath.Application.TaskAssignments.TaskMailer>(), draft.Id, now, Ct)).Should().BeTrue();
+        (await CommentPublication.RunAsync(a, usersA, first.ServiceProvider.GetRequiredService<iPath.Application.TaskAssignments.TaskMailer>(), first.ServiceProvider.GetRequiredService<iPath.Application.Notifications.CommentMailer>(), draft.Id, now, Ct)).Should().BeTrue();
+        (await CommentPublication.RunAsync(b, usersB, second.ServiceProvider.GetRequiredService<iPath.Application.TaskAssignments.TaskMailer>(), second.ServiceProvider.GetRequiredService<iPath.Application.Notifications.CommentMailer>(), draft.Id, now, Ct)).Should().BeTrue();
 
         await a.SaveChangesAsync(Ct);
         var act = () => b.SaveChangesAsync(Ct);

@@ -1,5 +1,6 @@
 using iPath.Application.Accounts;
 using iPath.Application.Cases;
+using iPath.Application.Notifications;
 using iPath.Application.TaskAssignments;
 using iPath.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -42,7 +43,7 @@ public sealed class CommentPublicationJob(IServiceScopeFactory scopes, TimeProvi
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-                if (await CommentPublication.RunAsync(db, users, scope.ServiceProvider.GetRequiredService<TaskMailer>(), id, now, ct))
+                if (await CommentPublication.RunAsync(db, users, scope.ServiceProvider.GetRequiredService<TaskMailer>(), scope.ServiceProvider.GetRequiredService<CommentMailer>(), id, now, ct))
                 {
                     await db.SaveChangesAsync(ct);
                     notified++;

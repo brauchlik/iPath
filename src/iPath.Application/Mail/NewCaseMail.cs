@@ -52,6 +52,12 @@ public static class NewCaseSubject
             "fr" => ("Nouveau cas :", "Nouveau cas dans "),
             _ => ("New case:", "New case in "),
         };
+        return Compose(lead, noDetails, groupName, title, bodySite, bodySiteCode, material);
+    }
+
+    // NOTIF5: the same line with other lead words (the new-comment mail: "New comment: ..."), so both subjects follow one rule.
+    internal static string Compose(string lead, string noDetails, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material)
+    {
         var region = Region(MailSafeText.Clean(bodySite), MailSafeText.Clean(bodySiteCode));
         var rest = new[] { region, MailSafeText.Clean(material) }.Where(p => p is not null).Select(p => p!).ToList();
         var cleanTitle = MailSafeText.Clean(title, TitleMaxLength);

@@ -17,7 +17,16 @@ namespace iPath.Application.Notifications;
 // use the profile default (SetGroupSubscription.MailUsesProfile).
 // NOTIF4: NewCaseContent is "include the case description in the mail"; like NewCaseMail it is the value that counts in an answer (the group's own choice, or the profile
 // default) and the group's own choice in a request (read only when SetGroupSubscription.ContentUsesProfile is false).
-public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase, bool CommentOnMyCase, bool NewCaseMail = false, bool NewCaseContent = MailContentDefaults.UserIncludesCaseContent)
+// NOTIF5: CommentOnAnyCaseMail and CommentOnMyCaseMail are "an e-mail for a new comment on any case of this group" and "... on my case", the group's own choice only (no
+// profile default: false is off). An answer always carries both; in a request null (left out) keeps the stored choice, as an older client's save must not drop it.
+public sealed record NotificationSourcesDto(
+    bool NewCase,
+    bool CommentOnAnyCase,
+    bool CommentOnMyCase,
+    bool NewCaseMail = false,
+    bool NewCaseContent = MailContentDefaults.UserIncludesCaseContent,
+    bool? CommentOnAnyCaseMail = null,
+    bool? CommentOnMyCaseMail = null)
 {
     // The bell bits; the mail and description bits are read by the caller (GroupSubscriptions), which knows the profile defaults.
     public static NotificationSourcesDto Of(NotificationSources sources) => new(
@@ -25,7 +34,9 @@ public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase,
         sources.HasFlag(NotificationSources.CommentOnAnyCase),
         sources.HasFlag(NotificationSources.CommentOnMyCase),
         sources.HasFlag(NotificationSources.NewCaseMail),
-        sources.HasFlag(NotificationSources.NewCaseContent));
+        sources.HasFlag(NotificationSources.NewCaseContent),
+        GroupSubscription.CommentMailOn(sources, GroupSubscription.AnyCommentMailSources),
+        GroupSubscription.CommentMailOn(sources, GroupSubscription.MyCommentMailSources));
 
     // The bell bits only; the e-mail channel's bits come from MailFlags and ContentFlags.
     public NotificationSources ToFlags() =>
@@ -39,6 +50,11 @@ public sealed record NotificationSourcesDto(bool NewCase, bool CommentOnAnyCase,
 
     public NotificationSources ContentFlags(bool usesProfile) =>
         usesProfile ? 0 : NotificationSources.NewCaseContentOwn | (NewCaseContent ? NotificationSources.NewCaseContent : 0);
+
+    // NOTIF5: the comment e-mail bits of a request; a field left out keeps the stored row's bits of that event.
+    public NotificationSources CommentMailFlags(NotificationSources stored) =>
+        (CommentOnAnyCaseMail is { } any ? GroupSubscription.CommentMailBits(any, GroupSubscription.AnyCommentMailSources) : stored & GroupSubscription.AnyCommentMailSources)
+        | (CommentOnMyCaseMail is { } mine ? GroupSubscription.CommentMailBits(mine, GroupSubscription.MyCommentMailSources) : stored & GroupSubscription.MyCommentMailSources);
 }
 
 // ProfileVersion: the profile's version token after this call (a save moves it), so the profile form needs no reload.
@@ -302,6 +318,7 @@ public static class ListMyGroupSubscriptionsHandler
 // NOTIF3: MailUsesProfile (default true) says the e-mail for new cases follows the profile default; false makes Sources.NewCaseMail the group's own choice,
 // which beats the profile default (on or off). Left out, the stored row's own mail choice stays as it is (an older client's bell-only save keeps it); a body
 // without Sources is the reset and follows the profile. A row exists only while something differs from the defaults, so an own mail choice (even "off") keeps one.
+// NOTIF5: Sources.CommentOnAnyCaseMail and Sources.CommentOnMyCaseMail are the group's own comment e-mail choices (no profile default); each one left out keeps its stored bits.
 // NOTIF4: ContentUsesProfile / Sources.NewCaseContent are the same pair for "include the case description in the mail" (the omitted-field rule applies to each pair on its own:
 // a request that names only one of them leaves the other's stored bits as they are). The community's switch is not set here: while it is off the choice is kept and ignored.
 public sealed record SetGroupSubscription(
@@ -360,7 +377,8 @@ public static class SetGroupSubscriptionHandler
             var stored = row?.Sources ?? NotificationSources.None;
             sources = command.Sources.ToFlags()
                 | (command.MailUsesProfile is { } mailUsesProfile ? command.Sources.MailFlags(mailUsesProfile) : stored & GroupSubscription.MailSources)
-                | (command.ContentUsesProfile is { } contentUsesProfile ? command.Sources.ContentFlags(contentUsesProfile) : stored & GroupSubscription.ContentSources);
+                | (command.ContentUsesProfile is { } contentUsesProfile ? command.Sources.ContentFlags(contentUsesProfile) : stored & GroupSubscription.ContentSources)
+                | command.Sources.CommentMailFlags(stored);
         }
 
         var useProfile = command.UseProfileFilter ?? true;
@@ -471,6 +489,9 @@ internal sealed class RecipientSettings(
     // Rows of the group whose person asked for comments on any case: candidates beside the owner.
     public IEnumerable<Guid> WantingAnyComment() => rows.Values.Where(s => s.Sources.HasFlag(NotificationSources.CommentOnAnyCase)).Select(s => s.UserId);
 
+    // NOTIF5: the same for the e-mail of a comment on any case (only a row can carry it: there is no profile default).
+    public IEnumerable<Guid> WantingAnyCommentMail() => rows.Values.Where(s => GroupSubscription.CommentMailOn(s.Sources, GroupSubscription.AnyCommentMailSources)).Select(s => s.UserId);
+
     public NotificationSources SourcesOf(Guid userId) => rows.TryGetValue(userId, out var row) ? row.Sources : GroupSubscription.DefaultSources;
 
     private string[] FilterOf(Guid userId) =>
@@ -515,5 +536,14 @@ internal sealed class RecipientSettings(
         var sources = SourcesOf(userId);
         return (isOwner && sources.HasFlag(NotificationSources.CommentOnMyCase))
             || (sources.HasFlag(NotificationSources.CommentOnAnyCase) && BodySiteFilter.Passes(FilterOf(userId), caseBodySite));
+    }
+
+    // NOTIF5: the e-mail channel of the comment events: the same rule as GetsComment (the owner's "my case" unfiltered, "any case" through the body-site filter, no case-type
+    // filter), with the e-mail bits in place of the bell bits. Opt-in only: no row, no mail.
+    public bool GetsCommentMail(Guid userId, bool isOwner, string? caseBodySite)
+    {
+        var sources = rows.TryGetValue(userId, out var row) ? row.Sources : (NotificationSources?)null;
+        return (isOwner && GroupSubscription.CommentMailOn(sources, GroupSubscription.MyCommentMailSources))
+            || (GroupSubscription.CommentMailOn(sources, GroupSubscription.AnyCommentMailSources) && BodySiteFilter.Passes(FilterOf(userId), caseBodySite));
     }
 }
