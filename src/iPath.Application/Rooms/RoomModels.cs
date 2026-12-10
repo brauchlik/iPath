@@ -226,9 +226,12 @@ public sealed record RoomChatRequest(string? Text)
     public override string ToString() => nameof(RoomChatRequest);
 }
 
-public static class RoomChatText
+public static partial class RoomChatText
 {
-    // Line breaks become "\n"; every other control character goes; the text is trimmed. Length and emptiness are checked on the result.
+    // Line breaks become "\n"; every other control character goes, and so do the invisible ones that could hide or reorder text: the bidi
+    // embeddings, overrides and isolates (U+202A-202E, U+2066-2069), zero-width space and BOM (U+200B, U+FEFF), the line and paragraph separators
+    // (U+2028, U+2029). The zero-width joiner and variation selectors stay (emoji). More than two line breaks in a row become two; the text is trimmed.
+    // Length and emptiness are checked on the result, so a message of invisible characters only is empty.
     public static string Clean(string? text)
     {
         if (string.IsNullOrEmpty(text))
@@ -240,14 +243,19 @@ public static class RoomChatText
         var kept = new System.Text.StringBuilder(normalized.Length);
         foreach (var c in normalized)
         {
-            if (c == '\n' || !char.IsControl(c))
+            if (c == '\n' || !(char.IsControl(c) || IsInvisible(c)))
             {
                 kept.Append(c);
             }
         }
 
-        return kept.ToString().Trim();
+        return ExtraLineBreaks().Replace(kept.ToString(), "\n\n").Trim();
     }
+
+    private static bool IsInvisible(char c) => c is (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069') or '\u200B' or '\uFEFF' or '\u2028' or '\u2029';
+
+    [System.Text.RegularExpressions.GeneratedRegex("\n{3,}")]
+    private static partial System.Text.RegularExpressions.Regex ExtraLineBreaks();
 }
 
 public sealed record MyRoomDto(Guid RoomId, Guid? CaseId, DateTimeOffset CreatedOn);

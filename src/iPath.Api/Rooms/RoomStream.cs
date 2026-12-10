@@ -17,6 +17,13 @@ public static class RoomStream
     // What the browser gets as "event: signal": who sent it, what kind, and the opaque text (the stream never looks into it).
     private sealed record SignalEvent(Guid From, string Kind, string Data);
 
+    // ROOMCHAT1: what the browser gets as "event: chat". Replay: the message was in the room before this stream opened (its history), so a page
+    // does not count it as unread on its first stream.
+    private sealed record ChatEvent(Guid Id, Guid MemberId, string? Name, int? GuestNo, string Text, DateTimeOffset SentAt, bool Replay)
+    {
+        public override string ToString() => nameof(ChatEvent);
+    }
+
     private const int RetryMilliseconds = 5000;
 
     public static async Task<IResult> RunAsync(Guid id, HttpContext http, RoomCallers callers, RoomStore store, TimeProvider time, CancellationToken ct)
@@ -110,9 +117,10 @@ public static class RoomStream
                 }
 
                 // ROOMCHAT1: chat messages after the snapshot (a new stream's first write carries the snapshot, then the chat so far).
-                foreach (var message in subscription.TakeChat())
+                foreach (var (message, replay) in subscription.TakeChat())
                 {
-                    text.Append("event: chat\ndata: ").Append(JsonSerializer.Serialize(message, JsonSerializerOptions.Web)).Append("\n\n");
+                    var chat = new ChatEvent(message.Id, message.MemberId, message.Name, message.GuestNo, message.Text, message.SentAt, replay);
+                    text.Append("event: chat\ndata: ").Append(JsonSerializer.Serialize(chat, JsonSerializerOptions.Web)).Append("\n\n");
                 }
 
                 if (text.Length > 0)

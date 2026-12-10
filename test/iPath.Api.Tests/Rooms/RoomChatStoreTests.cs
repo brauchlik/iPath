@@ -41,7 +41,7 @@ public sealed class RoomChatStoreTests
         sent.Text.Should().Be("hello\nthere!", "line breaks stay, other control characters go, the text is trimmed");
         store.SendChat(room, owner, "<b>hi</b>").Value.Name.Should().Be("Owner");
 
-        stream.TakeChat().Select(m => m.Text).Should().Equal("hello\nthere!", "<b>hi</b>");
+        stream.TakeChat().Select(m => m.Message.Text).Should().Equal("hello\nthere!", "<b>hi</b>");
         stream.TakeChat().Should().BeEmpty("a stream gets each message once");
     }
 
@@ -98,8 +98,11 @@ public sealed class RoomChatStoreTests
         var late = store.Subscribe(room, User(lateId)).Value;
         var seen = late.TakeChat();
         seen.Should().HaveCount(RoomOptions.ChatMaxMessages);
-        seen[0].Text.Should().Be("m3", "the oldest go first");
-        seen[^1].Text.Should().Be($"m{total - 1}");
+        seen[0].Message.Text.Should().Be("m3", "the oldest go first");
+        seen[^1].Message.Text.Should().Be($"m{total - 1}");
+        seen.Should().OnlyContain(m => m.Replay, "what was there before the stream opened is its replay");
+        store.SendChat(room, owner, "live").IsSuccess.Should().BeTrue();
+        late.TakeChat().Should().ContainSingle().Which.Replay.Should().BeFalse("a message sent while the stream is open is not a replay");
 
         store.Close(room, owner).IsSuccess.Should().BeTrue();
         late.TakeChat().Should().BeEmpty();
@@ -115,6 +118,50 @@ public sealed class RoomChatStoreTests
 
         store.SendChat(room, owner, "after you left").IsSuccess.Should().BeTrue();
         guestStream.TakeChat().Should().BeEmpty();
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Chat_OfAnotherRoom_NeverReachesAStream()
+    {
+        var (store, roomA, _, guestA, _, _) = Scene();
+        var streamA = store.Subscribe(roomA, guestA).Value;
+        var ownerB = Guid.NewGuid();
+        var roomB = store.Create(ownerB, "stamp", "Owner B", Guid.NewGuid(), Guid.NewGuid(), [], null).Value.RoomId;
+        store.Subscribe(roomB, User(ownerB)).IsSuccess.Should().BeTrue();
+
+        store.SendChat(roomB, User(ownerB), "only for room B").IsSuccess.Should().BeTrue();
+        streamA.TakeChat().Should().BeEmpty();
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Chat_StopsForAUserRemovedEverywhere_BanOrSignOut()
+    {
+        var (store, room, owner, _, _, token) = Scene();
+        var userId = Guid.NewGuid();
+        store.Join(room, token, User(userId), "Removed").IsSuccess.Should().BeTrue();
+        var stream = store.Subscribe(room, User(userId)).Value;
+        store.RemoveUser(userId);
+
+        store.SendChat(room, owner, "after the ban").IsSuccess.Should().BeTrue();
+        stream.TakeChat().Should().BeEmpty();
+        store.SendChat(room, User(userId), "may I?").Error.Should().Be(RoomErrors.NotFound);
+    }
+
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("\u202Eevil\u202C", "evil")]
+    [InlineData("a\u2066b\u2069c\u200Bd\uFEFFe\u2028f\u2029g", "abcdefg")]
+    [InlineData("one\n\n\n\n\ntwo\r\n\r\n\r\nthree", "one\n\ntwo\n\nthree")]
+    [InlineData("👩\u200D⚕️ ok", "👩\u200D⚕️ ok")]
+    public void Clean_DropsInvisibleCharacters_AndCollapsesBlankLines(string input, string expected)
+    {
+        RoomChatText.Clean(input).Should().Be(expected);
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Send_AMessageOfInvisibleCharactersOnly_IsEmpty()
+    {
+        var (store, room, owner, _, _, _) = Scene();
+        store.SendChat(room, owner, "\u200B\u202E\uFEFF \n\u2029").Error.Code.Should().Be("Room.InvalidChat");
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]

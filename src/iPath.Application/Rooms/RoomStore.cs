@@ -413,7 +413,8 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             member.NoStreamSince = null;
             subscription.Signal();
 
-            // ROOMCHAT1: a new stream (a late joiner, a reload) gets the room's chat so far, after its first snapshot.
+            // ROOMCHAT1: a new stream (a late joiner, a reload) gets the room's chat so far, after its first snapshot, marked as replayed.
+            subscription.ReplayUpTo = room.Chat.Count > 0 ? room.Chat[^1].Seq : 0;
             if (member.Signals.Count > 0 || room.Chat.Count > 0)
             {
                 subscription.SignalIncoming();
@@ -721,8 +722,9 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         }
     }
 
-    // The chat messages this stream has not written yet, in order (a member's every stream gets them, unlike the signalling messages).
-    internal IReadOnlyList<RoomChatMessage> TakeChat(RoomSubscription subscription)
+    // The chat messages this stream has not written yet, in order (a member's every stream gets them, unlike the signalling messages). Replay:
+    // the message was in the room before this stream opened (the history a new stream starts with), not one that arrived while it was open.
+    internal IReadOnlyList<(RoomChatMessage Message, bool Replay)> TakeChat(RoomSubscription subscription)
     {
         lock (_lock)
         {
@@ -738,7 +740,7 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             }
 
             subscription.ChatSeen = fresh[^1].Seq;
-            return fresh.Select(c => c.Message).ToList();
+            return fresh.Select(c => (c.Message, c.Seq <= subscription.ReplayUpTo)).ToList();
         }
     }
 
@@ -1114,6 +1116,9 @@ public sealed class RoomSubscription : IDisposable
     // ROOMCHAT1: the number of the last chat message written to this stream (changed under the store's lock only).
     internal long ChatSeen { get; set; }
 
+    // ROOMCHAT1: the number of the room's newest chat message when this stream opened (what it writes up to there is the replay).
+    internal long ReplayUpTo { get; set; }
+
     public ChannelReader<bool> Signals => _channel.Reader;
 
     // AUDIO1: "signalling messages are waiting" (a wake-up of its own, so a snapshot is not written for every ICE candidate).
@@ -1123,7 +1128,7 @@ public sealed class RoomSubscription : IDisposable
     public IReadOnlyList<RoomSignal> TakeSignals() => _store.TakeSignals(this);
 
     // ROOMCHAT1: the chat messages this stream has not written yet (empty for a stream whose member is gone).
-    public IReadOnlyList<RoomChatMessage> TakeChat() => _store.TakeChat(this);
+    public IReadOnlyList<(RoomChatMessage Message, bool Replay)> TakeChat() => _store.TakeChat(this);
 
     public void Dispose()
     {

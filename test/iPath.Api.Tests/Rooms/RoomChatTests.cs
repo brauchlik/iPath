@@ -38,13 +38,16 @@ public sealed class RoomChatTests(SqliteApiFactory factory) : IClassFixture<Sqli
             message.GetProperty("guestNo").GetInt32().Should().Be(1);
             message.GetProperty("text").GetString().Should().Be(Text);
             message.GetProperty("sentAt").ValueKind.Should().Be(JsonValueKind.String);
+            message.GetProperty("replay").GetBoolean().Should().BeFalse("it was sent while the stream was open");
         }
 
         // A late joiner (another guest) gets the chat so far right after its first snapshot.
         var late = await GuestAsync(scene);
         await using var lateStream = await RoomEventStream.OpenAsync(late.Client, _factory, scene.Room);
         await lateStream.NextSnapshotAsync();
-        (await NextChatAsync(lateStream)).GetProperty("text").GetString().Should().Be(Text);
+        var replayed = await NextChatAsync(lateStream);
+        replayed.GetProperty("text").GetString().Should().Be(Text);
+        replayed.GetProperty("replay").GetBoolean().Should().BeTrue("it was in the room before this stream opened");
 
         await _factory.Logs.WaitForAsync(logsBefore, e => LogCapture.FullText(e).Contains("/chat", StringComparison.Ordinal), Ct);
         _factory.Logs.Events.Skip(logsBefore).Select(LogCapture.FullText).Should().NotContain(l => l.Contains("chat-marker-5f1c", StringComparison.Ordinal));

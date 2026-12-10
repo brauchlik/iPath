@@ -36,6 +36,7 @@ The folder layout is in [docs/repo-layout.md](docs/repo-layout.md); do not guess
 
 - Data-structure changes (entities, fields, migrations) are agreed with the maintainers first, because the legacy import depends on them.
 - Live events and push payloads carry ids and kind only (ADR 0001).
+  The case room's own stream is the exception, for the members of that room only: audio signalling (ADR 0005) and the room chat (ADR 0006).
 - Telemetry carries no case text, mail addresses, tokens or SQL parameter values.
 - Keep it simple. Build nothing ahead. One reusable component per thing.
 

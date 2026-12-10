@@ -1225,9 +1225,9 @@ never merged with snapshots; it goes to the member's newest open stream. A membe
 **Voice-room switch (AUDIO2).** A room opens with the voice room **off** (`audioOn` false); only the owner switches it (`audio/switch`). While it is off, `audio/join`, `audio/credentials` and `audio/signal` answer 409 `Room.AudioOff`; switching it off ends everybody's audio (each page sees `audioOn` false and its own `inAudio` false in the next snapshot and lets its microphone go). The flag lives only in the room in memory. `audioOn` is false whenever `audioAvailable` is false.
 
 **Room chat (ROOMCHAT1, ADR 0006).** **Not saved:** the room keeps its last 200 messages in memory; they are gone when the room ends. Any member with an open stream may write (participants and guests).
-The server cleans the text (line breaks kept as `\n`, other control characters removed, trimmed) and then checks it: not empty, at most 1000 characters; at most 5 messages per member in 10 seconds.
-Each message is an `event: chat` `{id, memberId, name, guestNo, text, sentAt}` on every open stream of the room, the sender's own included (the sender is the caller's member; `name`/`guestNo` as in
-`participants`). A new stream writes its snapshot and then the room's kept messages, so a late joiner or a reload sees them; keep each message once by `id`. Show the text as plain text (no HTML,
+The server cleans the text (line breaks kept as `\n`, more than two in a row become two; other control characters, bidi controls U+202A–202E and U+2066–2069, U+200B, U+FEFF, U+2028 and U+2029 removed; trimmed) and then checks it: not empty, at most 1000 characters; at most 5 messages per member in 10 seconds.
+Each message is an `event: chat` `{id, memberId, name, guestNo, text, sentAt, replay}` on every open stream of the room, the sender's own included (the sender is the caller's member; `name`/`guestNo` as in
+`participants`). A new stream writes its snapshot and then the room's kept messages, so a late joiner or a reload sees them, with `replay: true` (they were in the room before that stream opened; messages sent while it is open have `replay: false`); keep each message once by `id`. The web UI does not count replayed messages as unread on its first stream, but does after a reconnect (messages missed while away). Show the text as plain text (no HTML,
 no clickable links). The text is never logged.
 
 ## 7h. Comment types and comment delete (built: K1a)

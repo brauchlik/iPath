@@ -84,3 +84,7 @@ one client store for groups and counts (`useGroups`).
 - **The actor is not excluded here.** The rule "the author never gets the event" (decision 3) belongs to `case-posted` and `comment-posted`, where the actor knows what they did. A file may be stored by another program for the same user (the slide converter on the owner's upload link has no session of its own), and the owner's open case page must update. The recipients are everyone who sees the case now (`ContentAccess.AcrossGroups`, the case's own state: a draft only its owner) and has a stream open, the actor's own streams included.
 - **No per-connection exclusion.** A browser holds one stream for all its tabs (a Web Lock; the holder relays the events), so "the connection that made the change" is not a thing the server can tell from another tab of the same browser, and excluding it would keep a second tab stale. A page that uploaded something itself and then also gets the event refetches twice at worst (the case page and the wizard debounce a burst into one read).
 - Imports of legacy data, draft and trash of a whole case, and reordering raise nothing.
+
+## Note (ROOMCHAT1): the case room's own stream
+
+- This decision is about the per-account notification stream. The case room has a stream of its own (`GET /api/rooms/{id}/stream`, CR1) that carries content to the members of that one room only: the room's snapshot, the audio signalling (ADR 0005) and the room chat (ADR 0006), memory only and never logged.
