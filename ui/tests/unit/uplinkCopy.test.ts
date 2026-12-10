@@ -29,17 +29,17 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function mount(): HTMLElement {
+function mount(caseId = 'case-1'): HTMLElement {
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({ render: () => h(UploadLinkPanel, { caseId: 'case-1', enabled: true }) });
+  const app = createApp({ render: () => h(UploadLinkPanel, { caseId, enabled: true }) });
   app.use(createI18n({ legacy: false, locale: 'en', messages: { en }, missingWarn: false, fallbackWarn: false })).mount(root);
   mounted.push({ app, root });
   return root;
 }
 
 const flush = async () => { for (let i = 0; i < 5; i++) { await Promise.resolve(); await nextTick(); } };
-const made = { ok: true, data: { id: 'l1', url: 'https://example.org/upload#ticket', expiresOn: '2026-12-20T00:00:00Z' } };
+const made = { ok: true, data: { id: 'l1', url: 'https://example.org/upload#ticket', expiresOn: new Date(Date.now() + 86_400_000).toISOString() } };
 
 // UPLINK2: next to the main button, an icon button makes a link and copies it straight to the clipboard; a download link points to the configured Slide Converter page.
 describe('UploadLinkPanel copy and download', () => {
@@ -65,6 +65,37 @@ describe('UploadLinkPanel copy and download', () => {
 
     expect(root.querySelector('[data-testid="upload-link-copied"]')).toBeNull();
     expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog-download"] a')?.getAttribute('href')).toBe('https://docs.example.org/slide-converter.html');
+  });
+
+  it('copyNow_AgainOnTheSameCase_ReusesTheLinkThatStillWorks_AndMakesNoNewOne', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    vi.mocked(createUploadLink).mockReset().mockResolvedValue(made as never);
+    const root = mount('case-reuse');
+    const copy = () => (root.querySelector('[data-testid="upload-link-copy-now"]') as HTMLButtonElement).click();
+    copy();
+    await flush();
+    copy();
+    await flush();
+
+    expect(createUploadLink).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it('copyNow_HeldLinkExpired_MakesANewOne', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    const old = { ok: true, data: { ...made.data, expiresOn: new Date(Date.now() - 1000).toISOString() } };
+    vi.mocked(createUploadLink).mockReset().mockResolvedValueOnce(old as never).mockResolvedValueOnce(made as never);
+    const root = mount('case-expired');
+    const copy = () => (root.querySelector('[data-testid="upload-link-copy-now"]') as HTMLButtonElement).click();
+    copy();
+    await flush();
+    copy();
+    await flush();
+
+    expect(createUploadLink).toHaveBeenCalledTimes(2);
   });
 
   it('downloadLink_PointsToTheConfiguredPage', () => {
