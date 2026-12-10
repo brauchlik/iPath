@@ -57,7 +57,7 @@ services:
       App__EnvironmentName: ${App__EnvironmentName:-}
       # MANLINK1, MANLINK2: the address of the user manual (empty: the project's manual; none: no link; or an absolute http or https address).
       App__ManualUrl: ${App__ManualUrl:-}
-      # CONVURL1: the address of the Slide Converter's download page (empty: the Slide Converter is not offered, only file upload).
+      # CONVURL1: the address of the Slide Converter's download page (empty: the project's own download page; none: no Slide Converter hints, only file upload).
       App__ConverterUrl: ${App__ConverterUrl:-}
       App__PublicBaseUrl: ${App__PublicBaseUrl:?Set App__PublicBaseUrl, e.g. https://ipath.example.org/ (https, trailing slash)}
       AllowedHosts: ${AllowedHosts:?Set AllowedHosts, e.g. ipath.example.org;localhost;127.0.0.1}

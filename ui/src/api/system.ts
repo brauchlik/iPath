@@ -71,7 +71,7 @@ export interface SystemStatus {
   environmentName?: string | null;
   // MANLINK1: the address of the user manual (App:ManualUrl, not from the database); null or missing: no link in the menu and on the About page.
   manualUrl?: string | null;
-  // CONVURL1: the address of the Slide Converter's download page (App:ConverterUrl, not from the database); null or missing: the installation offers no Slide Converter and the pages hide it.
+  // CONVURL1: the address of the Slide Converter's download page (App:ConverterUrl, not from the database); the server sends the project's own page when nothing is set; null (set to none) or missing: the pages hide the Slide Converter.
   converterUrl?: string | null;
 }
 
