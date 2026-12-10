@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text.RegularExpressions;
+using SlideConverter.Dicom;
 
 namespace SlideConverter;
 
@@ -10,7 +12,9 @@ public enum Outcome
     Cancelled,
 }
 
-public sealed record ConversionRequest(string Source, string OutputPath, Quality Quality, PictureFormat Format = PictureFormat.Automatic);
+/// <param name="Result">What is made: the iPath file (OutputPath is the .dzi.zip) or the DICOM files (OutputPath is the folder that holds them).</param>
+/// <param name="SlideName">DICOM only: the name the person chose on purpose (changed from the original file name), written as the slide's identifier. Null while the name is still the scanner file's own: then a neutral identifier is written, because that name can identify a patient.</param>
+public sealed record ConversionRequest(string Source, string OutputPath, Quality Quality, PictureFormat Format = PictureFormat.Automatic, ResultKind Result = ResultKind.IPath, string? SlideName = null);
 
 /// <param name="Quality">The quality number (of the tile format) the tiles were written with.</param>
 /// <param name="TileFormat">What the tiles are: WebP or JPEG.</param>
@@ -219,7 +223,8 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         TimeSpan Elapsed() => DateTime.UtcNow - started;
         var format = SlideFormats.FromPath(request.Source);
         var job = Path.Combine(paths.Work, "job-" + Guid.NewGuid().ToString("N"));
-        var partial = Path.Combine(Path.GetDirectoryName(request.OutputPath)!, "~slideconv-" + Guid.NewGuid().ToString("N")[..8] + ".part.dzi.zip");
+        var dicom = request.Result == ResultKind.Dicom;
+        var partial = Path.Combine(Path.GetDirectoryName(request.OutputPath)!, "~slideconv-" + Guid.NewGuid().ToString("N")[..8] + (dicom ? PartialRegistry.DicomPartialEnding : ".part.dzi.zip"));
         var steps = format == SlideFormat.Vsi ? 5 : 4;
         var javaNames = new List<string>();
         long sourceBytes = 0;
@@ -241,6 +246,11 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             if (!(format == SlideFormat.Vsi ? engines.CanConvertVsi : engines.CanConvertSvs))
             {
                 return Fail(ErrorKind.EngineMissing, format == SlideFormat.Vsi ? "vips, java or bioformats" : "vips", Elapsed());
+            }
+            if (dicom && format == SlideFormat.Vsi)
+            {
+                // The pixel size of a .vsi is not read yet (Bio-Formats would have to be asked): said at once, not after the long unpacking.
+                return Fail(ErrorKind.NoPixelSize, "", Elapsed());
             }
             log.Info($"start format={SlideFormats.Label(format)} size={AppLog.SizeBucket(sourceBytes)} quality={request.Quality}");
             Directory.CreateDirectory(job);
@@ -303,11 +313,20 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                     return Fail(Classify(info, ErrorKind.Unsupported), Redact(info.Tail, request, job, javaNames), Elapsed());
                 }
                 slideJson = await ReadSlideJsonAsync(engines.VipsHeader!, request.Source, job, env, cancel).ConfigureAwait(false);
+                if (dicom && slideJson is null)
+                {
+                    return Fail(ErrorKind.NoPixelSize, "", Elapsed());
+                }
             }
 
             // How the scanner file is compressed decides the quality (and the disk estimate): look before any work starts.
             var source = SourceInspector.Inspect(format, request.Source);
-            var tileSize = DziTiling.ChooseTileSize(width, height);
+            var tileSize = dicom ? WholeSlideDicom.TileSize : DziTiling.ChooseTileSize(width, height);
+            if (dicom && WholeSlideDicom.TileCount(width, height) > WholeSlideDicom.MaxTilesPerLevel)
+            {
+                log.Info($"stop reason=too-large-dicom pixels={width * height}");
+                return Fail(ErrorKind.DicomTooLarge, "", Elapsed());
+            }
             if (tileSize == 0)
             {
                 log.Info($"stop reason=too-large pixels={width * height}");
@@ -316,9 +335,9 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
 
             // Disk space, before any work starts (plan 4.3).
             var sourceTotal = SourceInspector.TotalBytes(format, request.Source);
-            var outputNeed = DiskEstimate.OutputBytes(width, height, sourceTotal, source.Kind);
+            var outputNeed = dicom ? DiskEstimate.DicomBytes(width, height, sourceTotal, source.Kind) : DiskEstimate.OutputBytes(width, height, sourceTotal, source.Kind);
             // The tile folder and the zip exist side by side for a while: the work folder holds a second copy of the output.
-            var workNeed = DiskEstimate.TileFolderBytes(width, height, sourceTotal, source.Kind) + (format == SlideFormat.Vsi ? DiskEstimate.IntermediateBytes(width, height) : 0);
+            var workNeed = dicom ? outputNeed : DiskEstimate.TileFolderBytes(width, height, sourceTotal, source.Kind) + (format == SlideFormat.Vsi ? DiskEstimate.IntermediateBytes(width, height) : 0);
             var outputDrive = Path.GetPathRoot(Path.GetFullPath(request.OutputPath));
             var workDrive = Path.GetPathRoot(Path.GetFullPath(job));
             var sameDrive = string.Equals(outputDrive, workDrive, StringComparison.OrdinalIgnoreCase);
@@ -399,6 +418,11 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
                     DeleteQuietly(intermediate);
                     vipsInput = flat;
                 }
+            }
+
+            if (dicom)
+            {
+                return await WriteDicomAsync(request, engines, job, env, vipsInput, format, source, slideJson!, partial, progress, steps, started, cancel).ConfigureAwait(false);
             }
 
             // Write the tiles. The quality never goes above what the source had; and when the result would be bigger than the scanner file (or than iPath takes),
@@ -545,6 +569,10 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         finally
         {
             DeleteQuietly(partial);
+            if (dicom)
+            {
+                AppPaths.TryDelete(partial);
+            }
             partials?.Remove(partial);
             AppPaths.TryDelete(job);
         }
@@ -554,6 +582,125 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
             log.Error($"failed kind={kind} format={SlideFormats.Label(format)} size={AppLog.SizeBucket(sourceBytes)}");
             return ConversionResult.Failure(kind, detail, elapsed);
         }
+    }
+
+
+    /// <summary>
+    /// The DICOM result (since 0.8.1): vips writes one pyramidal JPEG TIFF (tiles of a fixed size, edge tiles complete, which the Deep Zoom tiles are not), then the
+    /// files are made from its tiles without decoding them (see <see cref="WholeSlideDicom"/>), in a folder that is renamed into place when it is complete.
+    /// </summary>
+    private async Task<ConversionResult> WriteDicomAsync(ConversionRequest request, EngineSet engines, string job, IReadOnlyDictionary<string, string> env, string vipsInput,
+        SlideFormat format, SourceInfo source, byte[] slideJson, string partial, IProgress<StepInfo> progress, int steps, DateTime started, CancellationToken cancel)
+    {
+        TimeSpan Elapsed() => DateTime.UtcNow - started;
+        if (!SlideJson.TryRead(slideJson, out var mppX, out var mppY, out var power))
+        {
+            log.Error($"failed kind={ErrorKind.NoPixelSize} format={SlideFormats.Label(format)} size={AppLog.SizeBucket(0)}");
+            return ConversionResult.Failure(ErrorKind.NoPixelSize, "", Elapsed());
+        }
+        var quality = TileQuality.Choose(TileFormat.Jpeg, request.Quality, source);
+        log.Info($"source kind={source.Kind} jpegQuality={source.JpegQuality?.ToString(CultureInfo.InvariantCulture) ?? "-"} chromaReduced={source.ChromaReduced?.ToString() ?? "-"} writing {TileFormats.Label(TileFormat.Jpeg)} quality={quality} tile={WholeSlideDicom.TileSize}");
+
+        // Step 2: the picture file.
+        var tiff = Path.Combine(job, "pyramid.tif");
+        const string stepName = "Preparing the picture";
+        progress.Report(new StepInfo(2, steps, stepName, 0));
+        var best = 0.0;
+        var write = await runner.RunAsync(
+            new ProcessSpec(engines.Vips!, DicomTiffArguments(vipsInput, tiff, quality, format != SlideFormat.Vsi, format == SlideFormat.Mrxs), job, env, _options.Timeout),
+            line =>
+            {
+                if (VipsPercent().Match(line) is { Success: true } m
+                    && double.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var p) && p / 100 > best)
+                {
+                    best = p / 100;
+                    progress.Report(new StepInfo(2, steps, stepName, Math.Min(best, 1)));
+                }
+            },
+            cancel).ConfigureAwait(false);
+        if (Interrupted(write, out var interrupted, Elapsed()))
+        {
+            return interrupted!;
+        }
+        if (!write.Success)
+        {
+            log.Error($"failed kind={Classify(write, ErrorKind.EngineFailed)} format={SlideFormats.Label(format)} size={AppLog.SizeBucket(0)}");
+            return ConversionResult.Failure(Classify(write, ErrorKind.EngineFailed), Redact(write.Tail, request, job), Elapsed());
+        }
+
+        // Step 3: the DICOM files, into a folder that does not have its name yet.
+        progress.Report(new StepInfo(3, steps, "Writing the DICOM files", 0));
+        partials?.Add(partial);
+        Directory.CreateDirectory(partial);
+        var name = Path.GetFileName(request.OutputPath);
+        var baseName = name.EndsWith(NameRules.DicomEnding, StringComparison.OrdinalIgnoreCase) ? name[..^NameRules.DicomEnding.Length] : name;
+        var jobInfo = new DicomJob(tiff, partial, baseName, request.SlideName, mppX, mppY, power, SoftwareVersion(), DateTimeOffset.Now);
+        IReadOnlyList<string> files;
+        try
+        {
+            files = await Task.Run(() => WholeSlideDicom.Write(jobInfo, new Progress<double>(p => progress.Report(new StepInfo(3, steps, "Writing the DICOM files", p))), cancel), cancel).ConfigureAwait(false);
+        }
+        catch (InvalidDataException)
+        {
+            log.Error($"failed kind={ErrorKind.CheckFailed} format={SlideFormats.Label(format)} size={AppLog.SizeBucket(0)}");
+            return ConversionResult.Failure(ErrorKind.CheckFailed, "the picture could not be turned into DICOM files", Elapsed());
+        }
+        AppPaths.TryDelete(job);
+
+        // Step 4: look at what was written (every file there, each a DICOM file of the right size), then give the folder its name.
+        progress.Report(new StepInfo(steps, steps, "Checking the result", null));
+        var bytes = 0L;
+        foreach (var file in files)
+        {
+            var info = new FileInfo(file);
+            if (!info.Exists || info.Length < 1024)
+            {
+                log.Error("check problem=dicom_file_missing");
+                return ConversionResult.Failure(ErrorKind.CheckFailed, "a DICOM file is missing", Elapsed());
+            }
+            bytes += info.Length;
+        }
+        try
+        {
+            Directory.Move(partial, request.OutputPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return ConversionResult.Failure(ErrorKind.CouldNotWrite, e.GetType().Name, Elapsed());
+        }
+        log.Info($"dicom done levels={files.Count} quality={quality} out={AppLog.SizeBucket(bytes)} seconds={(int)Elapsed().TotalSeconds}");
+        return new ConversionResult(Outcome.Done, ErrorKind.None, "", bytes, files.Count, Elapsed(), quality, TileFormat: TileFormat.Jpeg);
+    }
+
+    /// <summary>
+    /// Writes the pyramid as one tiled JPEG TIFF: the 256-pixel tiles of every zoom level, edge tiles complete. A scanner file is opened by OpenSlide at level 0 only (so label and
+    /// overview never come along) and as RGB; a MIRAX is opened with its alpha band (white outside the scan) and flattened onto white by vips, like the Deep Zoom path.
+    /// </summary>
+    public static IReadOnlyList<string> DicomTiffArguments(string source, string target, int quality, bool scannerFile, bool keepAlpha)
+    {
+        var arguments = new List<string>
+        {
+            "tiffsave",
+            scannerFile ? (keepAlpha ? $"{source}[level=0]" : $"{source}[level=0,rgb]") : source,
+            target,
+            "--compression", "jpeg",
+            "--Q", quality.ToString(CultureInfo.InvariantCulture),
+            "--tile", "--tile-width", WholeSlideDicom.TileSize.ToString(CultureInfo.InvariantCulture), "--tile-height", WholeSlideDicom.TileSize.ToString(CultureInfo.InvariantCulture),
+            "--pyramid", "--bigtiff", "--keep", "none",
+        };
+        if (keepAlpha)
+        {
+            arguments.AddRange(["--background", "255"]);
+        }
+        arguments.Add("--vips-progress");
+        return arguments;
+    }
+
+    private static string SoftwareVersion()
+    {
+        var info = typeof(ConversionPipeline).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0";
+        var plus = info.IndexOf('+', StringComparison.Ordinal);
+        return plus > 0 ? info[..plus] : info;
     }
 
     private bool Interrupted(RunResult result, out ConversionResult? outcome, TimeSpan elapsed)

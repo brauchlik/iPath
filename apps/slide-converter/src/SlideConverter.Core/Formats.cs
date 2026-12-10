@@ -64,6 +64,13 @@ public enum PictureFormat
     Webp = 2,
 }
 
+/// <summary>What the converter makes from a slide: the file for iPath (a .dzi.zip, can be sent to a case), or DICOM files for this PC (a folder, one file for each zoom level).</summary>
+public enum ResultKind
+{
+    IPath = 0,
+    Dicom = 1,
+}
+
 /// <summary>The format of the tiles in one result.</summary>
 public enum TileFormat
 {

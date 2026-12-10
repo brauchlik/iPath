@@ -63,6 +63,7 @@ public static partial class DiagnosticReport
         @"|result bigger than the limit: again lower from quality=\d+" +
         @"|source kind=\w{1,30} jpegQuality=(\d+|-) chromaReduced=(\w+|-) writing \w{1,20} quality=\d+ tile=\d+" +
         @"|start format=\w{1,20} size=" + Bucket + @" quality=\w{1,30}" +
+        @"|dicom done levels=\d+ quality=\d+ out=" + Bucket + @" seconds=\d+" +
         @"|stop reason=[\w-]{1,30} pixels=\d+" +
         @"|blank tiles skipped=\d+ of=\d+" +
         @"|again without skipping blank tiles" +

@@ -14,6 +14,12 @@
     <PackageReference Include="FluentAssertions" />
   </ItemGroup>
   <ItemGroup>
+    <!-- A small pyramidal JPEG TIFF made with vips from a generated pattern (no real slide): 700 x 500, three zoom levels, 256-pixel tiles. -->
+    <None Include="Dicom\pyramid-small.tif" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same pattern with a properties document in its description and a colour profile with a description text of its own (made with the vips options properties and profile): nothing of it may reach a DICOM file. -->
+    <None Include="Dicom\pyramid-leaky.tif" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="FluentAssertions" />
   </ItemGroup>

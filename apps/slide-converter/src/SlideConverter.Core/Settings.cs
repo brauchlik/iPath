@@ -8,6 +8,8 @@ public sealed record Settings
     public Quality Quality { get; init; } = Quality.Same;
     /// <summary>JPEG or WebP tiles, or automatic (the same as the scanner file when that is JPEG). The person's own preference, kept between runs.</summary>
     public PictureFormat PictureFormat { get; init; } = PictureFormat.Automatic;
+    /// <summary>What is made: the iPath file (default) or DICOM files that stay on this PC.</summary>
+    public ResultKind Result { get; init; } = ResultKind.IPath;
     /// <summary>Null: next to the original file.</summary>
     public string? OutputFolder { get; init; }
     /// <summary>Remove the converted file from this PC once iPath has stored it and the check of the whole file passed. Off by default.</summary>
@@ -32,7 +34,7 @@ public sealed record Settings
         try
         {
             // A settings file of an older version has a quality number that means something else now: the quality goes back to the default, the rest stays.
-            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) is { } s ? (Enum.IsDefined(s.Quality) && Enum.IsDefined(s.PictureFormat) ? s : s with { Quality = Enum.IsDefined(s.Quality) ? s.Quality : new Settings().Quality, PictureFormat = Enum.IsDefined(s.PictureFormat) ? s.PictureFormat : PictureFormat.Automatic }) : new Settings();
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) is { } s ? (Enum.IsDefined(s.Quality) && Enum.IsDefined(s.PictureFormat) && Enum.IsDefined(s.Result) ? s : s with { Quality = Enum.IsDefined(s.Quality) ? s.Quality : new Settings().Quality, PictureFormat = Enum.IsDefined(s.PictureFormat) ? s.PictureFormat : PictureFormat.Automatic, Result = Enum.IsDefined(s.Result) ? s.Result : ResultKind.IPath }) : new Settings();
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {

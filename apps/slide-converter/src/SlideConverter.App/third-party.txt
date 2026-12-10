@@ -6,6 +6,7 @@ Inside this application:
   Velopack 1.2.x                         MIT          https://github.com/velopack/velopack
   System.Security.Cryptography.ProtectedData 10.0.x   MIT   https://github.com/dotnet/runtime (Windows DPAPI: keeps the upload link protected)
   The .NET runtime                       MIT          https://github.com/dotnet/runtime
+  A standard sRGB colour profile (480 bytes, data only), written by Little CMS (MIT, https://www.littlecms.com), is written into every DICOM file (the scanner's own colour profile is not carried).
 
 Licence texts carried with this application (next to this file):
   LICENSE.txt                            the licence of iPath and of this application (MIT)

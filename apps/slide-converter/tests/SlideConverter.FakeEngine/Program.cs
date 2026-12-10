@@ -159,6 +159,27 @@ if (args.Length >= 3 && args[0] == "copy")
     WriteBlank(args[2], 256, 256);
     return 0;
 }
+if (args.Length >= 3 && args[0] == "tiffsave")
+{
+    // vips tiffsave "<input>[level=0,rgb]" <target> --compression jpeg --Q n --tile --pyramid ...: the stand-in copies a small real pyramid file (the DICOM tests ship one).
+    var input = args[1];
+    var bracket = input.IndexOf('[');
+    if (bracket >= 0)
+    {
+        input = input[..bracket];
+    }
+    var spec = Spec(input);
+    for (var p = 1; p <= 10; p++)
+    {
+        Console.Error.Write($"vips temp-2: {p * 10}% complete\r");
+    }
+    if (await Misbehave(Behavior(spec), input) is var bad and >= 0)
+    {
+        return bad;
+    }
+    File.Copy(Path.Combine(AppContext.BaseDirectory, "Dicom", "pyramid-small.tif"), args[2], true);
+    return 0;
+}
 if (args.Length >= 3 && args[0] == "dzsave")
 {
     // vips dzsave "<input>[level=0,rgb]" <target> --tile-size N --overlap 1 --suffix ".webp[Q=n,keep=none]" --keep none

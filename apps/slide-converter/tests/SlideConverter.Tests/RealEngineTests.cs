@@ -61,6 +61,82 @@ public class RealEngineTests
     [Fact]
     public Task A_public_mrxs_becomes_a_dzi_zip_with_JPEG_tiles_without_the_scanner_text() => RunOpenSlideSample("SLIDECONV_IT_SAMPLE_MRXS", PictureFormat.Jpeg);
 
+    [Fact]
+    public Task A_public_svs_becomes_dicom_files() => RunDicomSample("SLIDECONV_IT_SAMPLE_SVS");
+
+    [Fact]
+    public Task A_public_ndpi_becomes_dicom_files() => RunDicomSample("SLIDECONV_IT_SAMPLE_NDPI");
+
+    [Fact]
+    public Task A_public_mrxs_becomes_dicom_files() => RunDicomSample("SLIDECONV_IT_SAMPLE_MRXS");
+
+    /// <summary>
+    /// The DICOM result of a public sample: one file for each zoom level, the size of the biggest the size of the scanner picture, and none of the scanner's own texts in any file.
+    /// With SLIDECONV_DICOM_KEEP the files are copied there, to be looked at with other programs.
+    /// </summary>
+    private static async Task RunDicomSample(string variable)
+    {
+        var sample = Environment.GetEnvironmentVariable(variable);
+        Assert.SkipUnless(sample is not null && File.Exists(sample) && Environment.GetEnvironmentVariable("SLIDECONV_VIPS") is not null
+            && Environment.GetEnvironmentVariable("SLIDECONV_VIPSHEADER") is not null,
+            $"No real engine or sample configured ({variable}, SLIDECONV_VIPS, SLIDECONV_VIPSHEADER).");
+        using var f = new Fixture();
+        var engines = EngineSet.Locate(new EngineManifest { Components = [] }, new EngineStore(f.Paths.Engines));
+        var output = Path.Combine(f.Root, "real-dicom");
+        var result = await f.Pipeline(engines: engines, options: new PipelineOptions())
+            .RunAsync(new ConversionRequest(sample!, output, Quality.Same, PictureFormat.Automatic, ResultKind.Dicom), Fixture.NoProgress, CancellationToken.None);
+        result.Outcome.Should().Be(Outcome.Done, result.Detail);
+        var files = Directory.GetFiles(output, "*.dcm").Order().ToList();
+        files.Should().HaveCount(result.Pages);
+        files.Count.Should().BeGreaterThan(3);
+
+        var header = new List<string>();
+        (await new ProcessRunner().RunAsync(new ProcessSpec(engines.VipsHeader!, ["-f", "width", "-f", "height", sample!], f.Root, new Dictionary<string, string>(), TimeSpan.FromMinutes(2)), header.Add, CancellationToken.None)).Success.Should().BeTrue();
+        var first = File.ReadAllBytes(files[0]);
+        var text = System.Text.Encoding.Latin1.GetString(first, 0, 4096);
+        text.Should().Contain("1.2.840.10008.5.1.4.1.1.77.1.6");
+        // The size of the picture is in the file as the two numbers 0048,0006 and 0048,0007.
+        var width = long.Parse(header[^2], System.Globalization.CultureInfo.InvariantCulture);
+        var height = long.Parse(header[^1], System.Globalization.CultureInfo.InvariantCulture);
+        ReadUl(first, 0x00480006).Should().Be(width);
+        ReadUl(first, 0x00480007).Should().Be(height);
+        foreach (var file in files)
+        {
+            // Only the head of a file can hold text (the pixel data is JPEG): none of the scanner's own words are in it.
+            using var stream = File.OpenRead(file);
+            var head = new byte[16384];
+            var read = stream.Read(head, 0, head.Length);
+            var headText = System.Text.Encoding.Latin1.GetString(head, 0, read);
+            foreach (var word in new[] { "Aperio", "Hamamatsu", "NDP", "3DHISTECH", "MIRAX", "Mirax", "barcode", "Barcode", "label" })
+            {
+                headText.Should().NotContain(word);
+            }
+        }
+        Console.WriteLine($"dicom {Path.GetExtension(sample!)}: {files.Count} files, {result.OutputBytes} bytes, jpeg quality {result.Quality}, {(int)result.Elapsed.TotalSeconds} s");
+        if (Environment.GetEnvironmentVariable("SLIDECONV_DICOM_KEEP") is { Length: > 0 } keep)
+        {
+            var target = Path.Combine(keep, Path.GetFileNameWithoutExtension(sample!));
+            Directory.CreateDirectory(target);
+            foreach (var file in files)
+            {
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+            }
+        }
+    }
+
+    /// <summary>The value of an UL element of the first part of a DICOM file (the elements are in order, so a scan for the tag and its VR is enough here).</summary>
+    private static long ReadUl(byte[] file, uint tag)
+    {
+        Span<byte> pattern = stackalloc byte[6];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(pattern, (ushort)(tag >> 16));
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(pattern[2..], (ushort)tag);
+        pattern[4] = (byte)'U';
+        pattern[5] = (byte)'L';
+        var at = file.AsSpan(0, 65536).IndexOf(pattern);
+        at.Should().BeGreaterThan(0);
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at + 8));
+    }
+
     /// <summary>
     /// Converts the sample in place, checks the result, and searches the output for the texts the input carries: OpenSlide's vendor
     /// properties, every readable word in the first megabyte of the main file (where a TIFF-like file keeps its tag texts) and, for a

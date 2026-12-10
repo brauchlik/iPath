@@ -18,6 +18,8 @@ public enum ErrorKind
     EngineFailed,
     Cancelled,
     SlideTooLarge,
+    NoPixelSize,
+    DicomTooLarge,
 }
 
 /// <summary>Every failure in plain words: what happened and the one thing to do (catalogue of mockup 11).</summary>
@@ -38,6 +40,8 @@ public static class PlainWords
         ErrorKind.CheckFailed => ("The converted file did not pass the check, so it was thrown away.", "Try again. If it fails again, tell the iPath team."),
         ErrorKind.CouldNotWrite => ("The converted file could not be saved.", "Check that the folder exists and that you may write to it, then try again."),
         ErrorKind.EngineFailed => ("The conversion stopped with an error.", "Try again. If it fails again, press Details and send the text to the iPath team."),
+        ErrorKind.NoPixelSize => ("DICOM needs the pixel size of the scan, and this file does not give one.", "Make an iPath file instead (Settings, Result), or ask the person who made the scan to export it with its pixel size."),
+        ErrorKind.DicomTooLarge => ("This Slide Scan is too big for DICOM files made here.", "The limit is about four million picture tiles in the biggest zoom level. Ask the person who made the scan for a smaller area of the slide."),
         ErrorKind.Cancelled => ("Stopped.", "Nothing was saved."),
         ErrorKind.SlideTooLarge => ("This Slide Scan is too big for iPath.", "iPath takes slides up to a million pixels on a side and about 250,000 picture tiles. Ask the person who made the scan for a smaller area of the slide."),
         _ => ("", ""),

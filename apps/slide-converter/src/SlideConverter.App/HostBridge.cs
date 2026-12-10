@@ -449,6 +449,12 @@ public sealed class HostBridge : IDisposable
             case "setDeleteAfterUpload":
                 _service.SetDeleteAfterUpload(m.GetProperty("on").GetBoolean());
                 break;
+            case "setResult":
+                if (Enum.TryParse<ResultKind>(m.GetProperty("result").GetString(), true, out var resultKind) && Enum.IsDefined(resultKind))
+                {
+                    _service.SetResult(resultKind);
+                }
+                break;
             case "setQuality":
                 if (Enum.TryParse<Quality>(m.GetProperty("quality").GetString(), true, out var q) && Enum.IsDefined(q))
                 {
@@ -924,6 +930,7 @@ public sealed class HostBridge : IDisposable
                 problem = problem is null ? null : new { problem.Title, problem.Action },
             },
             quality = _service.Quality.ToString().ToLowerInvariant(),
+            result = _service.Result.ToString().ToLowerInvariant(),
             pictureFormat = _service.PictureFormat.ToString().ToLowerInvariant(),
             outputFolder = _service.OutputFolder,
             deleteAfterUpload = _service.DeleteAfterUpload,
@@ -972,6 +979,8 @@ public sealed class HostBridge : IDisposable
                     formatText = i.Status == SlideStatus.Done ? null : FormatText(settingsFormat, i.Source),
                     qualityNote = i.Status == SlideStatus.Done ? i.QualityNote : null,
                     vsiNeedsParts = i.Format == SlideFormat.Vsi && !setup.VsiReady,
+                    result = i.Result.ToString().ToLowerInvariant(),
+                    caseNote = i.CaseLetGo ? "This Slide Scan had a case. DICOM files are never sent to iPath, so it stays on this PC." : null,
                     send = SendOf(sends, i.OutputPath),
                     target = TargetOf(targets, i.TargetKey),
                 };

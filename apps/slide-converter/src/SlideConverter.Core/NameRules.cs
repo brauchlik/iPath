@@ -17,6 +17,8 @@ public static class NameRules
     };
 
     public const string Extension = ".dzi.zip";
+    /// <summary>A DICOM result is a folder named like the slide with this ending (the zoom levels are the files in it).</summary>
+    public const string DicomEnding = "-dicom";
 
     /// <summary>"slide-001", "slide-002", ... skipping numbers already taken (case-insensitive).</summary>
     public static string NeutralSuggestion(IReadOnlyCollection<string> takenBaseNames, int start = 1)
@@ -86,6 +88,19 @@ public static class NameRules
         {
             var candidate = Path.Combine(folder, (n == 1 ? baseName : $"{baseName} ({n})") + Extension);
             if (!inUse(candidate) && !File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    /// <summary>The folder for the DICOM files of one slide in <paramref name="folder"/>, with the same rule as <see cref="UniquePath"/>: never an existing name.</summary>
+    public static string UniqueDicomFolder(string folder, string baseName, Func<string, bool> inUse)
+    {
+        for (var n = 1; ; n++)
+        {
+            var candidate = Path.Combine(folder, (n == 1 ? baseName : $"{baseName} ({n})") + DicomEnding);
+            if (!inUse(candidate) && !File.Exists(candidate) && !Directory.Exists(candidate))
             {
                 return candidate;
             }
