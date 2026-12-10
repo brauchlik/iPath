@@ -1218,6 +1218,25 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .rtswitch.swon .rtknob { left: 14px; background: #6b9cff; }
 .rtswtext { white-space: nowrap; }
 .roomstage { position: relative; flex: 1; min-height: 0; }
+/* ROOMCHAT1: the chat drawer on the right of the stage (a sheet over the whole screen on a phone), the unread badge on its toolbar button. */
+.roombody { flex: 1; min-height: 0; display: flex; }
+.roombody > .roomstage { min-width: 0; }
+.roomchat { flex: none; width: 20rem; max-width: 40vw; min-height: 0; display: flex; flex-direction: column; background: #121214; border-left: 1px solid #222; color: #ddd; }
+.rchead { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0 12px; }
+.rchead h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.rcnote { margin: 0 12px 6px; font-size: 12px; color: #999; }
+.rclist { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+.rcempty { color: #888; font-size: 13px; }
+.rcmeta { font-size: 12px; color: #999; }
+.rcmeta strong { color: #ddd; margin-right: 4px; }
+.rclist li.mine .rcmeta strong { color: #8fb4ff; }
+.rctext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.rcerr { margin: 4px 12px 0; font-size: 12.5px; color: #ff9a8f; }
+.rcleft { margin: 4px 12px 0; font-size: 12px; color: #d8c27a; }
+.rcform { display: flex; align-items: flex-end; gap: 6px; padding: 8px; border-top: 1px solid #222; }
+.rcform textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 8rem; resize: vertical; padding: 8px; border-radius: 8px; border: 1px solid #3a3a40; background: #1d1d21; color: #eee; font: inherit; font-size: 14px; }
+.rtb.rtchat { position: relative; }
+.rtbadge { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d93025; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .roomview { position: absolute; inset: 0; background: #000; }
 .roomcenter { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; color: #aaa; text-align: center; }
 .roomstrip { position: absolute; z-index: 3; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; max-width: calc(100% - 24px); margin: 0; padding: 6px; list-style: none; overflow-x: auto; background: rgba(11, 11, 12, .7); border-radius: 8px; }
@@ -1269,6 +1288,7 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
   .roompop .rpnote { display: block; }
   .roombands { padding-right: 8px; }
   .roomscrim { background: rgba(0, 0, 0, .45); }
+  .roomchat { position: fixed; inset: 0; z-index: 9; width: auto; max-width: none; border-left: 0; padding-bottom: env(safe-area-inset-bottom); }
   .roompop, .roompop.pop-cases { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 70dvh; border-radius: 14px 14px 0 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .roomstrip { bottom: 8px; }
 }

@@ -4,13 +4,14 @@ import { useI18n } from 'vue-i18n';
 import { isTypingTarget } from '../content/browse';
 import { caseDisplayTitle } from '../content/caseSummary';
 import { useRoute, useRouter } from 'vue-router';
-import { switchRoomAudio, type RoomParticipant } from '../api/rooms';
+import { switchRoomAudio, type RoomChatMessage, type RoomParticipant } from '../api/rooms';
 import ImageUnavailable from '../components/ImageUnavailable.vue';
 import SlideViewer from '../components/SlideViewer.vue';
 import RoomIcon from '../rooms/RoomIcon.vue';
 import { roomSlideSource, roomThumbnailUrl, sameView } from '../rooms/roomState';
 import { audioButtonState, browserNoteStore, neighbourImage, panelStillValid, rememberShareNote, roomBand, shareNoteSeen, toolbarFlags, togglePanel, type RoomPanel } from '../rooms/roomToolbar';
 import { useAudio } from '../rooms/useAudio';
+import { chatMaxChars, isNarrowScreen, useChat } from '../rooms/useChat';
 import { useRoom, type RoomHooks } from '../rooms/useRoom';
 import { useSession } from '../session/useSession';
 
@@ -29,6 +30,9 @@ const { state, snapshot, you, caseView, candidates, reconnecting } = room;
 const audio = useAudio(roomId, snapshot);
 hooks.onSignal = audio.onSignal;
 hooks.onSnapshot = audio.onSnapshot;
+// ROOMCHAT1: the room's chat (a drawer on the right, a sheet over the screen on a phone); the text is shown as plain text only.
+const chat = useChat(roomId, () => you.value?.memberId, browserNoteStore(), isNarrowScreen());
+hooks.onChat = chat.onChat;
 
 const viewerRef = ref<InstanceType<typeof SlideViewer> | null>(null);
 const copied = ref(false);
@@ -108,6 +112,67 @@ async function toggleVoiceRoom() {
   } finally {
     switching.value = false;
   }
+}
+
+const chatText = ref('');
+const chatNotice = ref<'rate' | 'failed' | null>(null);
+const chatList = ref<HTMLElement | null>(null);
+const chatInput = ref<HTMLTextAreaElement | null>(null);
+let chatPinned = true;
+const chatShown = computed(() => flags.value.chat && chat.open.value);
+const chatLeft = computed(() => chatMaxChars - chatText.value.length);
+const chatToggleLabel = computed(() => {
+  if (chat.unread.value > 0) return t('shell.room.chat.unread', { n: chat.unread.value });
+  return chat.open.value ? t('shell.room.chat.close') : t('shell.room.chat.open');
+});
+const chatName = (m: RoomChatMessage) => m.name ?? (m.guestNo !== null ? t('shell.room.guestN', { n: m.guestNo }) : t('shell.room.anonymous'));
+const chatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+// Follow the newest message unless the person scrolled up to read.
+function onChatScroll() {
+  const el = chatList.value;
+  if (el) chatPinned = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+}
+
+async function scrollChatDown() {
+  await nextTick();
+  const el = chatList.value;
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+watch(() => chat.messages.value.length, () => { if (chatPinned) void scrollChatDown(); });
+watch(chatShown, (shown) => {
+  if (!shown) return;
+  chatPinned = true;
+  void scrollChatDown();
+});
+
+async function toggleChat() {
+  chat.toggle();
+  if (chat.open.value) {
+    await nextTick();
+    chatInput.value?.focus();
+  }
+}
+
+async function sendChat() {
+  const text = chatText.value.trim();
+  if (!text || text.length > chatMaxChars) return;
+  const result = await chat.send(text);
+  if (result === 'ok') {
+    chatText.value = '';
+    chatNotice.value = null;
+    chatPinned = true;
+  } else {
+    chatNotice.value = result;
+  }
+}
+
+// Enter sends, Shift+Enter is a line break (and an input method's Enter is its own).
+function onChatKey(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  void sendChat();
 }
 
 const nameOf = (p: RoomParticipant) => p.name ?? (p.guestNo !== null ? t('shell.room.guestN', { n: p.guestNo }) : t('shell.room.anonymous'));
@@ -308,6 +373,9 @@ function dismissInvite() {
         <button v-if="flags.comments" type="button" class="rtb" :class="{ on: panel === 'comments' }" :title="t('shell.room.comments')" :aria-label="t('shell.room.comments')" :aria-expanded="panel === 'comments'" data-testid="room-comments-toggle" @click="show('comments', $event)">
           <RoomIcon name="comments" />
         </button>
+        <button v-if="flags.chat" type="button" class="rtb rtchat" :class="{ on: chatShown }" :title="t('shell.room.chat.title')" :aria-label="chatToggleLabel" :aria-expanded="chatShown" aria-controls="room-chat" data-testid="room-chat-toggle" @click="toggleChat">
+          <RoomIcon name="chat" /><span v-if="chat.unread.value > 0" class="rtbadge" aria-hidden="true" data-testid="room-chat-badge">{{ chat.unread.value > 99 ? '99+' : chat.unread.value }}</span>
+        </button>
         <button v-if="flags.members" type="button" class="rtb rtcounted" :class="{ on: panel === 'members' }" :title="t('shell.room.participants')" :aria-label="t('shell.room.membersCount', { n: snapshot?.participants.length ?? 0 })" :aria-expanded="panel === 'members'" data-testid="room-members" @click="show('members', $event)">
           <RoomIcon name="members" /><span class="rtcount" data-testid="room-count">{{ snapshot?.participants.length ?? 0 }}</span>
         </button>
@@ -339,114 +407,137 @@ function dismissInvite() {
       </div>
     </header>
 
-    <main class="roomstage">
-      <p v-if="state.phase === 'joining'" class="roomcenter" role="status">{{ t('shell.room.connecting') }}</p>
-      <p v-else-if="state.phase === 'closed'" class="roomcenter" role="alert" data-testid="room-closed">{{ t('shell.room.closed') }}</p>
-      <p v-else-if="state.phase === 'left'" class="roomcenter" role="alert" data-testid="room-left">{{ t('shell.room.left') }}</p>
+    <div class="roombody">
+      <main class="roomstage">
+        <p v-if="state.phase === 'joining'" class="roomcenter" role="status">{{ t('shell.room.connecting') }}</p>
+        <p v-else-if="state.phase === 'closed'" class="roomcenter" role="alert" data-testid="room-closed">{{ t('shell.room.closed') }}</p>
+        <p v-else-if="state.phase === 'left'" class="roomcenter" role="alert" data-testid="room-left">{{ t('shell.room.left') }}</p>
 
-      <template v-else-if="snapshot">
-        <div v-if="state.phase === 'live'" class="roomview" data-testid="room-viewer">
-          <SlideViewer
-            v-if="source" ref="viewerRef" :source="source" :label="title" :view="snapshot.viewport" :pointer="snapshot.pointer"
-            :reporting="isPresenter" @viewchange="onView" @pointermove="room.sendPointer"
-          />
-          <p v-else-if="!loaded" class="roomcenter" role="status">{{ t('shell.room.loadingCase') }}</p>
-          <div v-else-if="(caseView?.images.length ?? 0) > 0" class="roomcenter" data-testid="room-image-unavailable"><ImageUnavailable /></div>
-          <p v-else class="roomcenter" data-testid="room-no-image">{{ t('shell.room.noImage') }}</p>
-        </div>
-
-        <ul v-if="state.phase === 'live' && images.length > 1" class="roomstrip" :aria-label="t('shell.room.images')">
-          <li v-for="i in images" :key="i.id">
-            <button type="button" :disabled="!isPresenter" :aria-pressed="i.id === snapshot.imageId" :title="i.title ?? ''" :aria-label="i.title ?? t('shell.room.images')" @click="pickImage(i.id)">
-              <img :src="roomThumbnailUrl(roomId, i.id)" alt="" width="64" height="48">
-            </button>
-          </li>
-        </ul>
-
-        <div class="roombands">
-          <p v-if="band === 'reconnecting'" class="roomband bad" role="alert" data-testid="room-reconnecting">{{ t('shell.room.reconnecting') }}</p>
-          <p v-else-if="band === 'ended'" class="roomband bad" role="alert" data-testid="room-ended">{{ t('shell.room.ended') }}</p>
-          <p v-else-if="band === 'ownerless'" class="roomband" role="status" data-testid="room-ownerless">{{ t('shell.room.ownerless', { minutes: snapshot.timeoutMinutes }) }}</p>
-          <p v-if="audioNotice" class="roomband bad" role="alert" data-testid="room-audio-notice">
-            <span>{{ audioNotice }}</span>
-            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="audio.dismiss"><RoomIcon name="dismiss" /></button>
-          </p>
-          <p v-else-if="audio.active.value" class="roomband" role="status" data-testid="room-audio-hint">{{ t('shell.room.audio.hint') }}</p>
-          <p v-else-if="flags.audio && !flags.audioSwitch && audioState === 'off'" class="roomband rtnarrowband" role="status" data-testid="room-audio-off-band">{{ t('shell.room.audio.off') }}</p>
-          <p v-if="switchFailed" class="roomband bad" role="alert" data-testid="room-audio-switch-failed">
-            <span>{{ t('shell.room.audio.switchFailed') }}</span>
-            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="switchFailed = false"><RoomIcon name="dismiss" /></button>
-          </p>
-          <p v-if="noteOpen && state.phase === 'live'" class="roomband" role="status" data-testid="room-share-note">
-            <span>{{ t('shell.room.shareNote') }}</span>
-            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" data-testid="room-note-dismiss" @click="dismissNote"><RoomIcon name="dismiss" /></button>
-          </p>
-          <p v-if="inviteShown" class="roomband" role="status" data-testid="room-invite-note">
-            <span>{{ copied ? `${t('shell.room.copied')} ` : '' }}{{ t('shell.room.inviteNote', { minutes: snapshot.timeoutMinutes }) }}</span>
-            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="dismissInvite"><RoomIcon name="dismiss" /></button>
-          </p>
-        </div>
-
-        <div v-if="leaving" ref="confirmCard" class="roomconfirm" role="alertdialog" aria-modal="false" :aria-label="t('shell.room.leave')" data-testid="room-leave-warning">
-          <p>{{ t('shell.room.leaveWarning', { minutes: snapshot.timeoutMinutes }) }}</p>
-          <div class="roomconfirmbtns">
-            <button type="button" class="btn" @click="cancelConfirm">{{ t('shell.room.stay') }}</button>
-            <button type="button" class="btn danger" data-testid="room-leave-confirm" @click="leave(true)">{{ t('shell.room.leaveConfirm') }}</button>
+        <template v-else-if="snapshot">
+          <div v-if="state.phase === 'live'" class="roomview" data-testid="room-viewer">
+            <SlideViewer
+              v-if="source" ref="viewerRef" :source="source" :label="title" :view="snapshot.viewport" :pointer="snapshot.pointer"
+              :reporting="isPresenter" @viewchange="onView" @pointermove="room.sendPointer"
+            />
+            <p v-else-if="!loaded" class="roomcenter" role="status">{{ t('shell.room.loadingCase') }}</p>
+            <div v-else-if="(caseView?.images.length ?? 0) > 0" class="roomcenter" data-testid="room-image-unavailable"><ImageUnavailable /></div>
+            <p v-else class="roomcenter" data-testid="room-no-image">{{ t('shell.room.noImage') }}</p>
           </div>
-        </div>
 
-        <div v-if="closing" ref="confirmCard" class="roomconfirm" role="alertdialog" aria-modal="false" :aria-label="t('shell.room.close')" data-testid="room-close-warning">
-          <p>{{ t('shell.room.closeWarning') }}</p>
-          <div class="roomconfirmbtns">
-            <button type="button" class="btn" @click="cancelConfirm">{{ t('shell.room.stay') }}</button>
-            <button type="button" class="btn danger" data-testid="room-close-confirm" @click="endForAll">{{ t('shell.room.closeConfirm') }}</button>
+          <ul v-if="state.phase === 'live' && images.length > 1" class="roomstrip" :aria-label="t('shell.room.images')">
+            <li v-for="i in images" :key="i.id">
+              <button type="button" :disabled="!isPresenter" :aria-pressed="i.id === snapshot.imageId" :title="i.title ?? ''" :aria-label="i.title ?? t('shell.room.images')" @click="pickImage(i.id)">
+                <img :src="roomThumbnailUrl(roomId, i.id)" alt="" width="64" height="48">
+              </button>
+            </li>
+          </ul>
+
+          <div class="roombands">
+            <p v-if="band === 'reconnecting'" class="roomband bad" role="alert" data-testid="room-reconnecting">{{ t('shell.room.reconnecting') }}</p>
+            <p v-else-if="band === 'ended'" class="roomband bad" role="alert" data-testid="room-ended">{{ t('shell.room.ended') }}</p>
+            <p v-else-if="band === 'ownerless'" class="roomband" role="status" data-testid="room-ownerless">{{ t('shell.room.ownerless', { minutes: snapshot.timeoutMinutes }) }}</p>
+            <p v-if="audioNotice" class="roomband bad" role="alert" data-testid="room-audio-notice">
+              <span>{{ audioNotice }}</span>
+              <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="audio.dismiss"><RoomIcon name="dismiss" /></button>
+            </p>
+            <p v-else-if="audio.active.value" class="roomband" role="status" data-testid="room-audio-hint">{{ t('shell.room.audio.hint') }}</p>
+            <p v-else-if="flags.audio && !flags.audioSwitch && audioState === 'off'" class="roomband rtnarrowband" role="status" data-testid="room-audio-off-band">{{ t('shell.room.audio.off') }}</p>
+            <p v-if="switchFailed" class="roomband bad" role="alert" data-testid="room-audio-switch-failed">
+              <span>{{ t('shell.room.audio.switchFailed') }}</span>
+              <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="switchFailed = false"><RoomIcon name="dismiss" /></button>
+            </p>
+            <p v-if="noteOpen && state.phase === 'live'" class="roomband" role="status" data-testid="room-share-note">
+              <span>{{ t('shell.room.shareNote') }}</span>
+              <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" data-testid="room-note-dismiss" @click="dismissNote"><RoomIcon name="dismiss" /></button>
+            </p>
+            <p v-if="inviteShown" class="roomband" role="status" data-testid="room-invite-note">
+              <span>{{ copied ? `${t('shell.room.copied')} ` : '' }}{{ t('shell.room.inviteNote', { minutes: snapshot.timeoutMinutes }) }}</span>
+              <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="dismissInvite"><RoomIcon name="dismiss" /></button>
+            </p>
           </div>
-        </div>
 
-        <template v-if="panel">
-          <div class="roomscrim" @click="hidePanel" />
-          <section ref="popover" class="roompop" :class="`pop-${panel}`" role="dialog" aria-modal="false" :aria-label="panelLabel">
-            <template v-if="panel === 'members'">
-              <ul class="roomppl" data-testid="room-participants">
-                <li v-for="p in snapshot.participants" :key="p.id">
-                  <span class="rpname">{{ nameOf(p) }}<span v-if="p.id === you?.memberId" class="rpyou"> {{ t('shell.room.you') }}</span></span>
-                  <span v-if="p.inAudio" class="rpaudio" role="img" :title="t('shell.room.audio.inAudio')" :aria-label="t('shell.room.audio.inAudio')" data-testid="room-in-audio"><RoomIcon name="mic" /></span>
-                  <span v-if="p.isOwner" class="chip">{{ t('shell.room.owner') }}</span>
-                  <span v-if="p.isPresenter" class="chip" data-testid="room-presenter">{{ t('shell.room.presenter') }}</span>
-                  <button v-if="isPresenter && p.id !== you?.memberId" type="button" class="btn small" :data-testid="`room-hand-${p.id}`" :aria-label="t('shell.room.handOverTo', { name: nameOf(p) })" @click="hand(p.id)">{{ t('shell.room.handOver') }}</button>
-                </li>
-              </ul>
-              <p v-if="flags.audio && audio.full.value" class="rpnote">{{ t('shell.room.audio.full') }}</p>
-              <button v-if="flags.take && !isPresenter" type="button" class="btn" @click="take">{{ t('shell.room.take') }}</button>
-              <p class="rpnote rt-narrow-only">{{ t('shell.room.shareNote') }}</p>
-            </template>
-
-            <template v-else-if="panel === 'cases'">
-              <div class="rtgroup rt-narrow">
-                <button type="button" class="rtb" :title="t('shell.room.previous')" :aria-label="t('shell.room.previous')" :disabled="index <= 0" @click="switchBy(-1)"><RoomIcon name="previous" /></button>
-                <button type="button" class="rtb" :title="t('shell.room.next')" :aria-label="t('shell.room.next')" :disabled="index === -1 || index >= candidates.length - 1" @click="switchBy(1)"><RoomIcon name="next" /></button>
-              </div>
-              <ul class="roomcases" data-testid="room-case-list">
-                <li v-for="c in candidates" :key="c.id">
-                  <button type="button" :aria-current="c.id === snapshot.caseId" data-testid="room-case-option" @click="switchTo(c.id)">{{ caseDisplayTitle({ title: c.title }, t) }}</button>
-                </li>
-              </ul>
-            </template>
-
-            <div v-else-if="panel === 'comments'" data-testid="room-comments">
-              <p v-if="!comments || comments.length === 0">{{ t('shell.room.noComments') }}</p>
-              <ul v-else class="roomcomments">
-                <li v-for="c in comments" :key="c.id"><strong>{{ c.author ?? t('shell.room.anonymous') }}</strong> {{ c.text }}</li>
-              </ul>
+          <div v-if="leaving" ref="confirmCard" class="roomconfirm" role="alertdialog" aria-modal="false" :aria-label="t('shell.room.leave')" data-testid="room-leave-warning">
+            <p>{{ t('shell.room.leaveWarning', { minutes: snapshot.timeoutMinutes }) }}</p>
+            <div class="roomconfirmbtns">
+              <button type="button" class="btn" @click="cancelConfirm">{{ t('shell.room.stay') }}</button>
+              <button type="button" class="btn danger" data-testid="room-leave-confirm" @click="leave(true)">{{ t('shell.room.leaveConfirm') }}</button>
             </div>
+          </div>
 
-            <template v-else>
-              <p>{{ t('shell.room.shareNote') }}</p>
-              <p>{{ t('shell.room.inviteNote', { minutes: snapshot.timeoutMinutes }) }}</p>
-            </template>
-          </section>
+          <div v-if="closing" ref="confirmCard" class="roomconfirm" role="alertdialog" aria-modal="false" :aria-label="t('shell.room.close')" data-testid="room-close-warning">
+            <p>{{ t('shell.room.closeWarning') }}</p>
+            <div class="roomconfirmbtns">
+              <button type="button" class="btn" @click="cancelConfirm">{{ t('shell.room.stay') }}</button>
+              <button type="button" class="btn danger" data-testid="room-close-confirm" @click="endForAll">{{ t('shell.room.closeConfirm') }}</button>
+            </div>
+          </div>
+
+          <template v-if="panel">
+            <div class="roomscrim" @click="hidePanel" />
+            <section ref="popover" class="roompop" :class="`pop-${panel}`" role="dialog" aria-modal="false" :aria-label="panelLabel">
+              <template v-if="panel === 'members'">
+                <ul class="roomppl" data-testid="room-participants">
+                  <li v-for="p in snapshot.participants" :key="p.id">
+                    <span class="rpname">{{ nameOf(p) }}<span v-if="p.id === you?.memberId" class="rpyou"> {{ t('shell.room.you') }}</span></span>
+                    <span v-if="p.inAudio" class="rpaudio" role="img" :title="t('shell.room.audio.inAudio')" :aria-label="t('shell.room.audio.inAudio')" data-testid="room-in-audio"><RoomIcon name="mic" /></span>
+                    <span v-if="p.isOwner" class="chip">{{ t('shell.room.owner') }}</span>
+                    <span v-if="p.isPresenter" class="chip" data-testid="room-presenter">{{ t('shell.room.presenter') }}</span>
+                    <button v-if="isPresenter && p.id !== you?.memberId" type="button" class="btn small" :data-testid="`room-hand-${p.id}`" :aria-label="t('shell.room.handOverTo', { name: nameOf(p) })" @click="hand(p.id)">{{ t('shell.room.handOver') }}</button>
+                  </li>
+                </ul>
+                <p v-if="flags.audio && audio.full.value" class="rpnote">{{ t('shell.room.audio.full') }}</p>
+                <button v-if="flags.take && !isPresenter" type="button" class="btn" @click="take">{{ t('shell.room.take') }}</button>
+                <p class="rpnote rt-narrow-only">{{ t('shell.room.shareNote') }}</p>
+              </template>
+
+              <template v-else-if="panel === 'cases'">
+                <div class="rtgroup rt-narrow">
+                  <button type="button" class="rtb" :title="t('shell.room.previous')" :aria-label="t('shell.room.previous')" :disabled="index <= 0" @click="switchBy(-1)"><RoomIcon name="previous" /></button>
+                  <button type="button" class="rtb" :title="t('shell.room.next')" :aria-label="t('shell.room.next')" :disabled="index === -1 || index >= candidates.length - 1" @click="switchBy(1)"><RoomIcon name="next" /></button>
+                </div>
+                <ul class="roomcases" data-testid="room-case-list">
+                  <li v-for="c in candidates" :key="c.id">
+                    <button type="button" :aria-current="c.id === snapshot.caseId" data-testid="room-case-option" @click="switchTo(c.id)">{{ caseDisplayTitle({ title: c.title }, t) }}</button>
+                  </li>
+                </ul>
+              </template>
+
+              <div v-else-if="panel === 'comments'" data-testid="room-comments">
+                <p v-if="!comments || comments.length === 0">{{ t('shell.room.noComments') }}</p>
+                <ul v-else class="roomcomments">
+                  <li v-for="c in comments" :key="c.id"><strong>{{ c.author ?? t('shell.room.anonymous') }}</strong> {{ c.text }}</li>
+                </ul>
+              </div>
+
+              <template v-else>
+                <p>{{ t('shell.room.shareNote') }}</p>
+                <p>{{ t('shell.room.inviteNote', { minutes: snapshot.timeoutMinutes }) }}</p>
+              </template>
+            </section>
+          </template>
         </template>
-      </template>
-    </main>
+      </main>
+
+      <aside v-if="chatShown" id="room-chat" class="roomchat" :aria-label="t('shell.room.chat.title')" data-testid="room-chat">
+        <div class="rchead">
+          <h2>{{ t('shell.room.chat.title') }}</h2>
+          <button type="button" class="rtb small" :title="t('shell.room.chat.close')" :aria-label="t('shell.room.chat.close')" data-testid="room-chat-close" @click="toggleChat"><RoomIcon name="dismiss" /></button>
+        </div>
+        <p class="rcnote">{{ t('shell.room.chat.notSaved') }}</p>
+        <ol ref="chatList" class="rclist" aria-live="polite" data-testid="room-chat-list" @scroll="onChatScroll">
+          <li v-if="chat.messages.value.length === 0" class="rcempty">{{ t('shell.room.chat.empty') }}</li>
+          <li v-for="m in chat.messages.value" :key="m.id" :class="{ mine: m.memberId === you?.memberId }" data-testid="room-chat-message">
+            <div class="rcmeta"><strong>{{ chatName(m) }}</strong> <time :datetime="m.sentAt">{{ chatTime(m.sentAt) }}</time></div>
+            <div class="rctext" data-testid="room-chat-text">{{ m.text }}</div>
+          </li>
+        </ol>
+        <p v-if="chatNotice" class="rcerr" role="alert" data-testid="room-chat-error">{{ chatNotice === 'rate' ? t('shell.room.chat.rate') : t('shell.room.chat.failed') }}</p>
+        <p v-if="chatLeft <= 100" class="rcleft" data-testid="room-chat-left">{{ t('shell.room.chat.left', { n: chatLeft }) }}</p>
+        <form class="rcform" @submit.prevent="sendChat">
+          <textarea ref="chatInput" v-model="chatText" rows="2" :maxlength="chatMaxChars" :aria-label="t('shell.room.chat.input')" :placeholder="t('shell.room.chat.input')" data-testid="room-chat-input" @keydown="onChatKey" />
+          <button type="submit" class="rtb" :title="t('shell.room.chat.send')" :aria-label="t('shell.room.chat.send')" :disabled="chat.sending.value || chatText.trim() === ''" data-testid="room-chat-send"><RoomIcon name="send" /></button>
+        </form>
+      </aside>
+    </div>
   </div>
 </template>

@@ -8,7 +8,7 @@ const input = (over: Partial<Parameters<typeof toolbarFlags>[0]> = {}) => ({ you
 describe('toolbarFlags', () => {
   it('toolbarFlags_owner_offersSwitchInviteAndClose', () => {
     expect(toolbarFlags(input({ you: you({ isOwner: true, isPresenter: true }) }))).toEqual({
-      members: true, switcher: true, take: true, invite: true, close: true, comments: true, audio: false, audioSwitch: false,
+      members: true, switcher: true, take: true, invite: true, close: true, comments: true, audio: false, audioSwitch: false, chat: true,
     });
   });
 
