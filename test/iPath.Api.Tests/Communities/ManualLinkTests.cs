@@ -28,4 +28,27 @@ public sealed class ManualLinkTests
 
     [Fact(Timeout = TestTimeouts.Flow)]
     public void TooLong_IsNull() => ManualLink.From("https://docs.example.org/" + new string('a', ManualLink.MaxLength)).Should().BeNull();
+
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Resolve_NotSetOrBlank_IsTheProjectsManual(string? value) => ManualLink.Resolve(value).Should().Be(ManualLink.Default);
+
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData("none")]
+    [InlineData("None")]
+    [InlineData(" NULL ")]
+    public void Resolve_NoneOrNull_SwitchesTheLinkOff(string value) => ManualLink.Resolve(value).Should().BeNull();
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Resolve_OwnAddress_IsUsed_AnInvalidOneMeansNoLink()
+    {
+        ManualLink.Resolve("https://manual.example.org/").Should().Be("https://manual.example.org/");
+        ManualLink.Resolve("manual.example.org").Should().BeNull();
+        ManualLink.Resolve("javascript:alert(1)").Should().BeNull();
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void Default_IsAValidAddress() => ManualLink.From(ManualLink.Default).Should().Be(ManualLink.Default);
 }

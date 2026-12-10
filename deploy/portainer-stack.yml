@@ -55,7 +55,7 @@ services:
       Cases__NewWindowDays: ${Cases__NewWindowDays:-}
       # ENV1: this installation's name, shown in the footer next to the version (optional, at most 40 characters; empty: no name).
       App__EnvironmentName: ${App__EnvironmentName:-}
-      # MANLINK1: the address of the user manual (absolute http or https; empty: no link in the menu and on the About page).
+      # MANLINK1, MANLINK2: the address of the user manual (empty: the project's manual; none: no link; or an absolute http or https address).
       App__ManualUrl: ${App__ManualUrl:-}
       App__PublicBaseUrl: ${App__PublicBaseUrl:?Set App__PublicBaseUrl, e.g. https://ipath.example.org/ (https, trailing slash)}
       AllowedHosts: ${AllowedHosts:?Set AllowedHosts, e.g. ipath.example.org;localhost;127.0.0.1}
