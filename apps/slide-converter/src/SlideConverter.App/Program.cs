@@ -151,6 +151,7 @@ internal static class Program
         // Is there a newer converter? One small request in the background (a setting can switch it off); nothing is installed unless the person presses the button.
         _ = service.CheckForUpdateAsync(version);
         window.WaitForClose();
+        service.StopPreviews();
         uploads.Dispose();
         return 0;
     }

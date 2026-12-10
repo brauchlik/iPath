@@ -66,7 +66,7 @@ const UPDATE_HINT = {
 };
 const PREVIEW_HINT = {
   off: 'No picture of the slide is shown.',
-  on: 'Shows the small overview picture ("macro") that SVS, NDPI and MRXS files hold, about 160 pixels wide. It often shows the label sticker: with names, a barcode or a date, mostly too small to read. The picture stays in memory only; it is never saved, never part of the result, never in a report. Do not share screenshots of the list if the labels hold patient data.',
+  on: 'Shows the small overview picture ("macro") that SVS, NDPI and MRXS files hold, about 160 pixels wide. It often shows the label sticker: with names, a barcode or a date, mostly too small to read. The picture is kept in memory only; a short-lived working copy of the overview is made in a private work folder and deleted at once. It is never part of the result and never in a report. Do not share screenshots of the list if the labels hold patient data.',
 };
 const BROWSER_HINT = {
   on: 'The case page in iPath can open this program. The converter is registered for ipath-wsi:// links (one key for your Windows user). Such a link only shows the case and asks you; it never converts or sends anything by itself.',
