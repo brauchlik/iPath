@@ -7,9 +7,9 @@ const stillWorks = (link: CreatedUploadLink | undefined) => !!link && Date.parse
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { createUploadLink } from '../api/uploadLinks';
+import { createUploadLink, listUploadLinks } from '../api/uploadLinks';
 import { errorMessageKey } from '../account/errorMessages';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
@@ -29,7 +29,32 @@ const { t, locale } = useI18n();
 const converterUrl = computed(() => useSystemStatus().value.converterUrl ?? null);
 // SCHEME1: on Windows (and unless the installation switched it off) the main button opens the Slide Converter straight from the browser; the copy icon and the dialog stay for the rest.
 const canOpen = computed(() => !!useSystemStatus().value.converterOpen && isWindowsBrowser());
-const launched = ref(false);
+// SCHEME1b: the browser cannot tell whether the Slide Converter is installed (Windows then shows its own "get an app" box). But when the converter opens the link, it uses the
+// ticket and the server notes it ("last used"). So after opening, the page asks for that for a few seconds; when it did not happen, the dialog with the link, the explanation and the download page shows.
+const waiting = ref(false);
+const notOpened = ref(false);
+let gone = false;
+onBeforeUnmount(() => { gone = true; });
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function watchOpened(link: CreatedUploadLink) {
+  waiting.value = true;
+  const until = Date.now() + 12_000;
+  while (!gone && Date.now() < until) {
+    await sleep(1_500);
+    if (gone) return;
+    const rows = await listUploadLinks(props.caseId);
+    if (rows.ok && rows.data.some((row) => row.id === link.id && row.lastUsedOn)) {
+      waiting.value = false;
+      return;
+    }
+  }
+
+  if (gone) return;
+  waiting.value = false;
+  notOpened.value = true;
+  created.value = link;
+}
 const created = ref<CreatedUploadLink | null>(null);
 const creating = ref(false);
 const errorKey = ref('');
@@ -44,7 +69,8 @@ async function make() {
   creating.value = true;
   errorKey.value = '';
   copiedNote.value = false;
-  launched.value = false;
+  waiting.value = false;
+  notOpened.value = false;
   const result = await createUploadLink(props.caseId);
   creating.value = false;
   if (!result.ok) {
@@ -54,8 +80,8 @@ async function make() {
 
   held.set(props.caseId, result.data);
   if (canOpen.value) {
-    launched.value = true;
     launchConverter(result.data.url);
+    void watchOpened(result.data);
     return;
   }
 
@@ -68,7 +94,7 @@ async function copyNow() {
   creating.value = true;
   errorKey.value = '';
   copiedNote.value = false;
-  launched.value = false;
+  waiting.value = false;
   let link = held.get(props.caseId);
   if (!stillWorks(link)) {
     const result = await createUploadLink(props.caseId);
@@ -102,11 +128,12 @@ async function copyNow() {
       <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
     </div>
     <p class="more" data-testid="upload-link-more">{{ t('uplink.more') }} <a class="link" data-testid="upload-link-download" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('uplink.moreLink') }}</a></p>
-    <p v-if="launched" class="note ok" role="status" data-testid="upload-link-launched">{{ t('uplink.launched') }}</p>
+    <p v-if="waiting" class="note ok" role="status" data-testid="upload-link-launched">{{ t('uplink.launched') }}</p>
     <p v-if="copiedNote" class="note ok" role="status" data-testid="upload-link-copied">{{ t('uplink.copiedNote') }}</p>
 
-    <ModalDialog v-if="created" persistent :title="t('uplink.dialogTitle')" @close="created = null">
+    <ModalDialog v-if="created" persistent :title="t('uplink.dialogTitle')" @close="created = null; notOpened = false">
       <div data-testid="upload-link-dialog">
+        <p v-if="notOpened" class="note bad" role="status" data-testid="upload-link-notopened">{{ t('uplink.notOpened') }} <a class="link" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('uplink.downloadPage') }}</a></p>
         <p class="note warn" role="status">{{ t('uplink.shownOnce') }} <span data-testid="upload-link-visibility">{{ t('uplink.visibility') }}</span></p>
         <p>{{ t('uplink.explain') }}</p>
         <label class="lbl" for="upload-link-url">{{ t('uplink.label') }}</label>
