@@ -14,7 +14,8 @@ import SortableTiles from './SortableTiles.vue';
 // the order changes at once and one saver keeps at most one order request in flight, sending the current order again if
 // it changed meanwhile. The server wants the whole current set, so an upload that landed in between answers
 // Case.ImagesChanged (or a concurrency conflict when both save the case at once); only then the saver waits for that upload and sends again. the remove button deletes after a short undo window in
-// this page (images have no soft delete); until the request is sent the file is still on the server, so it stays in the order.
+// this page (images have no soft delete); until the request is sent the file is still on the server, so it stays in the order. Deletes go out one at a time in the order removed
+// (each saves the case; the undo window belongs to the last one), and a failed one is listed with its reason and its tile comes back.
 // C4b: `folderId` makes it the editor of one folder (upload and order go there). `folders` are the level's folders, shown after
 // the files as tiles that are not sortable (the server keeps folders in their places); "+ Folder" adds one at the end of the root,
 // named in place (Enter keeps it, Esc cancels), and the remove button removes an empty one with the same undo window.
@@ -57,6 +58,12 @@ let again = false;
 let lastMoved: Item | null = null;
 const waiting = new Map<string, Item>();
 const deletes = new Set<Promise<void>>();
+// IMGDEL1: every delete saves the case, so they go out one at a time, in the order they were removed (the undo window belongs to the last one only).
+let deleteChain: Promise<void> = Promise.resolve();
+// What a delete answered when it failed: kept (the tile came back) until the next upload, move or folder, never wiped by the next remove.
+const deleteFailures = ref<{ name: string; reasonKey: string }[]>([]);
+// Confirmed deleted here: a read of the case that was taken earlier and arrives later still lists them.
+const removedIds = new Set<string>();
 let undoable: { item: Item; index: number; timer: ReturnType<typeof setTimeout> } | { folder: FolderTile; index: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
 const done = computed(() => items.value.filter((item): item is Item & { image: CaseImage } => item.image !== null));
@@ -71,7 +78,7 @@ const notify = () => emit('changed', [...done.value.map((item) => item.image), .
 watch(() => props.images, (now, before) => {
   const known = new Set(items.value.flatMap((item) => (item.image ? [item.key, item.image.id] : [item.key])));
   for (const image of now) {
-    if (known.has(image.id) || waiting.has(image.id)) continue;
+    if (known.has(image.id) || waiting.has(image.id) || removedIds.has(image.id)) continue;
     items.value.push({ key: image.id, name: image.originalFileName, image, progress: 1, errorKey: null, preview: null });
     savedKeys.push(image.id);
   }
@@ -89,6 +96,7 @@ const isMovable = (item: Item) => item.image !== null;
 
 function add(files: FileList | null) {
   failureKey.value = '';
+  deleteFailures.value = [];
   const added = Array.from(files ?? []);
   for (const file of added) {
     const item: Item = { key: `pending-${crypto.randomUUID()}`, name: file.name, image: null, progress: 0, errorKey: null, preview: URL.createObjectURL(file) };
@@ -148,7 +156,6 @@ function discard(item: Item) {
 }
 
 function remove(item: Item) {
-  failureKey.value = '';
   if (!item.image) {
     discard(item);
     return;
@@ -195,6 +202,18 @@ async function deleteWithRetry(id: string) {
   return result;
 }
 
+// Puts a delete at the end of the queue: it starts when the ones before it have answered.
+function queueDelete(job: () => Promise<void>): Promise<void> {
+  const request: Promise<void> = (deletes.size === 0 ? job() : deleteChain.then(job)).finally(() => deletes.delete(request));
+  deleteChain = request.catch(() => undefined);
+  deletes.add(request);
+  return request;
+}
+
+function failDelete(name: string, result: Parameters<typeof errorMessageKey>[0]) {
+  deleteFailures.value = [...deleteFailures.value, { name, reasonKey: errorMessageKey(result) }];
+}
+
 // Sends the delete that is waiting out its undo window (now, instead of at the end of the window).
 function settleDelete(): Promise<void> {
   const pending = undoable;
@@ -206,26 +225,25 @@ function settleDelete(): Promise<void> {
   if (!pending.item.image) return Promise.resolve();
   const { item } = pending;
   const id = pending.item.image.id;
-  const request: Promise<void> = deleteWithRetry(id).then((result) => {
+  return queueDelete(async () => {
+    const result = await deleteWithRetry(id);
     waiting.delete(id);
     if (!result.ok && result.status !== 404) {
       items.value.splice(Math.min(pending.index, items.value.length), 0, item);
-      failureKey.value = errorMessageKey(result);
+      failDelete(item.name, result);
       resaveIfServerDiffers(item);
       return;
     }
 
+    removedIds.add(id);
     savedKeys = savedKeys.filter((key) => key !== item.key);
     line.value = { text: t('shell.upload.removed', { name: item.name }), ok: true };
     notify();
-  }).finally(() => deletes.delete(request));
-  deletes.add(request);
-  return request;
+  });
 }
 
 // Folders: only an empty one can go (a folder with files answers 409 and the tile comes back with the reason).
 function removeFolder(tile: FolderTile) {
-  failureKey.value = '';
   if (!tile.id) {
     folderTiles.value = folderTiles.value.filter((other) => other !== tile);
     return;
@@ -240,7 +258,7 @@ function removeFolder(tile: FolderTile) {
 
 function settleFolderDelete(tile: FolderTile, index: number): Promise<void> {
   const id = tile.id as string;
-  const request: Promise<void> = (async () => {
+  return queueDelete(async () => {
     let result = await removeCaseFolder(props.caseId, id);
     for (let retry = 0; retry < 3 && !result.ok && result.code === 'Conflict.Concurrency'; retry++) {
       result = await removeCaseFolder(props.caseId, id);
@@ -248,18 +266,17 @@ function settleFolderDelete(tile: FolderTile, index: number): Promise<void> {
 
     if (!result.ok && result.status !== 404) {
       folderTiles.value.splice(Math.min(index, folderTiles.value.length), 0, tile);
-      failureKey.value = errorMessageKey(result);
+      failDelete(tile.name, result);
       return;
     }
 
     line.value = { text: t('shell.upload.removed', { name: tile.name }), ok: true };
-  })().finally(() => deletes.delete(request));
-  deletes.add(request);
-  return request;
+  });
 }
 
 async function addFolder() {
   failureKey.value = '';
+  deleteFailures.value = [];
   if (folderTiles.value.some((tile) => tile.editing)) return;
   folderTiles.value.push({ key: `new-${crypto.randomUUID()}`, id: null, name: '', count: 0, editing: true });
   await nextTick();
@@ -309,6 +326,7 @@ function onMove(from: number, to: number) {
   items.value = moveItem(items.value, from, to);
   lastMoved = moved;
   failureKey.value = '';
+  deleteFailures.value = [];
   requestSave();
 }
 
@@ -420,6 +438,7 @@ onBeforeUnmount(() => {
            data-testid="photos-input" @change="add(($event.target as HTMLInputElement).files)"
     >
     <div v-if="failureKey" class="note bad" role="alert">{{ t(failureKey) }}</div>
+    <div v-if="deleteFailures.length > 0" class="note bad" role="alert" data-testid="delete-failures"><div v-for="(failure, index) in deleteFailures" :key="index">{{ t('shell.upload.notRemoved', { name: failure.name }) }} {{ t(failure.reasonKey) }}</div></div>
     <SortableTiles v-if="items.length > 0 || folderTiles.length > 0" :items="items" :movable="isMovable" :label="label" :list-label="t('shell.upload.listLabel')" test-id="upload-item" @move="onMove">
       <template #default="{ item }">
         <div class="sin" :class="{ file: !item.preview && !item.image?.thumbnails, failed: item.errorKey }">
