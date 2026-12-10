@@ -459,6 +459,11 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
                 return RoomErrors.AudioUnavailable;
             }
 
+            if (!room.AudioOn)
+            {
+                return RoomErrors.AudioOff;
+            }
+
             // "In the audio" must always mean "reachable": a member without an open stream cannot be sent a message (a page that is gone, or not yet open).
             if (member.Streams.Count == 0)
             {
@@ -481,6 +486,48 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         }
     }
 
+    // AUDIO2: the owner's switch for the room's voice room (same owner check as switching the case or ending the room). A room opens with it off.
+    // Off ends the audio of every member at once (as if each had left it: flags and queues go, the pages see it in the next snapshot and let
+    // their microphones go). On lets people join; it joins nobody.
+    public Result<Unit, Error> SetAudio(Guid roomId, RoomCaller caller, bool on)
+    {
+        lock (_lock)
+        {
+            if (!FindMember(roomId, caller, out var room, out var member))
+            {
+                return RoomErrors.NotFound;
+            }
+
+            if (!options.Audio.Available)
+            {
+                return RoomErrors.AudioUnavailable;
+            }
+
+            if (!member.IsOwner(room))
+            {
+                return RoomErrors.NotOwner;
+            }
+
+            if (room.AudioOn == on)
+            {
+                return Unit.Value;
+            }
+
+            room.AudioOn = on;
+            if (!on)
+            {
+                foreach (var each in room.Members)
+                {
+                    EndAudio(room, each);
+                }
+            }
+
+            room.Touch(time.GetUtcNow());
+            room.Changed();
+            return Unit.Value;
+        }
+    }
+
     public Result<Unit, Error> AudioLeave(Guid roomId, RoomCaller caller)
     {
         lock (_lock)
@@ -500,7 +547,7 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
     {
         lock (_lock)
         {
-            if (!FindMember(roomId, caller, out _, out var member))
+            if (!FindMember(roomId, caller, out var room, out var member))
             {
                 return RoomErrors.NotFound;
             }
@@ -509,6 +556,11 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             if (!audio.Available)
             {
                 return RoomErrors.AudioUnavailable;
+            }
+
+            if (!room.AudioOn)
+            {
+                return RoomErrors.AudioOff;
             }
 
             // TURN credentials are valid for the configured minutes. Not capped by the room's remaining time: the room's timeout is inactivity, an active
@@ -549,6 +601,11 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             if (!FindMember(roomId, caller, out var room, out var member))
             {
                 return RoomErrors.NotFound;
+            }
+
+            if (!room.AudioOn)
+            {
+                return RoomErrors.AudioOff;
             }
 
             if (!member.InAudio)
@@ -762,7 +819,8 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
             new RoomYou(me.Id, me.IsOwner(room), room.PresenterId == me.Id, me.UserId is null),
             participants,
             options.Audio.Available,
-            room.AudioCount >= options.Audio.MaxMembers);
+            room.AudioCount >= options.Audio.MaxMembers,
+            options.Audio.Available && room.AudioOn);
     }
 
     private static string NewSecret() => Base64Url(RandomNumberGenerator.GetBytes(32));
@@ -806,6 +864,9 @@ public sealed class RoomStore(TimeProvider time, RoomOptions options)
         public List<Member> Members { get; } = [];
 
         public int AudioCount => Members.Count(m => m.InAudio);
+
+        // AUDIO2: the owner's voice-room switch; off when the room opens, kept only here (memory).
+        public bool AudioOn { get; set; }
 
         public List<byte[]> Invites { get; } = [];
 

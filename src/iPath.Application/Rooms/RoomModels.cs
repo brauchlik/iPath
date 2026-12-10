@@ -98,6 +98,8 @@ public static class RoomErrors
 
     public static readonly Error AudioFull = Error.Conflict("Room.AudioFull", "Audio is full.");
 
+    public static readonly Error AudioOff = Error.Conflict("Room.AudioOff", "The owner has not switched on the voice room.");
+
     public static readonly Error NoStream = Error.Conflict("Room.NoStream", "Open the room first: audio needs the room's stream.");
 
     public static readonly Error NotInAudio = Error.Conflict("Room.NotInAudio", "Join the audio first.");
@@ -156,11 +158,15 @@ public sealed record RoomSnapshot(
     RoomYou You,
     IReadOnlyList<RoomParticipant> Participants,
     bool AudioAvailable,
-    bool AudioFull);
+    bool AudioFull,
+    bool AudioOn);
 
 // AUDIO1. Peers: the members already in the audio when this one joined (decided under the store's lock, so of two who join at once only
 // the later one has the earlier in its list: the newcomer offers, the others answer, and the two never offer to each other).
 public sealed record RoomAudioJoined(IReadOnlyList<Guid> Peers);
+
+// AUDIO2: the owner switches the room's voice room on or off (off ends everybody's audio).
+public sealed record RoomAudioSwitchRequest(bool On);
 
 // What the browser needs for its ICE servers: the entries as RTCIceServer objects. STUN entries carry no credentials. TURN entries carry
 // coturn's REST credentials (username "<unix expiry>:<member id>", credential = base64 of HMAC-SHA1 of the username with the entry's secret).

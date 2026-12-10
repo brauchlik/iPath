@@ -183,10 +183,18 @@ public static class RoomEndpoints
 
     // AUDIO1: live audio between the members' browsers (WebRTC, audio only). The server only keeps who is in the audio, hands out short-lived TURN
     // credentials and passes signalling messages (offer, answer, candidate) from one audio member to another; it never sees the audio and
-    // keeps no message. All four are member routes (a guest included), allowed while the server is read-only, like leave.
+    // keeps no message. All are member routes (a guest included; switch only for the owner), allowed while the server is read-only, like leave.
     private static void MapAudio(RouteGroupBuilder rooms)
     {
         var audio = rooms.MapGroup("/{id:guid}/audio").AllowAnonymous().AllowedWhileReadOnly();
+
+        // AUDIO2: the owner switches the voice room on or off (a member who is not the owner: 403 Room.NotOwner; anyone else: the one 404).
+        audio.MapPost("/switch", async (Guid id, RoomAudioSwitchRequest request, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
+                await WithCallerAsync(http, id, callers, caller => store.SetAudio(id, caller, request.On), _ => TypedResults.NoContent(), ct))
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         audio.MapPost("/credentials", async (Guid id, HttpContext http, RoomCallers callers, RoomStore store, CancellationToken ct) =>
             {

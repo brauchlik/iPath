@@ -42,3 +42,10 @@ has no media server and records nothing. Browsers send audio to each other with 
 - A member is in the audio only while they have an open room stream (`audio/join` is refused without one, and the audio ends with the last stream), so "in the audio" always means "can be sent a message".
 - The relay is hardened for sharing a host with other services: UDP relays only (`no-tcp-relay`), no peers in private, loopback, link-local or reserved ranges (IPv4 and IPv6) and none at the relay's own address.
 - The signalling queues, like the rooms, live in one process (ADR 0001).
+
+## Amendment (AUDIO2): the owner's voice-room switch
+
+- A live room has a voice-room switch, **off when the room opens**. Only the room's owner switches it (`POST /api/rooms/{id}/audio/switch {on}`, the same owner check as switching the case or ending the room); a presenter or a guest cannot.
+- While it is off nobody can join the audio, get ICE credentials or send a signalling message (409 `Room.AudioOff`); the snapshot carries `audioOn` so every page shows it.
+- Switching it **off ends the audio for everybody at once**, by the same path as each member leaving the audio (flags and queued messages go; the pages release their microphones). Switching it on joins nobody: each person still joins and answers the browser's microphone question.
+- The flag lives only in the in-memory room, like the rest of the room; a new room starts off again.

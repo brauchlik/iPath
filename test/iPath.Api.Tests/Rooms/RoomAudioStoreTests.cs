@@ -30,7 +30,8 @@ public sealed class RoomAudioStoreTests
     private static RoomCaller User(Guid id) => RoomCaller.User(id, "stamp");
 
     // The owner plus guests (one invitation, as many guests as asked); every one is a member in the room, with a stream open unless streams is false.
-    private static (Guid Room, RoomCaller Owner, Guid OwnerMember, List<(RoomCaller Caller, Guid Member)> Guests) Scene(RoomStore store, int guests, bool streams = true)
+    // The owner has switched the voice room on (AUDIO2) unless audioOn is false.
+    private static (Guid Room, RoomCaller Owner, Guid OwnerMember, List<(RoomCaller Caller, Guid Member)> Guests) Scene(RoomStore store, int guests, bool streams = true, bool audioOn = true)
     {
         var ownerId = Guid.NewGuid();
         var created = store.Create(ownerId, "stamp", "Owner", Guid.NewGuid(), Guid.NewGuid(), [], null).Value;
@@ -52,7 +53,105 @@ public sealed class RoomAudioStoreTests
             }
         }
 
+        if (audioOn && store.Options.Audio.Available)
+        {
+            store.SetAudio(created.RoomId, User(ownerId), true).IsSuccess.Should().BeTrue();
+        }
+
         return (created.RoomId, User(ownerId), created.MemberId, people);
+    }
+
+    // ---- AUDIO2: the owner's voice-room switch ----
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void VoiceRoom_StartsOff_AndWhileOff_JoinCredentialsAndSignalsAreRefused()
+    {
+        var store = NewStore();
+        var (room, owner, ownerMember, guests) = Scene(store, 1, audioOn: false);
+
+        store.Snapshot(room, owner)!.AudioOn.Should().BeFalse();
+        store.Snapshot(room, owner)!.AudioAvailable.Should().BeTrue();
+        store.AudioJoin(room, owner).Error.Should().Be(RoomErrors.AudioOff);
+        store.AudioJoin(room, guests[0].Caller).Error.Should().Be(RoomErrors.AudioOff);
+        store.AudioCredentials(room, guests[0].Caller).Error.Should().Be(RoomErrors.AudioOff);
+        store.SendSignal(room, guests[0].Caller, ownerMember, "offer", "sdp").Error.Should().Be(RoomErrors.AudioOff);
+        store.AudioJoin(room, User(Guid.NewGuid())).Error.Should().Be(RoomErrors.NotFound, "a stranger still gets the one NotFound");
+
+        store.SetAudio(room, owner, true).IsSuccess.Should().BeTrue();
+        store.Snapshot(room, guests[0].Caller)!.AudioOn.Should().BeTrue("every member sees the switch");
+        store.Snapshot(room, owner)!.Participants.Should().OnlyContain(p => !p.InAudio, "switching on joins nobody");
+        store.AudioJoin(room, guests[0].Caller).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void VoiceRoom_OnlyTheOwnerSwitches_NotASignedInMember_NotTheGuestHoldingThePointer_NotAStranger()
+    {
+        var store = NewStore();
+        var (room, owner, _, guests) = Scene(store, 1, audioOn: false);
+        var token = store.CreateInvite(room, owner).Value;
+        var memberUser = User(Guid.NewGuid());
+        store.Join(room, token, memberUser, "Member").IsSuccess.Should().BeTrue();
+        store.SetPresenter(room, guests[0].Caller, new RoomPresenterRequest(true, null)).IsSuccess.Should().BeTrue();
+
+        store.SetAudio(room, memberUser, true).Error.Should().Be(RoomErrors.NotOwner);
+        store.SetAudio(room, guests[0].Caller, true).Error.Should().Be(RoomErrors.NotOwner, "holding the pointer does not make the guest the owner");
+        store.SetAudio(room, User(Guid.NewGuid()), true).Error.Should().Be(RoomErrors.NotFound);
+        store.SetAudio(room, RoomCaller.None, true).Error.Should().Be(RoomErrors.NotFound);
+        store.SetAudio(Guid.NewGuid(), owner, true).Error.Should().Be(RoomErrors.NotFound);
+        store.Snapshot(room, owner)!.AudioOn.Should().BeFalse();
+
+        store.SetAudio(room, owner, true).IsSuccess.Should().BeTrue();
+        store.SetAudio(room, owner, true).IsSuccess.Should().BeTrue("switching to the state it has is harmless");
+        store.Snapshot(room, owner)!.AudioOn.Should().BeTrue();
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void VoiceRoom_SwitchedOff_EndsTheAudioOfEveryMember_AndTheirQueuedMessages_AtOnce()
+    {
+        var store = NewStore();
+        var (room, owner, ownerMember, guests) = Scene(store, 2, streams: false);
+        var ownerStream = store.Subscribe(room, owner).Value;
+        var guestStreams = guests.Select(g => store.Subscribe(room, g.Caller).Value).ToList();
+        store.AudioJoin(room, owner).IsSuccess.Should().BeTrue();
+        foreach (var (caller, _) in guests)
+        {
+            store.AudioJoin(room, caller).IsSuccess.Should().BeTrue();
+        }
+
+        store.SendSignal(room, guests[0].Caller, ownerMember, "offer", "sdp").IsSuccess.Should().BeTrue();
+        var before = store.Snapshot(room, owner)!.Version;
+
+        store.SetAudio(room, owner, false).IsSuccess.Should().BeTrue();
+
+        var snapshot = store.Snapshot(room, guests[1].Caller)!;
+        snapshot.AudioOn.Should().BeFalse();
+        snapshot.Version.Should().BeGreaterThan(before, "every open page is told");
+        snapshot.Participants.Should().HaveCount(3).And.OnlyContain(p => !p.InAudio);
+        ownerStream.TakeSignals().Should().BeEmpty("queued messages go with the audio");
+        store.AudioJoin(room, guests[0].Caller).Error.Should().Be(RoomErrors.AudioOff);
+        store.SendSignal(room, guests[0].Caller, ownerMember, "offer", "sdp").Error.Should().Be(RoomErrors.AudioOff);
+        snapshot.Participants.Should().HaveCount(3, "the room goes on: nobody left it");
+
+        ownerStream.Dispose();
+        guestStreams.ForEach(s => s.Dispose());
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public void VoiceRoom_ARoomOpenedAgain_StartsOff_AndWithoutIceServersItCannotBeSwitchedOn()
+    {
+        var store = NewStore();
+        var ownerId = Guid.NewGuid();
+        var first = store.Create(ownerId, "stamp", "Owner", Guid.NewGuid(), Guid.NewGuid(), [], null).Value;
+        store.SetAudio(first.RoomId, User(ownerId), true).IsSuccess.Should().BeTrue();
+        store.Close(first.RoomId, User(ownerId)).IsSuccess.Should().BeTrue();
+
+        var again = store.Create(ownerId, "stamp", "Owner", Guid.NewGuid(), Guid.NewGuid(), [], null).Value;
+        store.Snapshot(again.RoomId, User(ownerId))!.AudioOn.Should().BeFalse();
+
+        var none = NewStore(new RoomAudioOptions());
+        var (room, owner, _, _) = Scene(none, 0);
+        none.SetAudio(room, owner, true).Error.Should().Be(RoomErrors.AudioUnavailable);
+        none.Snapshot(room, owner)!.AudioOn.Should().BeFalse();
     }
 
     [Fact(Timeout = TestTimeouts.Flow)]
