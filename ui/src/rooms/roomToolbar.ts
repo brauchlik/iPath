@@ -13,6 +13,8 @@ export interface ToolbarFlags {
   comments: boolean;
   // AUDIO1: the server has an ICE server configured; without one there is no audio button at all
   audio: boolean;
+  // AUDIO2: the owner's voice-room switch (only with audio configured)
+  audioSwitch: boolean;
 }
 
 export interface ToolbarInput {
@@ -35,7 +37,18 @@ export function toolbarFlags({ you, phase, candidates, comments, audioAvailable 
     close: owner,
     comments: live && comments !== null,
     audio: live && audioAvailable === true,
+    audioSwitch: owner && audioAvailable === true,
   };
+}
+
+// AUDIO2: what the audio button shows. 'in': I am in the audio (filled look, live dot, "In audio" text); 'out': I can join; 'off': the owner has not
+// switched the voice room on (disabled, the hint says so); 'full': the most members are in (disabled).
+export type AudioButtonState = 'in' | 'out' | 'off' | 'full';
+
+export function audioButtonState({ active, audioOn, full }: { active: boolean; audioOn: boolean; full: boolean }): AudioButtonState {
+  if (active) return 'in';
+  if (!audioOn) return 'off';
+  return full ? 'full' : 'out';
 }
 
 // The image a step from the shown one lands on, in the order of the strip (the case's images); null at either end or when the shown one is not in the list.

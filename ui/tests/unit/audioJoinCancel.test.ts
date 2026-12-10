@@ -24,7 +24,7 @@ vi.mock('../../src/api/rooms', () => ({
 
 const { useAudio } = await import('../../src/rooms/useAudio');
 
-const snapshot = ref({ audioAvailable: true, audioFull: false, you: { memberId: 'me' }, participants: [] } as unknown as RoomSnapshot);
+const snapshot = ref({ audioAvailable: true, audioFull: false, audioOn: true, you: { memberId: 'me' }, participants: [] } as unknown as RoomSnapshot);
 const ok = <T>(data: T) => ({ ok: true as const, status: 200, data });
 let track: { stop: ReturnType<typeof vi.fn> };
 let userMedia: ReturnType<typeof gate<MediaStream>>;
@@ -126,5 +126,35 @@ describe('useAudio join', () => {
     expect(track.stop).not.toHaveBeenCalled();
     page.unmount();
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  // AUDIO2: the owner switches the voice room off: my audio ends (microphone released) and the notice says why, not "connection lost".
+  it('snapshot_voiceRoomSwitchedOff_endsMyAudio_withItsOwnNotice', async () => {
+    credentials.mockResolvedValue(ok({ iceServers: [], expiresAt: null }));
+    joinAudio.mockResolvedValue(ok({ peers: [] }));
+    const page = mount();
+    const joining = page.audio.join();
+    userMedia.resolve({} as MediaStream);
+    await joining;
+    expect(page.audio.active.value).toBe(true);
+
+    page.audio.onSnapshot({ ...snapshot.value, audioOn: false, participants: [{ id: 'me', inAudio: false }] } as unknown as RoomSnapshot);
+
+    expect(page.audio.active.value).toBe(false);
+    expect(track.stop).toHaveBeenCalled();
+    expect(page.audio.notice.value).toEqual({ key: 'switchedOff' });
+    page.unmount();
+  });
+
+  it('join_voiceRoomOff_asksForNoMicrophone', async () => {
+    const page = mount();
+    snapshot.value = { ...snapshot.value, audioOn: false };
+    await page.audio.join();
+    snapshot.value = { ...snapshot.value, audioOn: true };
+
+    expect(credentials).not.toHaveBeenCalled();
+    expect(track.stop).not.toHaveBeenCalled();
+    expect(page.audio.active.value).toBe(false);
+    page.unmount();
   });
 });

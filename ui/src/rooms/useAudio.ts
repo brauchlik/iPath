@@ -5,7 +5,7 @@ import { browserPeer } from './audioPeer';
 
 // The room's audio on one page (AUDIO1): the microphone, the mesh, the hidden players for the others' voices. No mute, no recording, no video.
 // Messages for the page are keys of shell.room.audio.* and the member's name where one is meant; the page translates them.
-export type AudioNotice = { key: 'micDenied' | 'noDevice' | 'failed' | 'full' | 'unavailable' | 'lost' } | { key: 'peerFailed'; peerId: string };
+export type AudioNotice = { key: 'micDenied' | 'noDevice' | 'failed' | 'full' | 'unavailable' | 'lost' | 'off' | 'switchedOff' } | { key: 'peerFailed'; peerId: string };
 
 export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
   const active = ref(false);
@@ -53,7 +53,7 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
   }
 
   async function join() {
-    if (active.value || busy.value || !snapshot.value?.audioAvailable) return;
+    if (active.value || busy.value || !snapshot.value?.audioAvailable || !snapshot.value.audioOn) return;
     busy.value = true;
     notice.value = null;
     // Leaving the page, the room ending or stop() while a step is pending bumps the generation: what the join has made so far is then let go
@@ -81,7 +81,7 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
       const credentials = await roomAudioCredentials(roomId);
       if (cancelled()) return;
       if (!credentials.ok) {
-        notice.value = { key: credentials.status === 409 ? 'unavailable' : 'failed' };
+        notice.value = { key: credentials.code === 'Room.AudioOff' ? 'off' : credentials.status === 409 ? 'unavailable' : 'failed' };
         stopLocal();
         return;
       }
@@ -104,7 +104,7 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
       }
 
       if (!joined.ok) {
-        notice.value = { key: joined.status === 409 ? 'full' : 'failed' };
+        notice.value = { key: joined.code === 'Room.AudioOff' ? 'off' : joined.code === 'Room.AudioFull' ? 'full' : 'failed' };
         stopLocal();
         return;
       }
@@ -138,8 +138,15 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
   }
 
   // Every snapshot: who is in the audio. If the server no longer has us in it (the stream was lost for a moment), our audio is over.
+  // AUDIO2: the owner switched the voice room off: our audio is over too, and the notice says why.
   function onSnapshot(s: RoomSnapshot) {
     if (!active.value || !mesh) return;
+    if (!s.audioOn) {
+      stopLocal();
+      notice.value = { key: 'switchedOff' };
+      return;
+    }
+
     const me = s.participants.find((p) => p.id === s.you.memberId);
     if (me?.inAudio) confirmed = true;
     else if (confirmed) {
