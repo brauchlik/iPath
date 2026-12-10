@@ -6,10 +6,9 @@ import BodySiteChips from '../questionnaires/BodySiteChips.vue';
 import SwitchControl from '../admin/SwitchControl.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 
-// NOTIF1: the default body-site filter ("my organs") of the profile: chips with code and title, "Add body site" opens the picker of the case wizard
-// (BodySiteChips), × removes one. Empty means no filter. It has its own save: the list lives in the profile's JSON, so a save moves the profile's
-// version token; the new one goes to the profile form above (versionChanged), which needs no reload.
-const emit = defineEmits<{ versionChanged: [version: string] }>();
+// NOTIF1: the default body-site filter ("my organs"): chips with code and title, "Add body site" opens the picker of the case wizard
+// (BodySiteChips), × removes one. Empty means no filter. NOTIFUI1: the block is the "For all my groups" section of the notification settings page.
+// It has its own save and its own load; the profile form is not on that page, so no version token travels between them.
 const { t } = useI18n();
 const status = ref<'loading' | 'ready' | 'error'>('loading');
 const original = ref<string[]>([]);
@@ -78,7 +77,6 @@ async function save() {
 
   take(result.data);
   message.value = t('profile.saved');
-  emit('versionChanged', result.data.profileVersion);
 }
 
 function cancel() {
@@ -95,9 +93,10 @@ onMounted(load);
 </script>
 
 <template>
-  <section class="grp notifblock" data-testid="notification-filter">
-    <h2>{{ t('profile.notifications') }}</h2>
+  <section id="notif-defaults" class="grp notifblock" data-testid="notification-filter">
+    <h2>{{ t('notif.defaults.title') }}</h2>
     <div class="body">
+      <p class="hint first">{{ t('notif.defaults.intro') }}</p>
       <p v-if="status === 'loading'" class="sub" aria-busy="true">{{ t('common.loading') }}</p>
       <p v-else-if="status === 'error'" class="note bad" role="alert">{{ t('common.error.generic') }}</p>
       <template v-else>
@@ -131,7 +130,6 @@ onMounted(load);
           <button type="button" class="sbtn" :disabled="!dirty || saving" data-testid="notif-cancel" @click="cancel">{{ t('common.cancel') }}</button>
           <span v-if="message" :class="failed ? 'note bad' : 'sub'" role="status" data-testid="notif-message">{{ message }}</span>
         </p>
-        <p><RouterLink class="link" to="/my/notification-settings" data-testid="notif-settings-link">{{ t('notif.page.link') }}</RouterLink></p>
       </template>
     </div>
   </section>
@@ -142,6 +140,8 @@ onMounted(load);
 label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
 label.plain { margin-top: 12px; }
 .hint { font-size: 12.5px; color: var(--text-3); margin: 6px 0; }
+.hint.first { margin-top: 0; }
+.notifblock { scroll-margin-top: 12px; }
 .mailhead { font-size: 14px; margin: 18px 0 2px; }
 .mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .mlab { display: flex; flex-direction: column; min-width: 0; }

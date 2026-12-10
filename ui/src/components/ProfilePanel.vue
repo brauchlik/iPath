@@ -12,7 +12,7 @@ import StickySaveBar from './StickySaveBar.vue';
 
 // The one profile form (principle 9): "My profile" and the admin user page both show this panel. The person themself and a system
 // admin may read and change the full profile; the server decides (anyone else gets "not found").
-const props = defineProps<{ userId: string; version?: string }>();
+const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ saved: [profile: FullProfile] }>();
 const { t, locale } = useI18n();
 const session = useSession();
@@ -83,12 +83,6 @@ watch(() => [session.me.value?.profile.version, session.me.value?.profile.langua
 
 onMounted(load);
 watch(() => props.userId, load);
-// NOTIF1: another block of the page saved something inside the profile (the default notification filter): its new version token replaces ours, the form's own edits stay.
-watch(() => props.version, (version) => {
-  if (!version || !original.value || !form.value) return;
-  original.value = { ...original.value, version };
-  form.value = { ...form.value, version };
-});
 </script>
 
 <template>

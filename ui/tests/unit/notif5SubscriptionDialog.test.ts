@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App, type Slots } from 'vue';
 import { createI18n } from 'vue-i18n';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import en from '../../src/locales/en.json';
 
 // NOTIF5: the group dialog has an e-mail switch for each of the three events; the two comment switches load from the answer and are saved as the group's own choice.
@@ -37,6 +38,7 @@ async function open() {
   const root = document.createElement('div');
   document.body.append(root);
   const app = createApp(SubscriptionDialog, { groupId: 'g1', groupName: 'Group' });
+  app.use(createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { render: () => null } }] }));
   app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en } }));
   app.mount(root);
   mounted.push({ app, root });

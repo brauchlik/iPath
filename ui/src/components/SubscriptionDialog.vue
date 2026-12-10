@@ -9,6 +9,7 @@ import { contentUsesProfile, mailUsesProfile } from '../notifications/subscripti
 import BodySiteChips from '../questionnaires/BodySiteChips.vue';
 import CaseTypeChecks from './CaseTypeChecks.vue';
 import ModalDialog from './ModalDialog.vue';
+import NotifDefaultsLink from './NotifDefaultsLink.vue';
 
 // NOTIF1: what one group tells me: the sources (NOTIF3/NOTIF5: each event in the app and by e-mail), the body-site filter (my default or an own list) and the daily summary. Save saves at once and closes
 // the dialog (as the membership dialog does). The one reusable dialog: the group page and the "My notification settings" page open this one.
@@ -20,7 +21,7 @@ const item = ref<GroupSubscription | null>(null);
 const newCase = ref(true);
 const anyComment = ref(false);
 const myComment = ref(true);
-// NOTIF3: the e-mail channel (off unless the person or the profile default switched it on). The bell switches above are the app channel.
+// NOTIF3: the e-mail channel (off unless the person or the default for all groups is on the notification settings page). The bell switches above are the app channel.
 const newCaseMail = ref(false);
 // NOTIF5: the e-mail for a new comment (any case of the group, my case): the group's own choice, off unless switched on (no profile default).
 const anyCommentMail = ref(false);
@@ -126,14 +127,27 @@ onMounted(load);
           <span class="chcell"><span class="cap">{{ t('notif.channel.app') }}</span><SwitchControl v-model="myComment" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.app')}`" testid="sub-my-comment" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
           <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="myCommentMail" :label="`${t('notif.source.commentOnMyCase')}: ${t('notif.channel.mail')}`" testid="sub-my-comment-mail" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
         </div>
-        <p class="hint" data-testid="sub-mail-hint">{{ item.mailUsesProfile && newCaseMail === item.sources.newCaseMail ? t(newCaseMail ? 'notif.mail.followsOn' : 'notif.mail.followsOff') : t('notif.mail.own') }}</p>
+        <p class="hint" data-testid="sub-mail-hint">
+          <template v-if="item.mailUsesProfile && newCaseMail === item.sources.newCaseMail">
+            <i18n-t v-if="newCaseMail" keypath="notif.mail.followsOn" scope="global"><template #link><NotifDefaultsLink @go="emit('close')" /></template></i18n-t>
+            <i18n-t v-else keypath="notif.mail.followsOff" scope="global"><template #link><NotifDefaultsLink @go="emit('close')" /></template></i18n-t>
+          </template>
+          <template v-else>{{ t('notif.mail.own') }}</template>
+        </p>
         <p class="hint">{{ t('notif.channel.hint') }}</p>
         <div class="chrow" data-testid="sub-content-row">
           <span class="chlab">{{ t('notif.content.label') }}</span>
           <span class="chcell"><span class="cap">{{ t('notif.channel.mail') }}</span><SwitchControl v-model="newCaseContent" :label="t('notif.content.label')" testid="sub-new-case-content" :disabled="!item.communityAllowsContent" :on-text="t('notif.yes')" :off-text="t('notif.no')" /></span>
           <span class="chcell none" />
         </div>
-        <p class="hint" data-testid="sub-content-hint">{{ !item.communityAllowsContent ? t('notif.content.communityOff') : item.contentUsesProfile && newCaseContent === item.sources.newCaseContent ? t(newCaseContent ? 'notif.content.followsOn' : 'notif.content.followsOff') : t('notif.content.own') }}</p>
+        <p class="hint" data-testid="sub-content-hint">
+          <template v-if="!item.communityAllowsContent">{{ t('notif.content.communityOff') }}</template>
+          <template v-else-if="item.contentUsesProfile && newCaseContent === item.sources.newCaseContent">
+            <i18n-t v-if="newCaseContent" keypath="notif.content.followsOn" scope="global"><template #link><NotifDefaultsLink @go="emit('close')" /></template></i18n-t>
+            <i18n-t v-else keypath="notif.content.followsOff" scope="global"><template #link><NotifDefaultsLink @go="emit('close')" /></template></i18n-t>
+          </template>
+          <template v-else>{{ t('notif.content.own') }}</template>
+        </p>
       </fieldset>
       <fieldset>
         <legend>{{ t('notif.bodySite') }}</legend>

@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { getGroupSubscriptions } from '../api/notifications';
 import type { GroupSubscription } from '../api/types';
 import { filterKind, mailOn, sourceKeys } from '../notifications/subscriptionText';
 import AppShell from '../components/AppShell.vue';
 import Icon from '../components/Icon.vue';
+import NotificationFilterBlock from '../components/NotificationFilterBlock.vue';
 import SubscriptionDialog from '../components/SubscriptionDialog.vue';
 
 // NOTIF1: "My notification settings": all my groups in one table, the same dialog per row. The server answers the whole list in one call (my groups
-// are few), so there is nothing to page.
+// are few), so there is nothing to page. NOTIFUI1: above the table, the section "For all my groups" (the defaults; it was on the profile page).
+// The link /my/notification-settings#notif-defaults scrolls to it.
 const { t } = useI18n();
+const route = useRoute();
 const items = ref<GroupSubscription[] | null>(null);
 const failed = ref(false);
 const editing = ref<GroupSubscription | null>(null);
@@ -39,12 +43,19 @@ const line = (item: GroupSubscription) => `${sourcesText(item)} · ${t('notif.sh
 const rows = computed(() => items.value ?? []);
 
 onMounted(load);
+watch(() => route.hash, async (hash) => {
+  if (hash !== '#notif-defaults') return;
+  await nextTick();
+  document.getElementById('notif-defaults')?.scrollIntoView?.({ block: 'start' });
+}, { immediate: true, flush: 'post' });
 </script>
 
 <template>
   <AppShell>
     <main class="page-wide">
       <h1 tabindex="-1">{{ t('notif.page.title') }}</h1>
+      <NotificationFilterBlock />
+      <h2 class="grouphead">{{ t('notif.page.perGroup') }}</h2>
       <p class="sub">{{ t('notif.page.intro') }}</p>
       <p v-if="failed" class="note bad" role="alert">{{ t('common.error.generic') }}</p>
       <p v-else-if="items === null" class="sub" aria-busy="true">{{ t('common.loading') }}</p>
@@ -80,6 +91,7 @@ onMounted(load);
 </template>
 
 <style scoped>
+.grouphead { font-size: 16px; margin: 18px 0 4px; }
 .rowlink { cursor: pointer; }
 .rowlink:hover { background: var(--surface-2); }
 .phone-line { display: none; font-size: 12.5px; }
