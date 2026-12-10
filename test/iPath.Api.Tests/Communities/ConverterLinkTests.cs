@@ -33,4 +33,15 @@ public sealed class ConverterLinkTests
     [InlineData("  https://docs.example.org/slide-converter.html#download  ", "https://docs.example.org/slide-converter.html#download")]
     [InlineData("http://localhost:8080/", "http://localhost:8080/")]
     public void ValidAddress_IsKeptTrimmed(string value, string expected) => ConverterLink.Resolve(value).Should().Be(expected);
+
+    // SCHEME1: the browser button is on unless the installation switches it off.
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("on", true)]
+    [InlineData("off", false)]
+    [InlineData(" None ", false)]
+    [InlineData("FALSE", false)]
+    [InlineData("0", false)]
+    public void OpenEnabled_OnUnlessSwitchedOff(string? value, bool expected) => ConverterLink.OpenEnabled(value).Should().Be(expected);
 }

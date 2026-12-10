@@ -73,6 +73,8 @@ export interface SystemStatus {
   manualUrl?: string | null;
   // CONVURL1: the address of the Slide Converter's download page (App:ConverterUrl, not from the database); the server sends the project's own page when nothing is set; null (set to none) or missing: the pages hide the Slide Converter.
   converterUrl?: string | null;
+  // SCHEME1: the installation allows the button that opens the Slide Converter straight from the browser (App:ConverterOpen, default on); missing: off.
+  converterOpen?: boolean;
 }
 
 export const getSystemStatus = () => request<SystemStatus>('GET', '/api/system/status');

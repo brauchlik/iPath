@@ -2378,6 +2378,7 @@
   "uplink.moreLink": "siehe Benutzerhandbuch.",
   "uplink.copyNow": "Link erzeugen und in die Zwischenablage kopieren",
   "uplink.copiedNote": "Link kopiert. Füge ihn in den Slide Converter ein.",
+  "uplink.launched": "Der Slide Converter sollte sich jetzt öffnen. Wenn nichts geschieht, kopieren Sie den Link mit dem Symbol neben der Schaltfläche und fügen ihn in den Slide Converter ein, oder holen Sie sich den Slide Converter von der Seite unten.",
   "uplink.dialogTitle": "Link für den Slide Converter",
   "uplink.shownOnce": "Dieser Link wird nur einmal angezeigt.",
   "uplink.visibility": "Wer diesen Link hat, kann den Titel und den Gruppennamen dieses Falls sehen und diesem Fall Slide Scans hinzufügen. Er gilt, bis er abläuft.",

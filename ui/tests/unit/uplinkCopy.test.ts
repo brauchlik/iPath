@@ -98,6 +98,36 @@ describe('UploadLinkPanel copy and download', () => {
     expect(createUploadLink).toHaveBeenCalledTimes(2);
   });
 
+  it('mainButton_OnWindowsWithOpenOn_OpensTheConverterAddress_WithoutTheDialog', async () => {
+    useSystemStatus().value = { ...useSystemStatus().value, converterOpen: true };
+    const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126');
+    const opened: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { opened.push(this.getAttribute('href') ?? ''); });
+    vi.mocked(createUploadLink).mockReset().mockResolvedValue(made as never);
+    const root = mount('case-open');
+    (root.querySelector('[data-testid="upload-link-make"]') as HTMLButtonElement).click();
+    await flush();
+
+    expect(opened).toEqual([`ipath-wsi://open?link=${encodeURIComponent('https://example.org/upload#ticket')}`]);
+    expect(root.querySelector('[data-testid="upload-link-launched"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).toBeNull();
+    click.mockRestore();
+    agent.mockRestore();
+    useSystemStatus().value = { ...useSystemStatus().value, converterOpen: false };
+  });
+
+  it('mainButton_OpenSwitchedOff_ShowsTheDialogEvenOnWindows', async () => {
+    useSystemStatus().value = { ...useSystemStatus().value, converterOpen: false };
+    const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126');
+    vi.mocked(createUploadLink).mockReset().mockResolvedValue(made as never);
+    const root = mount('case-off');
+    (root.querySelector('[data-testid="upload-link-make"]') as HTMLButtonElement).click();
+    await flush();
+
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).not.toBeNull();
+    agent.mockRestore();
+  });
+
   it('downloadLink_PointsToTheConfiguredPage', () => {
     const link = mount().querySelector('[data-testid="upload-link-download"]') as HTMLAnchorElement;
 

@@ -14,6 +14,7 @@ import { errorMessageKey } from '../account/errorMessages';
 import { formatDateTime } from '../i18n/formatDate';
 import type { Locale } from '../i18n/locale';
 import { useSystemStatus } from '../session/useSystemStatus';
+import { isWindowsBrowser, launchConverter } from '../content/converterLaunch';
 import CopyButton from './CopyButton.vue';
 import Icon from './Icon.vue';
 import ModalDialog from './ModalDialog.vue';
@@ -26,6 +27,9 @@ const props = withDefaults(defineProps<{ caseId: string; enabled?: boolean }>(),
 const { t, locale } = useI18n();
 // CONVURL1: the whole block (and its request) exists only when the installation configured the Slide Converter's download page (App:ConverterUrl).
 const converterUrl = computed(() => useSystemStatus().value.converterUrl ?? null);
+// SCHEME1: on Windows (and unless the installation switched it off) the main button opens the Slide Converter straight from the browser; the copy icon and the dialog stay for the rest.
+const canOpen = computed(() => !!useSystemStatus().value.converterOpen && isWindowsBrowser());
+const launched = ref(false);
 const created = ref<CreatedUploadLink | null>(null);
 const creating = ref(false);
 const errorKey = ref('');
@@ -40,6 +44,7 @@ async function make() {
   creating.value = true;
   errorKey.value = '';
   copiedNote.value = false;
+  launched.value = false;
   const result = await createUploadLink(props.caseId);
   creating.value = false;
   if (!result.ok) {
@@ -47,8 +52,14 @@ async function make() {
     return;
   }
 
-  created.value = result.data;
   held.set(props.caseId, result.data);
+  if (canOpen.value) {
+    launched.value = true;
+    launchConverter(result.data.url);
+    return;
+  }
+
+  created.value = result.data;
 }
 
 // The icon button: a new link goes straight to the clipboard, without the dialog. When the browser refuses the clipboard, the dialog shows the link as usual (the ticket is never lost).
@@ -57,6 +68,7 @@ async function copyNow() {
   creating.value = true;
   errorKey.value = '';
   copiedNote.value = false;
+  launched.value = false;
   let link = held.get(props.caseId);
   if (!stillWorks(link)) {
     const result = await createUploadLink(props.caseId);
@@ -91,6 +103,7 @@ async function copyNow() {
       <button type="button" class="sbtn ico" data-testid="upload-link-copy-now" :disabled="creating || !enabled" :title="t('uplink.copyNow')" :aria-label="t('uplink.copyNow')" @click="copyNow"><Icon name="content_copy" size="18" /></button>
     </div>
     <p class="more" data-testid="upload-link-more">{{ t('uplink.more') }} <a class="link" data-testid="upload-link-download" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('uplink.moreLink') }}</a></p>
+    <p v-if="launched" class="note ok" role="status" data-testid="upload-link-launched">{{ t('uplink.launched') }}</p>
     <p v-if="copiedNote" class="note ok" role="status" data-testid="upload-link-copied">{{ t('uplink.copiedNote') }}</p>
 
     <ModalDialog v-if="created" persistent :title="t('uplink.dialogTitle')" @close="created = null">

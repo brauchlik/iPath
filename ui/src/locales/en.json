@@ -2528,6 +2528,7 @@
   "uplink.moreLink": "see the user manual.",
   "uplink.copyNow": "Make a link and copy it to the clipboard",
   "uplink.copiedNote": "Link copied. Paste it into the Slide Converter.",
+  "uplink.launched": "The Slide Converter should open now. If nothing happens, copy the link with the icon next to the button and paste it into the Slide Converter, or get the Slide Converter from the page below.",
   "uplink.dialogTitle": "Link for the Slide Converter",
   "uplink.shownOnce": "This link is shown only once.",
   "uplink.visibility": "Anyone who holds this link can see this case's title and group name and can add Slide Scans to this case. It works until it expires.",
