@@ -10,6 +10,15 @@ public static class ConverterLink
     public const int MaxLength = 200;
     public const string Default = ManualLink.Default + "slide-converter.html#download";
 
+    // SCHEME1: App:ConverterOpen switches the "open the Slide Converter straight from the browser" button off. Not set (or blank) means on; off, none, null, false, no or 0 mean off.
+    public const string OpenKey = "App:ConverterOpen";
+
+    public static bool OpenEnabled(string? configured)
+    {
+        var text = configured?.Trim();
+        return string.IsNullOrEmpty(text) || !(new[] { "off", "none", "null", "false", "no", "0" }.Contains(text, StringComparer.OrdinalIgnoreCase));
+    }
+
     public static string? Resolve(string? configured)
     {
         var text = configured?.Trim();

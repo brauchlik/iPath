@@ -26,5 +26,7 @@ services:
       App__ManualUrl: ${App__ManualUrl:-}
       # CONVURL1: the address of the Slide Converter's download page (empty: the project's own download page; none: no Slide Converter hints, only file upload).
       App__ConverterUrl: ${App__ConverterUrl:-}
+      # SCHEME1: off hides the case page button that opens the Slide Converter straight from the browser (default on, Windows browsers only).
+      App__ConverterOpen: ${App__ConverterOpen:-}
     volumes:
       - ${IPATH_SLIDES_DIR:-/opt/ipath-demo/slides}:/slides:ro

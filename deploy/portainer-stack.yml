@@ -59,6 +59,8 @@ services:
       App__ManualUrl: ${App__ManualUrl:-}
       # CONVURL1: the address of the Slide Converter's download page (empty: the project's own download page; none: no Slide Converter hints, only file upload).
       App__ConverterUrl: ${App__ConverterUrl:-}
+      # SCHEME1: off hides the case page button that opens the Slide Converter straight from the browser (default on, Windows browsers only).
+      App__ConverterOpen: ${App__ConverterOpen:-}
       App__PublicBaseUrl: ${App__PublicBaseUrl:?Set App__PublicBaseUrl, e.g. https://ipath.example.org/ (https, trailing slash)}
       AllowedHosts: ${AllowedHosts:?Set AllowedHosts, e.g. ipath.example.org;localhost;127.0.0.1}
       ConnectionStrings__Postgres: Host=db;Port=5432;Database=ipath;Username=ipathuser;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
