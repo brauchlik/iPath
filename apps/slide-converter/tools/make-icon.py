@@ -3,7 +3,7 @@
 
 Needs Pillow and two bold fonts (DejaVu Sans Bold or Liberation Sans Bold). Run from apps/slide-converter:
     python3 tools/make-icon.py
-The small sizes (up to 32 px) drop the word "iPath" and the arrows and keep "WSI", which is all that can be read there.
+The small sizes (up to 32 px) keep only the two big arrows: no word can be read there, the symbol can.
 """
 from PIL import Image, ImageDraw, ImageFont
 import os
@@ -51,7 +51,7 @@ def draw(size, simple):
     img.paste(grad, (0, 0), mask)
     d = ImageDraw.Draw(img)
     if simple:
-        centred(d, "WSI", s * 0.52, font(int(s * 0.46)), s)
+        arrows(d, s / 2, s * 0.50, s * 0.27, s * 0.075)
     else:
         centred(d, "iPath", s * 0.25, font(int(s * 0.27)), s)
         arrows(d, s / 2, s * 0.50, s * 0.17, s * 0.024)
