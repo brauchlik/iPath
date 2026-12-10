@@ -407,7 +407,12 @@ public class DicomTests
         result.OutputBytes.Should().Be(Directory.GetFiles(output).Sum(p => new FileInfo(p).Length));
         Directory.GetFileSystemEntries(f.Slides).Select(Path.GetFileName).Should().BeEquivalentTo(["slide.svs", "slide-dicom"], "no partial folder and no .dzi.zip are left");
         var dataset = DicomFile.Read(Directory.GetFiles(output, "*level00.dcm").Single());
-        dataset.Text(0x00400512).Should().Be("slide");
+        dataset.Text(0x00400512).Should().Be("SLIDE", "no name was chosen on purpose: the neutral identifier is written, not the file name");
+
+        var named = Path.Combine(f.Slides, "mine-dicom");
+        var second = await f.Pipeline().RunAsync(new ConversionRequest(f.Slide("scanner-name.svs", Spec), named, Quality.Same, PictureFormat.Automatic, ResultKind.Dicom, "My own name"), Fixture.NoProgress, CancellationToken.None);
+        second.Outcome.Should().Be(Outcome.Done);
+        DicomFile.Read(Directory.GetFiles(named, "*level00.dcm").Single()).Text(0x00400512).Should().Be("My own name");
     }
 
     [Fact]
@@ -565,5 +570,147 @@ public class DicomTests
         DiskEstimate.DicomBytes(46000, 32914, 177L << 20, SourceKind.Jpeg).Should().BeLessThan(DiskEstimate.DicomBytes(46000, 32914, 177L << 20, SourceKind.Lossless));
         DiskEstimate.DicomBytes(46000, 32914, 177L << 20, SourceKind.Jpeg).Should().BeGreaterThan(177L << 20, "a re-encoded picture can be a little bigger than its source");
         WholeSlideDicom.TileCount(46000, 32914).Should().Be(180L * 129L);
+    }
+
+    [Fact]
+    public async Task The_name_of_the_scanner_file_is_written_only_when_the_person_changed_it()
+    {
+        using var f = new Fixture();
+        var service = f.Service();
+        service.SetResult(ResultKind.Dicom);
+        service.Add([f.Slide("S23-12345 Muller.svs", Spec), f.Slide("keep.svs", Spec), f.Slide("typed.svs", Spec), f.Slide("neutral.svs", Spec)]);
+        var items = service.Snapshot();
+        service.SetName(items[2].Id, "my slide");
+        service.UseNeutralName(items[3].Id);
+        service.ConvertAll();
+        await service.WaitIdleAsync(CancellationToken.None);
+
+        string Identifier(SlideItem i) => DicomFile.Read(Directory.GetFiles(service.Snapshot().Single(x => x.Id == i.Id).OutputPath!, "*level00.dcm").Single()).Text(0x00400512);
+        Identifier(items[0]).Should().Be("SLIDE");
+        Identifier(items[1]).Should().Be("SLIDE");
+        Identifier(items[2]).Should().Be("my slide");
+        Identifier(items[3]).Should().Be("slide-001");
+        foreach (var item in items)
+        {
+            foreach (var file in Directory.GetFiles(service.Snapshot().Single(x => x.Id == item.Id).OutputPath!))
+            {
+                Encoding.UTF8.GetString(File.ReadAllBytes(file)).Should().NotContain("Muller").And.NotContain("S23-12345");
+            }
+        }
+    }
+
+    [Fact]
+    public void Nothing_of_the_picture_file_but_the_tiles_gets_into_the_dicom_files()
+    {
+        // This picture file has a properties document in its description and a colour profile with its own description text.
+        var leaky = Path.Combine(AppContext.BaseDirectory, "Dicom", "pyramid-leaky.tif");
+        var bytes = File.ReadAllBytes(leaky);
+        Encoding.ASCII.GetString(bytes).Should().Contain("<?xml", "the test file does carry a description");
+        bytes.AsSpan().IndexOf("\0S\0E\0C\0R"u8.ToArray()).Should().BeGreaterThan(0, "and a colour profile of its own");
+
+        var folder = TempFolder();
+        try
+        {
+            foreach (var path in WholeSlideDicom.Write(Job(folder) with { TiffPath = leaky }, null, CancellationToken.None))
+            {
+                var all = File.ReadAllBytes(path);
+                Encoding.ASCII.GetString(all).Should().NotContain("<?xml").And.NotContain("vips");
+                all.AsSpan().IndexOf("\0S\0E\0C\0R"u8.ToArray()).Should().Be(-1, "the scanner's colour profile is never copied");
+                var file = DicomFile.Read(path);
+                file.Elements[0x52009229].Should().NotBeEmpty();
+                file.All.AsSpan().IndexOf(WholeSlideDicom.SrgbProfile()).Should().BeGreaterThan(0, "the built-in profile is what is written");
+                // The tiles hold no application or comment segment before the picture data (a place where text could hide).
+                foreach (var (start, length) in file.Frames)
+                {
+                    var frame = file.All.AsSpan(start + 8, length);
+                    var at = 2;
+                    while (at + 4 <= frame.Length && frame[at] == 0xFF && frame[at + 1] != 0xDA)
+                    {
+                        frame[at + 1].Should().NotBeInRange((byte)0xE0, (byte)0xEF).And.NotBe((byte)0xFE);
+                        at += 2 + (frame[at + 2] << 8 | frame[at + 3]);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_hostile_picture_file_cannot_make_the_reader_wrap_around()
+    {
+        var levels = TiffTiles.Read(FixtureTiff);
+        using var stream = new FileStream(FixtureTiff, FileMode.Open, FileAccess.Read);
+        var level = levels[0];
+        foreach (var offset in new[] { long.MaxValue - 10, long.MaxValue, stream.Length - 2, -5 })
+        {
+            var hostile = level with { Offsets = [offset], ByteCounts = [100] };
+            var act = () => TiffTiles.ReadFrame(stream, hostile, 0);
+            act.Should().Throw<InvalidDataException>($"offset {offset}");
+        }
+        var huge = level with { Offsets = [8], ByteCounts = [long.MaxValue] };
+        ((Action)(() => TiffTiles.ReadFrame(stream, huge, 0))).Should().Throw<InvalidDataException>();
+    }
+
+    private static string KeyOf(StubIPath stub) => TargetKeys.Of($"127.0.0.1:{stub.Port}", stub.CaseId);
+
+    [Fact]
+    public async Task A_row_that_makes_dicom_files_takes_no_case_and_is_never_queued_for_upload()
+    {
+        using var u = new UploadFixture();
+        using var b = new StubIPath();
+        await u.Connect();
+        await u.Uploads.UseLinkAsync(b.Link);
+        var a = KeyOf(u.Stub);
+
+        // Set before the switch: the case is let go when the conversion starts, and the row says so.
+        u.Converter.Add([u.F.Slide("one.svs", Spec)], a);
+        u.Converter.SetResult(ResultKind.Dicom);
+        var id = u.Converter.Snapshot().Single().Id;
+        u.Uploads.MoveSlide(id, KeyOf(b), confirmed: false).Should().Be(MoveResult.Refused, "a row that will make DICOM files takes no case");
+        u.Converter.SetTarget(id, KeyOf(b));
+        u.Converter.Snapshot().Single().TargetKey.Should().Be(a, "SetTarget changed nothing");
+        u.Converter.ConvertAll();
+        await u.Converter.WaitIdleAsync(CancellationToken.None);
+        await u.Idle();
+        var done = u.Converter.Snapshot().Single();
+        done.Status.Should().Be(SlideStatus.Done);
+        done.TargetKey.Should().BeNull();
+        done.CaseLetGo.Should().BeTrue();
+        u.Uploads.Snapshot().Should().BeEmpty("nothing of it was queued");
+        u.Stub.Stored.Should().BeEmpty();
+        b.Stored.Should().BeEmpty();
+
+        // A finished DICOM row cannot be given a case afterwards, by either way in.
+        u.Uploads.MoveSlide(id, a, confirmed: true).Should().Be(MoveResult.Refused);
+        u.Converter.SetTarget(id, a);
+        u.Converter.Snapshot().Single().TargetKey.Should().BeNull();
+        await u.Idle();
+        u.Uploads.Snapshot().Should().BeEmpty();
+
+        // The iPath file of the same slide still goes where it is sent.
+        u.Converter.SetResult(ResultKind.IPath);
+        u.Converter.Add([u.F.Slide("two.svs", Spec)], a);
+        u.Converter.ConvertAll();
+        await u.Converter.WaitIdleAsync(CancellationToken.None);
+        await u.Idle();
+        u.Stub.Stored.Should().ContainSingle().Which.Name.Should().Be("two.dzi.zip");
+    }
+
+    [Fact]
+    public void The_page_is_told_when_a_case_was_let_go_for_a_dicom_row()
+    {
+        using var u = new UploadFixture();
+        var manifest = EngineManifest.Load(Path.Combine(AppContext.BaseDirectory, "engines.json"));
+        var setup = new EngineSetupService(manifest, new EngineStore(u.F.Paths.Engines), u.F.Log);
+        using var bridge = new HostBridge(u.Converter, u.Uploads, new LinkClipboard(new FakeClipboard(), allowLoopbackHttp: true), setup, manifest, new NoDialogs(), "0.0.0", dev: false, _ => { });
+        u.Converter.SetResult(ResultKind.Dicom);
+        u.Converter.Add([u.F.Slide("one.svs", Spec)], "host|case");
+        u.Converter.Add([u.F.Slide("two.svs", Spec)]);
+        var items = JsonDocument.Parse(bridge.BuildState()).RootElement.GetProperty("items");
+        items[0].GetProperty("caseNote").GetString().Should().Contain("never sent");
+        items[1].TryGetProperty("caseNote", out _).Should().BeFalse("a null value is left out of the state");
     }
 }

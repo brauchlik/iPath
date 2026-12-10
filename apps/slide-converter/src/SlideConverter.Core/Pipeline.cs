@@ -13,7 +13,8 @@ public enum Outcome
 }
 
 /// <param name="Result">What is made: the iPath file (OutputPath is the .dzi.zip) or the DICOM files (OutputPath is the folder that holds them).</param>
-public sealed record ConversionRequest(string Source, string OutputPath, Quality Quality, PictureFormat Format = PictureFormat.Automatic, ResultKind Result = ResultKind.IPath);
+/// <param name="SlideName">DICOM only: the name the person chose on purpose (changed from the original file name), written as the slide's identifier. Null while the name is still the scanner file's own: then a neutral identifier is written, because that name can identify a patient.</param>
+public sealed record ConversionRequest(string Source, string OutputPath, Quality Quality, PictureFormat Format = PictureFormat.Automatic, ResultKind Result = ResultKind.IPath, string? SlideName = null);
 
 /// <param name="Quality">The quality number (of the tile format) the tiles were written with.</param>
 /// <param name="TileFormat">What the tiles are: WebP or JPEG.</param>
@@ -633,7 +634,7 @@ public sealed partial class ConversionPipeline(Func<EngineSet> engineProvider, I
         Directory.CreateDirectory(partial);
         var name = Path.GetFileName(request.OutputPath);
         var baseName = name.EndsWith(NameRules.DicomEnding, StringComparison.OrdinalIgnoreCase) ? name[..^NameRules.DicomEnding.Length] : name;
-        var jobInfo = new DicomJob(tiff, partial, baseName, baseName, mppX, mppY, power, SoftwareVersion(), DateTimeOffset.Now);
+        var jobInfo = new DicomJob(tiff, partial, baseName, request.SlideName, mppX, mppY, power, SoftwareVersion(), DateTimeOffset.Now);
         IReadOnlyList<string> files;
         try
         {

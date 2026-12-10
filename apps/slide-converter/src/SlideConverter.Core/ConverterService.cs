@@ -50,6 +50,8 @@ public sealed class SlideItem
     public string? TargetKey { get; set; }
     /// <summary>What this row made (set when its conversion starts): the iPath file, or DICOM files that stay on this PC.</summary>
     public ResultKind Result { get; set; }
+    /// <summary>A case was set for this row, and it was let go because the row makes DICOM files (which are never sent): the row says so.</summary>
+    public bool CaseLetGo { get; set; }
     /// <summary>The preview of the slide (a small picture as a data address), in memory only and only while the setting is on; null when there is none.</summary>
     public string? Thumbnail { get; set; }
     internal bool ThumbnailTried { get; set; }
@@ -448,6 +450,7 @@ public sealed class ConverterService
                     OutputName = NameRules.OriginalBaseName(path),
                     Source = SourceInspector.Inspect(format, path),
                     TargetKey = _settings.Result == ResultKind.Dicom ? null : targetKey,
+                    CaseLetGo = _settings.Result == ResultKind.Dicom && targetKey is not null,
                 });
                 added++;
             }
@@ -491,12 +494,24 @@ public sealed class ConverterService
     {
         lock (_gate)
         {
-            if (_items.FirstOrDefault(i => i.Id == id) is { } item)
+            // A row that makes (or will make) DICOM files has no case: DICOM is never sent.
+            if (_items.FirstOrDefault(i => i.Id == id) is { } item && !MakesDicomLocked(item))
             {
                 item.TargetKey = targetKey;
             }
         }
         Raise();
+    }
+
+    private bool MakesDicomLocked(SlideItem item) => item.Status is SlideStatus.Converting or SlideStatus.Done ? item.Result == ResultKind.Dicom : _settings.Result == ResultKind.Dicom;
+
+    /// <summary>True when this row makes DICOM files, or has made them: such a row is never sent anywhere.</summary>
+    public bool MakesDicom(int id)
+    {
+        lock (_gate)
+        {
+            return _items.FirstOrDefault(i => i.Id == id) is { } item && MakesDicomLocked(item);
+        }
     }
 
     public void SetName(int id, string name) => Edit(id, i => i.OutputName = name, onlyIdle: true);
@@ -680,7 +695,7 @@ public sealed class ConverterService
     {
         Id = i.Id, SourcePath = i.SourcePath, Format = i.Format, SourceBytes = i.SourceBytes, SourceTotalBytes = i.SourceTotalBytes, OutputName = i.OutputName,
         Status = i.Status, Step = i.Step, Steps = i.Steps, StepName = i.StepName, Percent = i.Percent, Error = i.Error,
-        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Thumbnail = i.Thumbnail, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey, Result = i.Result,
+        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Thumbnail = i.Thumbnail, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey, Result = i.Result, CaseLetGo = i.CaseLetGo,
     };
 
     private void Edit(int id, Action<SlideItem> change, bool onlyIdle)
@@ -753,12 +768,15 @@ public sealed class ConverterService
                     item.Result = kind;
                     if (kind == ResultKind.Dicom)
                     {
-                        // DICOM files stay on this PC: the row has no case to send to (a case that was set before the switch is let go).
+                        // DICOM files stay on this PC: the row has no case to send to (a case that was set before the switch is let go, and the row says so).
+                        item.CaseLetGo |= item.TargetKey is not null;
                         item.TargetKey = null;
                     }
                     item.Status = SlideStatus.Converting;
                     item.Cancel = cts = new CancellationTokenSource();
-                    request = new ConversionRequest(item.SourcePath, output, _settings.Quality, _settings.PictureFormat, kind);
+                    // The name goes into a DICOM file only when the person changed it: the scanner file's own name can identify a patient.
+                    var chosen = !string.Equals(baseName, NameRules.Clean(NameRules.OriginalBaseName(item.SourcePath)), StringComparison.OrdinalIgnoreCase);
+                    request = new ConversionRequest(item.SourcePath, output, _settings.Quality, _settings.PictureFormat, kind, chosen ? baseName : null);
                 }
                 Raise();
                 var result = await _pipeline.RunAsync(request, new Progress<StepInfo>(s => OnStep(item, s)), cts.Token).ConfigureAwait(false);

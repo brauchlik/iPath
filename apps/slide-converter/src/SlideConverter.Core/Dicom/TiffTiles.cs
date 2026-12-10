@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 
 namespace SlideConverter.Dicom;
 
@@ -14,9 +13,7 @@ internal sealed record TiffLevel(
     int SubsampleVertical,
     long[] Offsets,
     long[] ByteCounts,
-    byte[]? JpegTables,
-    byte[]? IccProfile,
-    string? Description)
+    byte[]? JpegTables)
 {
     public int TilesAcross => (int)((Width + TileWidth - 1) / TileWidth);
     public int TilesDown => (int)((Height + TileHeight - 1) / TileHeight);
@@ -44,12 +41,14 @@ internal static class TiffTiles
     public static byte[] ReadFrame(Stream stream, TiffLevel level, int index)
     {
         var count = level.ByteCounts[index];
-        if (count < 4 || count > MaxTileBytes || level.Offsets[index] < 0 || level.Offsets[index] + count > stream.Length)
+        var offset = level.Offsets[index];
+        // No sum of two numbers from the file: it could wrap around.
+        if (count < 4 || count > MaxTileBytes || offset < 0 || offset > stream.Length || count > stream.Length - offset)
         {
             throw new InvalidDataException("A tile of the picture file lies outside the file.");
         }
         var tile = new byte[count];
-        stream.Seek(level.Offsets[index], SeekOrigin.Begin);
+        stream.Seek(offset, SeekOrigin.Begin);
         stream.ReadExactly(tile);
         if (tile[0] != 0xFF || tile[1] != 0xD8)
         {
@@ -151,8 +150,7 @@ internal static class TiffTiles
             long width = 0, height = 0, tileW = 0, tileH = 0, compression = 0, photometric = 0, samples = 0, bits = 8, planar = 1;
             long subH = 2, subV = 2;
             long[]? offsets = null, counts = null;
-            byte[]? tables = null, icc = null;
-            string? description = null;
+            byte[]? tables = null;
             for (var i = 0; i < count; i++)
             {
                 var e = raw.AsSpan(i * entrySize, entrySize);
@@ -172,7 +170,6 @@ internal static class TiffTiles
                     case 258: bits = Numbers(type, n, value, big, 3)[0]; break;
                     case 259: compression = Numbers(type, n, value, big, 1)[0]; break;
                     case 262: photometric = Numbers(type, n, value, big, 1)[0]; break;
-                    case 270: description = Encoding.UTF8.GetString(Blob(type, n, value, big, MaxSmallBlob)).TrimEnd('\0'); break;
                     case 277: samples = Numbers(type, n, value, big, 1)[0]; break;
                     case 284: planar = Numbers(type, n, value, big, 1)[0]; break;
                     case 322: tileW = Numbers(type, n, value, big, 1)[0]; break;
@@ -184,7 +181,6 @@ internal static class TiffTiles
                         var sub = Numbers(type, n, value, big, 2);
                         (subH, subV) = (sub[0], sub.Length > 1 ? sub[1] : 2);
                         break;
-                    case 34675: icc = Blob(type, n, value, big, MaxSmallBlob); break;
                 }
             }
             if (width < 1 || height < 1 || tileW < 16 || tileH < 16 || tileW > 4096 || tileH > 4096 || tileW % 16 != 0 || tileH % 16 != 0
@@ -192,13 +188,19 @@ internal static class TiffTiles
             {
                 throw new InvalidDataException("The picture file is not tiled JPEG colour.");
             }
+            // Sizes that fit 32 bits only (so the arithmetic below cannot wrap), and every offset and length a plain, non-negative number.
+            if (width > int.MaxValue || height > int.MaxValue)
+            {
+                throw new InvalidDataException("The picture file is too big.");
+            }
             var across = (width + tileW - 1) / tileW;
             var down = (height + tileH - 1) / tileH;
-            if (across * down > MaxTiles || offsets.Length != across * down || counts.Length != offsets.Length)
+            if (across * down > MaxTiles || offsets.Length != across * down || counts.Length != offsets.Length
+                || offsets.Any(o => o < 8) || counts.Any(c => c < 0 || c > MaxTileBytes))
             {
                 throw new InvalidDataException("The tiles of the picture file do not match its size.");
             }
-            return new TiffLevel(width, height, (int)tileW, (int)tileH, (int)photometric, (int)subH, (int)subV, offsets, counts, tables, icc, description);
+            return new TiffLevel(width, height, (int)tileW, (int)tileH, (int)photometric, (int)subH, (int)subV, offsets, counts, tables);
         }
 
         private static int TypeSize(int type) => type switch
@@ -244,7 +246,7 @@ internal static class TiffTiles
                 return value[..(int)length].ToArray();
             }
             var at = big ? BinaryPrimitives.ReadInt64LittleEndian(value) : BinaryPrimitives.ReadUInt32LittleEndian(value);
-            if (at < 8 || at + length > stream.Length)
+            if (at < 8 || at > stream.Length || length > stream.Length - at)
             {
                 throw new InvalidDataException("A part of the picture file lies outside the file.");
             }

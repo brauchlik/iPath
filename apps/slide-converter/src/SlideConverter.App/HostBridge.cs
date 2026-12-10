@@ -980,6 +980,7 @@ public sealed class HostBridge : IDisposable
                     qualityNote = i.Status == SlideStatus.Done ? i.QualityNote : null,
                     vsiNeedsParts = i.Format == SlideFormat.Vsi && !setup.VsiReady,
                     result = i.Result.ToString().ToLowerInvariant(),
+                    caseNote = i.CaseLetGo ? "This Slide Scan had a case. DICOM files are never sent to iPath, so it stays on this PC." : null,
                     send = SendOf(sends, i.OutputPath),
                     target = TargetOf(targets, i.TargetKey),
                 };

@@ -5,7 +5,7 @@ using System.Reflection;
 namespace SlideConverter.Dicom;
 
 /// <summary>What the DICOM files are made from (a pyramidal JPEG TIFF written by vips) and what they say about the slide.</summary>
-/// <param name="SpecimenName">The name the person chose for the slide (the only text from the slide's own side that goes into the files; never the scanner's label).</param>
+/// <param name="SpecimenName">The name the person chose for the slide (the only text from the slide's own side that goes into the files; never the scanner's label). Null or empty: a neutral identifier is written.</param>
 /// <param name="MicronsPerPixelX">Pixel size of the full-size picture, from the scanner file (micrometres per pixel).</param>
 /// <param name="ObjectivePower">The objective magnification, when the scanner file says it (e.g. 20 or 40).</param>
 /// <param name="ForceExtendedOffsetTable">For tests: the Extended Offset Table is written even when the Basic Offset Table would do.</param>
@@ -13,7 +13,7 @@ internal sealed record DicomJob(
     string TiffPath,
     string OutputFolder,
     string FileBase,
-    string SpecimenName,
+    string? SpecimenName,
     double MicronsPerPixelX,
     double MicronsPerPixelY,
     double? ObjectivePower,
@@ -35,6 +35,8 @@ internal static class WholeSlideDicom
     /// <summary>The tile size of the DICOM files (a multiple of 16, as JPEG wants).</summary>
     public const int TileSize = 256;
     /// <summary>The most tiles in the biggest zoom level (the reader of the picture file takes no more).</summary>
+    /// <summary>The identifier written while the person has not chosen a name of their own (the file name of the scanner can identify a patient).</summary>
+    public const string NeutralIdentifier = "SLIDE";
     public const int MaxTilesPerLevel = 3_500_000;
 
     public static long TileCount(long width, long height) => ((width + TileSize - 1) / TileSize) * ((height + TileSize - 1) / TileSize);
@@ -81,7 +83,7 @@ internal static class WholeSlideDicom
 
     private static DicomElements Dataset(DicomJob job, TiffLevel first, TiffLevel level, int index, Ids ids, string sopInstance)
     {
-        var name = string.IsNullOrWhiteSpace(job.SpecimenName) ? "SLIDE" : job.SpecimenName.Trim();
+        var name = string.IsNullOrWhiteSpace(job.SpecimenName) ? NeutralIdentifier : job.SpecimenName.Trim();
         var date = job.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var time = job.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
         var scale = (double)first.Width / level.Width;
@@ -95,7 +97,8 @@ internal static class WholeSlideDicom
         var ratio = compressed > 0 ? (double)frames * level.TileWidth * level.TileHeight * 3 / compressed : 1;
         var photometric = level.Photometric == 2 ? "RGB" : level.SubsampleHorizontal == 1 && level.SubsampleVertical == 1 ? "YBR_FULL" : "YBR_FULL_422";
         var imageType = index == 0 ? new[] { "DERIVED", "PRIMARY", "VOLUME", "NONE" } : ["DERIVED", "PRIMARY", "VOLUME", "RESAMPLED"];
-        var icc = first.IccProfile is { Length: >= 128 } own ? own : SrgbProfile();
+        // Always the built-in standard profile: nothing of the scanner's own colour profile (which has a description text) is copied.
+        var icc = SrgbProfile();
 
         var optical = new DicomElements()
             .Text(0x00480106, "SH", "1")

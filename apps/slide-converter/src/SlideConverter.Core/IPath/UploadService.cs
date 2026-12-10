@@ -796,8 +796,9 @@ public sealed class UploadService : IDisposable
         Action? after = null;
         lock (_gate)
         {
-            if (Find(targetKey) is null || _converter.Snapshot().FirstOrDefault(i => i.Id == slideId) is not { } slide)
+            if (Find(targetKey) is null || _converter.Snapshot().FirstOrDefault(i => i.Id == slideId) is not { } slide || _converter.MakesDicom(slideId))
             {
+                // DICOM files are never sent: a row that makes them takes no case.
                 return MoveResult.Refused;
             }
             result = slide.OutputPath is { } path && _items.Any(i => PathRules.Same(i.Path, path))
@@ -924,7 +925,7 @@ public sealed class UploadService : IDisposable
         lock (_gate)
         {
             // The snapshot is taken under the lock: a move of a Slide Scan (which changes row and queue under the same lock) is never half seen.
-            var done = _converter.Snapshot().Where(i => i.Status == SlideStatus.Done && i.OutputPath is not null && i.TargetKey is not null).ToList();
+            var done = _converter.Snapshot().Where(i => i.Status == SlideStatus.Done && i.Result != ResultKind.Dicom && i.OutputPath is not null && i.TargetKey is not null).ToList();
             foreach (var slide in done)
             {
                 var box = Find(slide.TargetKey);

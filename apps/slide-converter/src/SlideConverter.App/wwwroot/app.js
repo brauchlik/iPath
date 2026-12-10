@@ -74,7 +74,7 @@ const BROWSER_HINT = {
 };
 const RESULT_HINT = {
   ipath: 'The file for iPath (.dzi.zip): can be sent to a case, and is the file the case page expects.',
-  dicom: 'One DICOM file for each zoom level, in a folder named like the slide with -dicom at the end, for viewers and archives that read DICOM slides. JPEG tiles only, no label or overview picture, no patient data. It stays on this PC: iPath does not take it, so nothing is sent. Needs a scan that gives its pixel size (SVS, NDPI, MRXS; not VSI yet).',
+  dicom: 'One DICOM file for each zoom level, in a folder named like the slide with -dicom at the end, for viewers and archives that read DICOM slides. JPEG tiles only, no label or overview picture, no patient data. It stays on this PC: iPath does not take it, so nothing is sent. The file name is not written into the DICOM file unless you change the name. Needs a scan that gives its pixel size (SVS, NDPI, MRXS; not VSI yet).',
 };
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
@@ -685,9 +685,13 @@ function updateRow(r, i) {
 
   const vsiNote = i.vsiNeedsParts && i.status === 'ready';
   const dicomVsi = i.format === 'VSI' && i.status === 'ready' && dicomRow(i);
-  r.note.hidden = !vsiNote && !dicomVsi && !i.qualityNote;
-  r.note.textContent = dicomVsi ? 'DICOM files cannot be made from a .vsi file yet (its pixel size is not read). Choose the iPath file in Settings, Result.'
-    : vsiNote ? 'VSI support is not installed yet. Open Setup to download it.' : (i.qualityNote || '');
+  const notes = [];
+  if (dicomVsi) notes.push('DICOM files cannot be made from a .vsi file yet (its pixel size is not read). Choose the iPath file in Settings, Result.');
+  else if (vsiNote) notes.push('VSI support is not installed yet. Open Setup to download it.');
+  else if (i.qualityNote) notes.push(i.qualityNote);
+  if (i.caseNote) notes.push(i.caseNote);
+  r.note.hidden = notes.length === 0;
+  r.note.textContent = notes.join(' ');
 
   r.err.hidden = !i.error || i.status === 'cancelled';
   if (!r.err.hidden) {
