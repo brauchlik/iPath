@@ -12,12 +12,15 @@ body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .brand { display: flex; align-items: center; color: var(--logo); text-decoration: none; }
 .wordmark { height: 40px; width: auto; display: block; }
+/* The logo is dark blue on a transparent background: on a dark page it is lightened (the OS preference, or data-theme="dark"). */
+:root[data-theme="dark"] .wordmark { filter: brightness(1.9) saturate(1.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wordmark { filter: brightness(1.9) saturate(1.1); } }
 
 /* ---------- public pages: big wordmark, grey tab hanging from the top edge (PHP ce theme's #util-nav) ---------- */
 .public { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .public.bare { background: var(--surface); }
 .pubbar { display: flex; align-items: flex-end; gap: 14px; padding: 16px 40px 14px; background: var(--surface); flex: none; }
-.pubbar .wordmark { height: 56px; }
+.pubbar .wordmark { height: 72px; }
 .util-nav { margin-left: auto; align-self: flex-start; margin-top: -16px; display: flex; align-items: center; padding: 6px 8px 7px; background: var(--surface-2); border-radius: 0 0 12px 12px; box-shadow: inset 0 -1px 0 var(--line); }
 .util { color: var(--text-3); font-size: 13px; padding: 2px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; }
 .util + .util { border-left: 1px solid var(--line); }
@@ -215,7 +218,7 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .side-note { font-size: 12.5px; color: var(--text-3); padding: 4px 10px; margin: 0; line-height: 1.4; }
 .gsep { display: none; height: 1px; background: var(--line); margin: 8px 6px; }
 .scrim { display: none; }
-.appbar .wordmark { height: 36px; }
+.appbar .wordmark { height: 44px; }
 .me { margin-left: 0; position: relative; }
 .sec.adm { color: var(--warn); }
 .nav.adm.on { background: var(--warn-soft); color: var(--warn); }
@@ -838,7 +841,7 @@ a.comm-row .pill { margin-left: auto; }
 /* ---------- phone: one scrolling page, headline and sign-in above the fold, news below ---------- */
 @media (max-width: 560px) {
   .pubbar { padding: 10px 16px 8px; }
-  .pubbar .wordmark { height: 40px; }
+  .pubbar .wordmark { height: 52px; }
   .util-nav { margin-top: -10px; padding: 5px 10px 6px; }
   .util { padding: 2px 0; }
   .util.reg-link { display: none; }
@@ -862,7 +865,7 @@ a.comm-row .pill { margin-left: auto; }
   .l-main .trust { display: none; }
 
   .appbar { padding: 0 12px 0 6px; }
-  .appbar .wordmark { height: 30px; }
+  .appbar .wordmark { height: 38px; }
 
   /* Phone: no rail; the same sidebar is a drawer behind ☰ (hidden from the keyboard while closed). */
   .shell-content { margin-left: 0; }

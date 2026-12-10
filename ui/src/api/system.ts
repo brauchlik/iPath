@@ -69,6 +69,8 @@ export interface SystemStatus {
   builtOn: string | null;
   // ENV1: the installation's own name (App:EnvironmentName, not from the database); null or missing: none. The footer shows it with the version.
   environmentName?: string | null;
+  // MANLINK1: the address of the user manual (App:ManualUrl, not from the database); null or missing: no link in the menu and on the About page.
+  manualUrl?: string | null;
 }
 
 export const getSystemStatus = () => request<SystemStatus>('GET', '/api/system/status');

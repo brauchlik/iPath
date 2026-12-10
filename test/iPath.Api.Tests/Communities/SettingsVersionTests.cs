@@ -362,7 +362,7 @@ public abstract class SettingsVersionTests(ApiFactory factory)
         await admin.PutAsJsonAsync("/api/admin/settings", (await admin.GetFromJsonAsync<SystemSettingsDto>("/api/admin/settings", JsonOptions, Ct))! with { ReadOnly = false }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        System.Text.Json.JsonDocument.Parse(text).RootElement.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("readOnly", "readOnlyMessage", "activeLanguages", "contactAddress", "uiBuild", "version", "commit", "builtOn", "environmentName");
+        System.Text.Json.JsonDocument.Parse(text).RootElement.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("readOnly", "readOnlyMessage", "activeLanguages", "contactAddress", "uiBuild", "version", "commit", "builtOn", "environmentName", "manualUrl");
         text.Should().Contain("Back at noon.").And.Contain("private@example.test", "the contact address is public by design: Help shows it");
         (await anonymous.GetFromJsonAsync<SystemStatusDto>("/api/system/status", JsonOptions, Ct))!.Should().BeEquivalentTo(new { ReadOnly = false, ReadOnlyMessage = (string?)null });
     }
