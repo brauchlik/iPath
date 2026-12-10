@@ -25,6 +25,7 @@ export default defineConfig({
     nav: [
       { text: 'Manual', link: '/' },
       { text: 'Releases', link: `${repo}/releases` },
+      { text: 'Discussions', link: `${repo}/discussions` },
       { text: 'GitHub', link: repo },
     ],
     socialLinks: [{ icon: 'github', link: repo }],
@@ -34,6 +35,7 @@ export default defineConfig({
         items: [
           { text: 'About this manual', link: '/' },
           { text: 'A short history of iPath', link: '/history' },
+          { text: 'Tell us what you think', link: `${repo}/discussions` },
         ],
       },
       {

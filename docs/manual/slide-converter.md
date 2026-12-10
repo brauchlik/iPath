@@ -204,7 +204,7 @@ Before it says **Done**, the converter checks the result: the file may hold only
 
 ## Where to get help
 
-Open an issue on the project's GitHub page and write the version number and the exact message. **Never attach scanner files with patient data, and never paste an upload link.**
+Open an issue on the project's GitHub page and write the version number and the exact message. For a question or an idea, use the [GitHub Discussions](https://github.com/brauchlik/iPath/discussions). **Never attach scanner files with patient data, and never paste an upload link.**
 
 > TODO (Kurt): Confirm that "GitHub issues" is the support channel you want the manual to name.
 

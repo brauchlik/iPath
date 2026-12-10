@@ -27,6 +27,10 @@ Read these in order the first time.
 
 [Administrator's guide](admin/): a skeleton with one heading for each part of the admin area.
 
+## Tell us what you think
+
+Your opinion matters. iPath is built for the people who use it, and the manual too. If something is unclear, wrong or missing, or if you have an idea, please say so in the [GitHub Discussions](https://github.com/brauchlik/iPath/discussions). A short note is enough.
+
 ## About this draft
 
 - The manual is written in **English only**. It is not translated. It names the buttons of the English screens, so readers who use iPath in another language may see different words.
