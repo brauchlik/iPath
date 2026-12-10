@@ -1,8 +1,34 @@
+<script setup>
+// The download addresses of the converter: change ONLY the next line when a new converter version is released.
+const version = '0.7.0'
+
+const tag = `slide-converter-v${version}`
+const releases = 'https://github.com/brauchlik/iPath/releases'
+const releaseUrl = `${releases}/tag/${tag}`
+const setupUrl = `${releases}/download/${tag}/iPathSlideConverter-win-Setup.exe`
+const portableUrl = `${releases}/download/${tag}/iPathSlideConverter-win-Portable.zip`
+</script>
+
 # The Slide Converter
 
-> **Draft.** This page describes version 0.7.0 of the converter. Lines marked `TODO (Kurt)` are open questions.
->
-> The converter is a test version. The program is still being developed and is not a medical product.
+> **Draft.** This page describes the current version of the converter. Lines marked `TODO (Kurt)` are open questions.
+
+## Download {#download}
+
+Current version: **{{ version }}** · For **Windows** only, for now.
+
+<div class="dl-buttons">
+  <a class="dl-btn" :href="setupUrl">Download the installer<small>iPathSlideConverter-win-Setup.exe · version {{ version }}</small></a>
+  <a class="dl-btn alt" :href="portableUrl">Download the portable version<small>iPathSlideConverter-win-Portable.zip · version {{ version }}</small></a>
+</div>
+
+- The **installer** installs the converter like any Windows program.
+- The **portable version** needs no installation. Unzip it into a folder and start `iPath Slide Converter.exe`.
+- The <a :href="releaseUrl">release page</a> has the release notes and the checksums (`SHA256SUMS`), if you want to check your download.
+
+The program is **not signed yet**. Windows SmartScreen therefore shows "Windows protected your PC". This is expected. Press **More info**, then **Run anyway**.
+
+The converter is a **test version**. It is still being developed and is not a medical product. It has **no automatic update**: when a new version comes out, come back to this page and download it again.
 
 ## What it does
 
@@ -38,20 +64,6 @@ You need:
 - A Windows PC. It needs the internet for the first start (or a USB stick with the parts, see below).
 - A case in iPath, where you may add images. This means: you started the case, or you are a moderator or administrator of its group.
 - For sending: **Slide Scan upload** must be switched on for the community or the group (see [Uploading images](user/upload-images.md)). If it is off, the converter can still convert and save files.
-
-## Download and install
-
-The converter is for **Windows only** for now. Download it from the GitHub release of the current version (0.7.0):
-
-- [Release page](https://github.com/brauchlik/iPath/releases/tag/slide-converter-v0.7.0): the notes, the steps for SmartScreen and the checksums.
-- [`iPathSlideConverter-win-Setup.exe`](https://github.com/brauchlik/iPath/releases/download/slide-converter-v0.7.0/iPathSlideConverter-win-Setup.exe): the installer.
-- [`iPathSlideConverter-win-Portable.zip`](https://github.com/brauchlik/iPath/releases/download/slide-converter-v0.7.0/iPathSlideConverter-win-Portable.zip): no installation. Unzip it into a folder and start `iPath Slide Converter.exe`.
-
-The release page also lists the checksums (`SHA256SUMS`), if you want to check your download.
-
-The program is **not signed yet**. Windows SmartScreen therefore shows "Windows protected your PC". This is expected. Press **More info**, then **Run anyway**.
-
-The converter has **no automatic update**. When a new version comes out, download and install it again.
 
 ## First start: download the converter's parts
 

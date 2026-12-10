@@ -7,3 +7,14 @@
 .dark .VPNavBarTitle .logo {
   filter: brightness(1.9) saturate(1.1);
 }
+
+/* The download buttons of the Slide Converter page. */
+.dl-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.dl-btn {
+  display: inline-flex; flex-direction: column; gap: 2px; padding: 12px 20px; border-radius: 10px;
+  background: var(--vp-c-brand-3); color: #fff !important; font-weight: 600; text-decoration: none !important;
+}
+.dl-btn:hover { background: var(--vp-c-brand-2); }
+.dl-btn small { font-weight: 400; font-size: 12px; opacity: 0.9; }
+.dl-btn.alt { background: var(--vp-c-default-soft); color: var(--vp-c-text-1) !important; border: 1px solid var(--vp-c-divider); }
+.dl-btn.alt:hover { background: var(--vp-c-default-3); }

@@ -36,4 +36,3 @@ Your opinion matters. iPath is built for the people who use it, and the manual t
 - The manual is written in **English only**. It is not translated. It names the buttons of the English screens, so readers who use iPath in another language may see different words.
 - Button and field names are taken from the English texts of the web application, so they match the screen.
 - The manual does not copy text from internal planning documents. The source for each page is the code of iPath and the converter.
-- Version of the Slide Converter described: 0.7.0.
