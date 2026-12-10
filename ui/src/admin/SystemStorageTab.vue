@@ -181,9 +181,9 @@ onMounted(load);
               <td data-testid="storage-files">{{ p.blobs }}</td>
               <td data-testid="storage-communities">{{ communityNames(p) }}</td>
               <td class="acts">
-                <button type="button" class="sbtn" data-testid="storage-edit" @click="openEditor(p.id, p.type, p.source !== 'configuration')">{{ p.source === 'configuration' ? t('admin.storage.actionView') : t('admin.storage.actionEdit') }}</button>
-                <button type="button" class="sbtn" :disabled="checkingId === p.id" data-testid="storage-check" @click="checkRow(p)">{{ checkingId === p.id ? t('admin.storage.checking') : t('admin.storage.actionCheck') }}</button>
-                <button v-if="p.source === 'settings'" type="button" class="sbtn dng" data-testid="storage-remove" @click="removing = p">{{ t('admin.storage.actionRemove') }}</button>
+                <button type="button" class="sbtn sm" data-testid="storage-edit" @click="openEditor(p.id, p.type, p.source !== 'configuration')">{{ p.source === 'configuration' ? t('admin.storage.actionView') : t('admin.storage.actionEdit') }}</button>
+                <button type="button" class="sbtn sm" :disabled="checkingId === p.id" data-testid="storage-check" @click="checkRow(p)">{{ checkingId === p.id ? t('admin.storage.checking') : t('admin.storage.actionCheck') }}</button>
+                <button v-if="p.source === 'settings'" type="button" class="sbtn dng sm" data-testid="storage-remove" @click="removing = p">{{ t('admin.storage.actionRemove') }}</button>
               </td>
             </tr>
           </tbody>

@@ -495,7 +495,7 @@ async function reveal() {
               </div>
             </div>
             <div v-if="acting && editingId !== comment.id && (comment.canLock || (comment.canEdit && comment.editableUntil))" class="ann-actions">
-              <button v-if="comment.canLock" type="button" class="sbtn pri" data-testid="lock-opinion" :disabled="busy" @click="lock(comment)">
+              <button v-if="comment.canLock" type="button" class="sbtn pri sm" data-testid="lock-opinion" :disabled="busy" @click="lock(comment)">
                 {{ t('shell.case.lockOpinion') }}
               </button>
               <button v-if="comment.canEdit && comment.editableUntil" type="button" class="linkbtn" data-testid="edit-comment" @click="startEdit(comment)">
@@ -511,8 +511,8 @@ async function reveal() {
               </button>
               <template v-else>
                 <span class="note warn" role="alert" data-testid="delete-confirm">{{ t('shell.case.removeConfirm') }}</span>
-                <button type="button" class="sbtn pri" data-testid="delete-confirmed" :disabled="busy" @click="remove(comment)">{{ t('shell.case.removeYes') }}</button>
-                <button type="button" class="sbtn" data-testid="delete-cancel" @click="confirmingId = null">{{ t('shell.caseActions.cancel') }}</button>
+                <button type="button" class="sbtn pri sm" data-testid="delete-confirmed" :disabled="busy" @click="remove(comment)">{{ t('shell.case.removeYes') }}</button>
+                <button type="button" class="sbtn sm" data-testid="delete-cancel" @click="confirmingId = null">{{ t('shell.caseActions.cancel') }}</button>
               </template>
             </div>
           </div>

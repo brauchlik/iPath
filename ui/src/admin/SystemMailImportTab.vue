@@ -158,9 +158,9 @@ onBeforeUnmount(() => window.clearTimeout(timer));
                 <template v-else>–</template>
               </td>
               <td class="acts">
-                <button type="button" class="sbtn" data-testid="mailimport-edit" @click="openEditor(m.id)">{{ t('admin.mailimport.actionEdit') }}</button>
-                <button type="button" class="sbtn" :disabled="checkingId === m.id" data-testid="mailimport-check-row" @click="check(m)">{{ checkingId === m.id ? t('admin.mailimport.checking') : t('admin.mailimport.actionCheck') }}</button>
-                <button type="button" class="sbtn dng" data-testid="mailimport-remove" @click="removing = m">{{ t('admin.mailimport.actionRemove') }}</button>
+                <button type="button" class="sbtn sm" data-testid="mailimport-edit" @click="openEditor(m.id)">{{ t('admin.mailimport.actionEdit') }}</button>
+                <button type="button" class="sbtn sm" :disabled="checkingId === m.id" data-testid="mailimport-check-row" @click="check(m)">{{ checkingId === m.id ? t('admin.mailimport.checking') : t('admin.mailimport.actionCheck') }}</button>
+                <button type="button" class="sbtn dng sm" data-testid="mailimport-remove" @click="removing = m">{{ t('admin.mailimport.actionRemove') }}</button>
               </td>
             </tr>
           </tbody>

@@ -89,7 +89,7 @@ onMounted(load);
     <div class="shead">
       <h3>{{ t('admin.apiTokens.usage.title') }}</h3>
       <div class="periods" role="group" :aria-label="t('admin.apiTokens.usage.periodLabel')">
-        <button v-for="p in periods" :key="p" type="button" class="sbtn" :class="{ pri: p === period }" :aria-pressed="p === period" :data-testid="`usage-period-${p}`" @click="choose(p)">{{ t(periodKeys[p]) }}</button>
+        <button v-for="p in periods" :key="p" type="button" class="sbtn sm" :class="{ pri: p === period }" :aria-pressed="p === period" :data-testid="`usage-period-${p}`" @click="choose(p)">{{ t(periodKeys[p]) }}</button>
       </div>
     </div>
     <p class="intro">{{ t('admin.apiTokens.usage.intro') }}</p>
@@ -164,9 +164,9 @@ onMounted(load);
       </div>
       <template #footer="{ close }">
         <template v-if="log && log.totalCount > pageSize">
-          <button type="button" class="sbtn" :disabled="log.page <= 1" data-testid="log-newer" @click="loadLog(log.page - 1)">{{ t('admin.apiTokens.log.prev') }}</button>
+          <button type="button" class="sbtn sm" :disabled="log.page <= 1" data-testid="log-newer" @click="loadLog(log.page - 1)">{{ t('admin.apiTokens.log.prev') }}</button>
           <span class="hint">{{ t('admin.apiTokens.log.page', { page: log.page, pages }) }}</span>
-          <button type="button" class="sbtn" :disabled="log.page >= pages" data-testid="log-older" @click="loadLog(log.page + 1)">{{ t('admin.apiTokens.log.next') }}</button>
+          <button type="button" class="sbtn sm" :disabled="log.page >= pages" data-testid="log-older" @click="loadLog(log.page + 1)">{{ t('admin.apiTokens.log.next') }}</button>
         </template>
         <button type="button" class="sbtn" @click="close()">{{ t('common.close') }}</button>
       </template>

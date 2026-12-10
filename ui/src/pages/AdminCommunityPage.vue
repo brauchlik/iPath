@@ -393,7 +393,7 @@ onMounted(load);
                   <td>{{ a.userName }}</td>
                   <td>{{ [a.firstName, a.familyName].filter(Boolean).join(' ') }}</td>
                   <td>{{ a.message }}</td>
-                  <td><button type="button" class="sbtn pri" :disabled="!a.canBeGranted" @click="grant(a)">{{ t('admin.community.approve') }}</button></td>
+                  <td><button type="button" class="sbtn pri sm" :disabled="!a.canBeGranted" @click="grant(a)">{{ t('admin.community.approve') }}</button></td>
                 </tr>
               </tbody>
             </table>

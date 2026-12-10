@@ -104,7 +104,7 @@ onMounted(() => load(1));
             <td>{{ row.count }}</td>
             <td class="msg">{{ row.message }}<small v-if="row.exceptionType" class="type">{{ row.exceptionType }}</small></td>
             <td class="nw">{{ row.requestMethod }} {{ row.requestPath }}</td>
-            <td><button type="button" class="sbtn" :data-testid="`dev-error-open-${row.id}`" @click="open(row)">{{ t('dev.errors.open') }}</button></td>
+            <td><button type="button" class="sbtn sm" :data-testid="`dev-error-open-${row.id}`" @click="open(row)">{{ t('dev.errors.open') }}</button></td>
           </tr>
         </tbody>
       </table>

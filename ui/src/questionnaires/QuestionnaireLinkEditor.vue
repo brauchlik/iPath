@@ -113,9 +113,9 @@ const sitesOf = (row: LinkRow) => [...new Set([...row.bodySites, ...row.bodySite
                   </div>
                 </td>
                 <td class="qlbtns">
-                  <button type="button" class="sbtn" :disabled="disabled || index === 0" :aria-label="t('questionnaire.links.moveUp', { name: row.name })" data-testid="link-up" @click="update(usage, withMoved(draft[usage], index, -1))"><Icon name="arrow_upward" size="18" /></button>
-                  <button type="button" class="sbtn" :disabled="disabled || index === draft[usage].links.length - 1" :aria-label="t('questionnaire.links.moveDown', { name: row.name })" data-testid="link-down" @click="update(usage, withMoved(draft[usage], index, 1))"><Icon name="arrow_downward" size="18" /></button>
-                  <button type="button" class="sbtn dng" :disabled="disabled" :aria-label="t('questionnaire.links.remove', { name: row.name })" data-testid="link-remove" @click="update(usage, withRemoved(draft[usage], index))"><Icon name="close" size="18" /></button>
+                  <button type="button" class="sbtn sm" :disabled="disabled || index === 0" :aria-label="t('questionnaire.links.moveUp', { name: row.name })" data-testid="link-up" @click="update(usage, withMoved(draft[usage], index, -1))"><Icon name="arrow_upward" size="18" /></button>
+                  <button type="button" class="sbtn sm" :disabled="disabled || index === draft[usage].links.length - 1" :aria-label="t('questionnaire.links.moveDown', { name: row.name })" data-testid="link-down" @click="update(usage, withMoved(draft[usage], index, 1))"><Icon name="arrow_downward" size="18" /></button>
+                  <button type="button" class="sbtn dng sm" :disabled="disabled" :aria-label="t('questionnaire.links.remove', { name: row.name })" data-testid="link-remove" @click="update(usage, withRemoved(draft[usage], index))"><Icon name="close" size="18" /></button>
                 </td>
               </tr>
             </tbody>

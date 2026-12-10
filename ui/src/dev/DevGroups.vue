@@ -190,7 +190,7 @@ onMounted(async () => {
         <li v-for="person in group.moderators" :key="person.userId">
           {{ nameOf(person) }}
           <button
-            type="button" class="sbtn" :disabled="busy"
+            type="button" class="sbtn sm" :disabled="busy"
             :aria-label="t('dev.actionFor', { action: t('dev.groups.unassign'), user: nameOf(person) })"
             @click="act('dev.groups.unassign', nameOf(person), () => setRole(person.userId, group!.members === null ? 'None' : 'Member', 'Moderator'))"
           >
@@ -205,7 +205,7 @@ onMounted(async () => {
         <li v-for="person in group.members" :key="person.userId">
           {{ nameOf(person) }}
           <button
-            type="button" class="sbtn" :disabled="busy"
+            type="button" class="sbtn sm" :disabled="busy"
             :aria-label="t('dev.actionFor', { action: t('dev.groups.remove'), user: nameOf(person) })"
             @click="act('dev.groups.remove', nameOf(person), () => setRole(person.userId, 'None', loadedRole(person.userId)))"
           >
@@ -222,14 +222,14 @@ onMounted(async () => {
         <li v-for="user in found" :key="user.id" :data-user="user.userName">
           {{ user.userName }}
           <button
-            v-if="group.members !== null" type="button" class="sbtn" :disabled="busy"
+            v-if="group.members !== null" type="button" class="sbtn sm" :disabled="busy"
             :aria-label="t('dev.actionFor', { action: t('dev.groups.addMember'), user: user.userName })"
             @click="act('dev.groups.addMember', user.userName, () => setRole(user.id, 'Member', null))"
           >
             {{ t('dev.groups.addMember') }}
           </button>
           <button
-            type="button" class="sbtn" :disabled="busy"
+            type="button" class="sbtn sm" :disabled="busy"
             :aria-label="t('dev.actionFor', { action: t('dev.groups.makeModerator'), user: user.userName })"
             @click="act('dev.groups.makeModerator', user.userName, () => setRole(user.id, 'Moderator', loadedRole(user.id)))"
           >
