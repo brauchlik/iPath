@@ -70,6 +70,7 @@ internal static class Program
                     log.Error($"state not sent to the window kind={e.GetType().Name}");
                 }
             }, logTail: () => log.Tail(60));
+        bridge.Installer = new VelopackUpdater(log);
         window = new PhotinoWindow()
             .SetTitle("iPath Slide Converter")
             .SetUseOsDefaultSize(false)
@@ -88,6 +89,8 @@ internal static class Program
         window.Load(Path.Combine(wwwroot, "index.html"));
         // Open uploads of the last run come back, and the stored link is checked again (in the background).
         _ = uploads.RestoreAsync((p, key) => service.AddFinished(p, targetKey: key));
+        // Is there a newer converter? One small request in the background (a setting can switch it off); nothing is installed unless the person presses the button.
+        _ = service.CheckForUpdateAsync(version);
         window.WaitForClose();
         uploads.Dispose();
         return 0;

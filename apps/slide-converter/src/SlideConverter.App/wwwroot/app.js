@@ -60,6 +60,10 @@ const DELETE_HINT = {
   keep: 'The converted file stays on this PC next to the original (or in the folder you chose).',
   delete: 'Only the converted file (.dzi.zip) is deleted, and only after iPath has stored it and the check of the whole file passed. The scanner file is never touched. A file that did not reach iPath is kept.',
 };
+const UPDATE_HINT = {
+  on: 'At start the converter asks GitHub, where the converter is published, which versions exist (one small request, like a download from there). Nothing about you or your files is sent. A new version is only installed when you press the button.',
+  off: 'The converter does not look for new versions. Come back to the download page of the manual to get one.',
+};
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
   same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
@@ -96,6 +100,10 @@ $('setupSvs').onclick = () => send('setupInstall', { includeVsi: false });
 $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
+$('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
+$('updateInstall').onclick = () => send('installUpdate');
+$('updateOpen').onclick = () => send('openUpdatePage');
+$('updateNo').onclick = () => send('dismissUpdate');
 $('deleteSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (b) send('setDeleteAfterUpload', { on: b.dataset.d === 'delete' }); });
 $('qualitySeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) send('setQuality', { quality: b.dataset.q }); });
 // "Paste case link…": the program looks at the clipboard; a good link is added at once, and the field is shown only when there is none (or it is not accepted).
@@ -182,6 +190,21 @@ function draw() {
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  const updKey = s.checkForUpdates ? 'on' : 'off';
+  for (const b of $('updateSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.u === updKey));
+  $('updateHint').textContent = UPDATE_HINT[updKey];
+  const up = s.update;
+  $('updateBar').hidden = !up;
+  if (up) {
+    const working = up.progress != null;
+    $('updateText').textContent = working ? `Downloading the update… ${up.progress} %`
+      : up.error ? up.error
+      : `Version ${up.version} is available.` + (up.canInstall ? ' The program restarts; open uploads continue.' : '');
+    $('updateInstall').hidden = !up.canInstall;
+    $('updateInstall').disabled = working;
+    $('updateOpen').hidden = up.canInstall && !up.error;
+    $('updateNo').disabled = working;
+  }
   const delKey = s.deleteAfterUpload ? 'delete' : 'keep';
   for (const b of $('deleteSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.d === delKey));
   $('deleteHint').textContent = DELETE_HINT[delKey];

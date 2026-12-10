@@ -68,6 +68,8 @@ public static partial class DiagnosticReport
         @"|again without skipping blank tiles" +
         @"|piece size lowered to \d{1,2} MiB after 413" +
         @"|local file (deleted after upload|could not be deleted)" +
+        @"|update check (no newer version|newer version found)" +
+        @"|update install (started|failed)" +
         @")$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedLine();
 

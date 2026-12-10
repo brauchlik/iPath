@@ -14,6 +14,10 @@ public sealed record Settings
     public bool DeleteAfterUpload { get; init; }
     /// <summary>The folder the person last chose Slide Scans from (files or folder): the next choice opens there. A path on this PC, kept only here.</summary>
     public string? LastSourceFolder { get; init; }
+    /// <summary>Ask the project's site at start whether a newer converter exists (nothing is installed by itself). On by default.</summary>
+    public bool CheckForUpdates { get; init; } = true;
+    /// <summary>The version the person said "Not now" to: that version is not offered again.</summary>
+    public string? DismissedUpdate { get; init; }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 

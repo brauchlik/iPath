@@ -59,6 +59,47 @@ public sealed class HostBridge : IDisposable
     private string? _reportText;
     private int _reportSeq;
     private readonly Func<IReadOnlyList<string>> _logTail;
+    /// <summary>Installs a newer converter (set by the program; null where the program cannot replace itself).</summary>
+    public IUpdateInstaller? Installer { get; set; }
+    private int? _updateProgress;
+    private string? _updateError;
+
+    /// <summary>
+    /// The person pressed "Update and restart". The program restarts into the new version; open uploads continue after the start. A running
+    /// conversion would be lost, so it is asked to finish first.
+    /// </summary>
+    private void StartUpdate()
+    {
+        if (Installer is null || _service.UpdateAvailable is not { } version)
+        {
+            return;
+        }
+        if (_service.IsBusy)
+        {
+            Say("A conversion is running. Let it finish or stop it, then update.");
+            return;
+        }
+        lock (_gate)
+        {
+            if (_updateProgress is not null)
+            {
+                return;
+            }
+            _updateProgress = 0;
+            _updateError = null;
+        }
+        MarkDirty();
+        _ = Task.Run(async () =>
+        {
+            var error = await Installer.InstallAsync(version, p => { lock (_gate) { _updateProgress = p; } MarkDirty(); }).ConfigureAwait(false);
+            lock (_gate)
+            {
+                _updateProgress = null;
+                _updateError = error;
+            }
+            MarkDirty();
+        });
+    }
 
     public HostBridge(ConverterService service, UploadService uploads, LinkClipboard clipboard, EngineSetupService setup, EngineManifest manifest, IDialogs dialogs, string version, bool dev, Action<string> send, Action<string>? openLink = null, Action<string>? openFile = null, Func<IReadOnlyList<string>>? logTail = null)
     {
@@ -183,6 +224,22 @@ public sealed class HostBridge : IDisposable
                 {
                     _service.SetPictureFormat(pf);
                 }
+                break;
+            case "installUpdate":
+                StartUpdate();
+                break;
+            case "openUpdatePage":
+                // Nothing comes from the page: the host opens the release page of the version it found itself.
+                if (_service.UpdateAvailable is { } newest)
+                {
+                    _openLink(UpdateCheck.ReleasePage(newest));
+                }
+                break;
+            case "dismissUpdate":
+                _service.DismissUpdate();
+                break;
+            case "setCheckForUpdates":
+                _service.SetCheckForUpdates(m.GetProperty("on").GetBoolean());
                 break;
             case "setDeleteAfterUpload":
                 _service.SetDeleteAfterUpload(m.GetProperty("on").GetBoolean());
@@ -638,6 +695,8 @@ public sealed class HostBridge : IDisposable
             pictureFormat = _service.PictureFormat.ToString().ToLowerInvariant(),
             outputFolder = _service.OutputFolder,
             deleteAfterUpload = _service.DeleteAfterUpload,
+            checkForUpdates = _service.CheckForUpdates,
+            update = _service.UpdateAvailable is { } newer ? new { version = newer, canInstall = Installer?.CanInstall ?? false, progress = _updateProgress, error = _updateError } : null,
             busy = _service.IsBusy,
             counts = new
             {
