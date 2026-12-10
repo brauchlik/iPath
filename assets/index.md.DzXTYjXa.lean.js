@@ -1,0 +1,1 @@
+import{_ as e,o as t,c as i,a2 as s}from"./chunks/framework.CyLrWtQI.js";const c=JSON.parse('{"title":"iPath manual","description":"","frontmatter":{},"headers":[],"relativePath":"index.md","filePath":"index.md"}'),r={name:"index.md"};function o(n,a,l,h,d,m){return t(),i("div",null,[...a[0]||(a[0]=[s("",11)])])}const f=e(r,[["render",o]]);export{c as __pageData,f as default};
