@@ -1,6 +1,6 @@
 # The Slide Converter
 
-> **Draft.** This page describes version 0.5.x of the converter. Lines marked `TODO (Kurt)` are open questions.
+> **Draft.** This page describes version 0.7.0 of the converter. Lines marked `TODO (Kurt)` are open questions.
 >
 > The converter is a test version. The program is still being developed and is not a medical product.
 
@@ -15,8 +15,6 @@ A slide scanner writes very large files in its own format. A web browser cannot 
 5. If you give it the **upload link** of a case, it also sends a copy to that case in iPath.
 
 The work happens on your computer. Nothing leaves your computer, except when you send a Slide Scan to a case. The converter sends it only to the iPath server of that case.
-
-> TODO (Kurt): Your brief said "pyramid BigTIFF". That was true until version 0.3. Since version 0.4.0 the converter writes a `.dzi.zip` (code and README agree). I wrote `.dzi.zip`. Please confirm.
 
 <!-- SCREENSHOT: the converter window with one Slide Scan converted and sent ("In iPath") -->
 
@@ -43,25 +41,21 @@ You need:
 
 ## Download and install
 
-Download the program from the [GitHub Releases page](https://github.com/brauchlik/iPath/releases) of the iPath project.
+The converter is for **Windows only** for now. Download it from the GitHub release of the current version (0.7.0):
 
-> TODO (Kurt): I assumed that the converter releases are published on the Releases page of the public iPath repository. Please confirm. If the converter gets its own repository, change the link here and in the top bar.
+- [Release page](https://github.com/brauchlik/iPath/releases/tag/slide-converter-v0.7.0): the notes, the steps for SmartScreen and the checksums.
+- [`iPathSlideConverter-win-Setup.exe`](https://github.com/brauchlik/iPath/releases/download/slide-converter-v0.7.0/iPathSlideConverter-win-Setup.exe): the installer.
+- [`iPathSlideConverter-win-Portable.zip`](https://github.com/brauchlik/iPath/releases/download/slide-converter-v0.7.0/iPathSlideConverter-win-Portable.zip): no installation. Unzip it into a folder and start `iPath Slide Converter.exe`.
 
-Each release has:
-
-- `iPathSlideConverter-win-Setup.exe`: the installer,
-- `iPathSlideConverter-win-Portable.zip`: no installation, unzip it into a folder and start `iPath Slide Converter.exe`,
-- `SHA256SUMS`: the checksums, if you want to check your download.
+The release page also lists the checksums (`SHA256SUMS`), if you want to check your download.
 
 The program is **not signed yet**. Windows SmartScreen therefore shows "Windows protected your PC". This is expected. Press **More info**, then **Run anyway**.
-
-> TODO (Kurt): The release notes say "Windows only". The release checklist also lists a Linux AppImage. Which is correct? Should the manual mention Linux?
 
 The converter has **no automatic update**. When a new version comes out, download and install it again.
 
 ## First start: download the converter's parts
 
-The converter uses free programs from other projects. They are not part of the installer. On the first start, the window **Set up the converter** appears.
+The converter uses free programs from other projects. They are not part of the installer. On the first start, the window **Set up the converter** appears. The parts are about **120 MB** together.
 
 | Part | Needed for | Size (about) |
 |---|---|---|
@@ -117,6 +111,8 @@ The case now appears as a box under **Targets**. The box shows the **title of th
 
 <!-- SCREENSHOT: the Targets card with "This PC" and one box for a case -->
 
+**After every start of the converter, no case is active.** Paste the link again.
+
 You may skip this step. Then the converter only converts and saves files on your PC.
 
 ### 2. Add the scanner files
@@ -144,7 +140,7 @@ When a row says **Done**, the Slide Scan is saved:
 - by default **next to the original file**,
 - or in a folder you chose with **Choose a folder…** under **This PC**.
 
-Press **Show in folder** to find it. The converted file always stays on your computer.
+Press **Show in folder** to find it. By default the converted file **stays on your computer**, also after it was sent. Under **How to convert**, the setting **After it is in iPath** lets you choose **Delete it from this PC** instead. The converter then removes the converted file once iPath has it.
 
 If a row says **Not converted**, read the message. Common causes are a missing folder (.mrxs, .vsi), too little free space on the disk, or a damaged file. Press **Try again** after you fixed the problem. **Details** shows more text for the iPath team.
 
