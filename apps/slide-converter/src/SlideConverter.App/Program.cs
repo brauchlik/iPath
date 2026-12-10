@@ -63,7 +63,7 @@ internal static class Program
             log.Info($"deleted {leftovers} partial file(s) of an earlier run");
         }
         var pipeline = new ConversionPipeline(() => setup.Current, new ProcessRunner(), paths, log, partials: partials);
-        var service = new ConverterService(pipeline, paths, log);
+        var service = new ConverterService(pipeline, paths, log, new MacroThumbnails(() => setup.Current, new ProcessRunner(), paths, log));
         var version = Version();
         var uploads = new UploadService(service, paths, LinkStores.Create(paths), log, new UploadOptions { AllowLoopbackHttp = HostBridge.AllowLoopbackHttp, AppVersion = version });
         var clipboard = new LinkClipboard(new SystemClipboard(), HostBridge.AllowLoopbackHttp);

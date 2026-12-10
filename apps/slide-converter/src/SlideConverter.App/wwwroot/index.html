@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iPath Slide Converter</title>
 <!-- No script or style from anywhere else, no network from the page. "file:" is the window's own location. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -123,6 +123,11 @@
         <button type="button" data-d="keep">Keep the file</button><button type="button" data-d="delete">Delete it from this PC</button>
       </div>
       <span class="hint" id="deleteHint"></span></div>
+    <div class="field"><span class="lbl" id="pl">Preview of the slide</span>
+      <div class="seg" role="group" aria-labelledby="pl" id="previewSeg">
+        <button type="button" data-p="off">Off</button><button type="button" data-p="on">Show a small picture</button>
+      </div>
+      <span class="hint" id="previewHint"></span></div>
     <div class="field"><span class="lbl" id="bl">Open links from the browser</span>
       <div class="seg" role="group" aria-labelledby="bl" id="browserSeg">
         <button type="button" data-b="on">On</button><button type="button" data-b="off">Off</button>

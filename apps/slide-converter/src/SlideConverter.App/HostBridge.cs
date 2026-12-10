@@ -420,6 +420,9 @@ public sealed class HostBridge : IDisposable
                     }
                 }
                 break;
+            case "setShowPreview":
+                _service.SetShowPreview(m.GetProperty("on").GetBoolean());
+                break;
             case "setOpenBrowserLinks":
                 {
                     var on = m.GetProperty("on").GetBoolean();
@@ -837,6 +840,7 @@ public sealed class HostBridge : IDisposable
         var sends = _uploads.Snapshot();
         var targets = _uploads.Targets();
         var settingsFormat = _service.PictureFormat;
+        var showPreview = _service.ShowPreview;
         int seq;
         string? message;
         bool offer;
@@ -925,6 +929,7 @@ public sealed class HostBridge : IDisposable
             deleteAfterUpload = _service.DeleteAfterUpload,
             checkForUpdates = _service.CheckForUpdates,
             openBrowserLinks = _service.OpenBrowserLinks,
+            showPreview = _service.ShowPreview,
             browserLink = BrowserLinkState(targets),
             update = _service.UpdateAvailable is { } newer ? new { version = newer, canInstall = Installer?.CanInstall ?? false, progress = _updateProgress, error = _updateError } : null,
             busy = _service.IsBusy,
@@ -956,6 +961,8 @@ public sealed class HostBridge : IDisposable
                     i.StepName,
                     i.Percent,
                     error = i.Error == ErrorKind.None ? null : new { title, action, detail = i.Detail, note = i.Note },
+                    // The small preview (about 3 KB) only while the setting is on.
+                    thumb = showPreview ? i.Thumbnail : null,
                     resultName = i.OutputPath is null ? null : Path.GetFileName(i.OutputPath),
                     resultSizeText = i.Status == SlideStatus.Done ? ConverterService.FormatBytes(i.OutputBytes) : null,
                     sizeLine = i.Status == SlideStatus.Done ? ConverterService.SizeLine(i.SourceTotalBytes, i.OutputBytes) : null,

@@ -20,6 +20,8 @@ public sealed record Settings
     public string? DismissedUpdate { get; init; }
     /// <summary>The program is registered for ipath-wsi:// links, so the case page in iPath can open it. On by default; off removes the registration and refuses such links.</summary>
     public bool OpenBrowserLinks { get; init; } = true;
+    /// <summary>Show a very small preview (the macro picture) of each slide in the list. Off by default: the macro usually shows the label sticker.</summary>
+    public bool ShowPreview { get; init; }
     /// <summary>The program files this PC already told "registered for links from the browser": the notice comes once per copy, not at every change between an installed and a portable copy.</summary>
     public List<string> RegistrationNoticed { get; init; } = [];
 

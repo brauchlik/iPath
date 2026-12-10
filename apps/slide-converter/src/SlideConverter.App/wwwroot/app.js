@@ -64,6 +64,10 @@ const UPDATE_HINT = {
   on: 'At start the converter asks GitHub, where the converter is published, which versions exist (one small request, like a download from there). Nothing about you or your files is sent. A new version is only installed when you press the button.',
   off: 'The converter does not look for new versions. Come back to the download page of the manual to get one.',
 };
+const PREVIEW_HINT = {
+  off: 'No picture of the slide is shown.',
+  on: 'Shows the small overview picture ("macro") that SVS, NDPI and MRXS files hold, about 160 pixels wide. It often shows the label sticker: with names, a barcode or a date, mostly too small to read. The picture stays in memory only; it is never saved, never part of the result, never in a report. Do not share screenshots of the list if the labels hold patient data.',
+};
 const BROWSER_HINT = {
   on: 'The case page in iPath can open this program. The converter is registered for ipath-wsi:// links (one key for your Windows user). Such a link only shows the case and asks you; it never converts or sends anything by itself.',
   off: 'Links from the browser are refused and the registration is removed. Use Paste case link instead.',
@@ -105,6 +109,7 @@ $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
+$('previewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) send('setShowPreview', { on: b.dataset.p === 'on' }); });
 $('browserSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-b]'); if (b) send('setOpenBrowserLinks', { on: b.dataset.b === 'on' }); });
 // The answers carry the id of the question they answer: a later link can never be confirmed by an answer meant for an earlier one.
 let browserId = -1;
@@ -202,6 +207,9 @@ function draw() {
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  const pvKey = s.showPreview ? 'on' : 'off';
+  for (const b of $('previewSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.p === pvKey));
+  $('previewHint').textContent = PREVIEW_HINT[pvKey];
   const brKey = s.openBrowserLinks ? 'on' : 'off';
   for (const b of $('browserSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.b === brKey));
   $('browserHint').textContent = BROWSER_HINT[brKey];
@@ -527,6 +535,7 @@ function buildRow(item) {
   r.sendErr = h('div', { class: 'err' });
   r.sendLine = h('div', { class: 'sstat' }, r.sendPill);
   r.acts = h('div', { class: 'sact' });
+  r.thumb = h('img', { class: 'thumb', alt: '', hidden: '' });
   r.sizeLine = h('div', { class: 'sizeline' });
   r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
   r.grip.addEventListener('dragstart', (e) => {
@@ -543,7 +552,7 @@ function buildRow(item) {
   // (conversion and sending never run at the same time), the notes and the errors.
   r.root = h('div', { class: 'slide', role: 'listitem' },
     h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow),
-    h('div', { class: 'sright' }, r.acts, r.sizeLine),
+    h('div', { class: 'sright' }, r.acts, r.sizeLine, r.thumb),
     h('div', { class: 'band' }, h('div', { class: 'status2' }, r.stat, r.sendLine), r.bar, r.info, r.note, r.err, r.sendErr, r.menu));
   return r;
 }
@@ -681,6 +690,9 @@ function updateRow(r, i) {
   r.info.textContent = info;
   r.info.hidden = !info;
   r.sizeLine.textContent = i.sizeLine || '';
+  // The preview: only while the setting is on; the picture is a small data address from the host.
+  if (i.thumb) { if (r.thumb.getAttribute('src') !== i.thumb) r.thumb.setAttribute('src', i.thumb); r.thumb.hidden = false; }
+  else if (!r.thumb.hidden) { r.thumb.hidden = true; r.thumb.removeAttribute('src'); }
   r.sizeLine.hidden = !i.sizeLine;
 
   const act = [];

@@ -48,6 +48,9 @@ public sealed class SlideItem
     /// Only the user changes it (move to another case).
     /// </summary>
     public string? TargetKey { get; set; }
+    /// <summary>The preview of the slide (a small picture as a data address), in memory only and only while the setting is on; null when there is none.</summary>
+    public string? Thumbnail { get; set; }
+    internal bool ThumbnailTried { get; set; }
     internal CancellationTokenSource? Cancel { get; set; }
 }
 
@@ -69,8 +72,12 @@ public sealed class ConverterService
     private bool _running;
     private CancellationTokenSource _stopAll = new();
 
-    public ConverterService(ConversionPipeline pipeline, AppPaths paths, AppLog log)
+    private readonly MacroThumbnails? _thumbnails;
+    private readonly SemaphoreSlim _thumbnailTurn = new(1, 1);
+
+    public ConverterService(ConversionPipeline pipeline, AppPaths paths, AppLog log, MacroThumbnails? thumbnails = null)
     {
+        _thumbnails = thumbnails;
         _pipeline = pipeline;
         _paths = paths;
         _log = log;
@@ -97,6 +104,81 @@ public sealed class ConverterService
     public string? LastSourceFolder
     {
         get { lock (_gate) { return _settings.LastSourceFolder; } }
+    }
+
+    public bool ShowPreview
+    {
+        get { lock (_gate) { return _settings.ShowPreview; } }
+    }
+
+    public void SetShowPreview(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { ShowPreview = on };
+            _settings.Save(_paths.SettingsFile);
+            if (!on)
+            {
+                // Off: the pictures are dropped from memory at once.
+                foreach (var item in _items)
+                {
+                    item.Thumbnail = null;
+                    item.ThumbnailTried = false;
+                }
+            }
+        }
+        Raise();
+        MakeThumbnails();
+    }
+
+    /// <summary>Makes the previews of the rows that have none yet, one at a time in the background (only while the setting is on).</summary>
+    private void MakeThumbnails()
+    {
+        if (_thumbnails is null)
+        {
+            return;
+        }
+        List<(int Id, string Path)> todo;
+        lock (_gate)
+        {
+            if (!_settings.ShowPreview)
+            {
+                return;
+            }
+            todo = [.. _items.Where(i => i.Thumbnail is null && !i.ThumbnailTried && i.Format is SlideFormat.Svs or SlideFormat.Ndpi or SlideFormat.Mrxs).Select(i => (i.Id, i.SourcePath))];
+            foreach (var (id, _) in todo)
+            {
+                _items.First(i => i.Id == id).ThumbnailTried = true;
+            }
+        }
+        if (todo.Count == 0)
+        {
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            foreach (var (id, path) in todo)
+            {
+                await _thumbnailTurn.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    var url = await _thumbnails.MakeAsync(path).ConfigureAwait(false);
+                    lock (_gate)
+                    {
+                        // The row may be gone, or the setting switched off, while the picture was made.
+                        if (url is not null && _settings.ShowPreview && _items.FirstOrDefault(i => i.Id == id) is { } item)
+                        {
+                            item.Thumbnail = url;
+                        }
+                    }
+                }
+                finally
+                {
+                    _thumbnailTurn.Release();
+                }
+                Raise();
+            }
+        });
     }
 
     public bool OpenBrowserLinks
@@ -286,6 +368,7 @@ public sealed class ConverterService
             }
         }
         Raise();
+        MakeThumbnails();
         return new AddResult(added, rejected);
     }
 
@@ -504,7 +587,7 @@ public sealed class ConverterService
     {
         Id = i.Id, SourcePath = i.SourcePath, Format = i.Format, SourceBytes = i.SourceBytes, SourceTotalBytes = i.SourceTotalBytes, OutputName = i.OutputName,
         Status = i.Status, Step = i.Step, Steps = i.Steps, StepName = i.StepName, Percent = i.Percent, Error = i.Error,
-        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey,
+        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Thumbnail = i.Thumbnail, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey,
     };
 
     private void Edit(int id, Action<SlideItem> change, bool onlyIdle)
