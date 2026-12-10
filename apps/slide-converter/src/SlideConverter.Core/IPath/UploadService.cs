@@ -42,6 +42,8 @@ public sealed class UploadItem
     public UploadError Error { get; set; }
     public string Detail { get; set; } = "";
     public Guid? FileId { get; set; }
+    /// <summary>The converted file was removed from this PC after iPath had it (the setting "delete after upload").</summary>
+    public bool LocalDeleted { get; set; }
     /// <summary>iPath holds (or may hold) a half upload of this file: moving it to another case has to drop that one first.</summary>
     public bool HasSession { get; set; }
     /// <summary>What the converter wrote (size and write time of the output file); null for a file that came back from an earlier run.</summary>
@@ -1283,6 +1285,7 @@ public sealed class UploadService : IDisposable
             return;
         }
         Set(item, i => { i.State = SendState.Done; i.Percent = 1; });
+        DeleteLocalIfAsked(item, info);
         if (pieceHint is not null)
         {
             lock (_gate)
@@ -1291,6 +1294,34 @@ public sealed class UploadService : IDisposable
             }
         }
         _log.Info($"upload done size={AppLog.SizeBucket(info.Length)}");
+    }
+
+    /// <summary>
+    /// With the setting on, the converted file leaves this PC once iPath has it: stored, same SHA-256 and kind. Only the file the converter
+    /// wrote and that is unchanged since the upload began (size and write time as when it was read); never the scanner file. A file that
+    /// cannot be deleted (open elsewhere) stays and the row says nothing more: it is only a convenience.
+    /// </summary>
+    private void DeleteLocalIfAsked(UploadItem item, FileInfo started)
+    {
+        if (!_converter.DeleteAfterUpload)
+        {
+            return;
+        }
+        try
+        {
+            var now = new FileInfo(item.Path);
+            if (!now.Exists || now.Length != started.Length || now.LastWriteTimeUtc.Ticks != started.LastWriteTimeUtc.Ticks)
+            {
+                return;
+            }
+            now.Delete();
+            Set(item, i => i.LocalDeleted = true);
+            _log.Info("local file deleted after upload");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _log.Info("local file could not be deleted");
+        }
     }
 
     /// <summary>Whether iPath's answer about the pieces is something to rely on: a size within the limits and exactly as many pieces as the file needs.</summary>
@@ -1546,7 +1577,7 @@ public sealed class UploadService : IDisposable
     {
         Path = i.Path, FileName = i.FileName, Size = i.Size, State = i.State, Percent = i.Percent, Piece = i.Piece, Pieces = i.Pieces,
         BytesPerSecond = i.BytesPerSecond, RetryAt = i.RetryAt, Error = i.Error, Detail = i.Detail, FileId = i.FileId,
-        TargetKey = i.TargetKey, HasSession = i.HasSession,
+        TargetKey = i.TargetKey, HasSession = i.HasSession, LocalDeleted = i.LocalDeleted,
     };
 
     private void Raise() => Changed?.Invoke();

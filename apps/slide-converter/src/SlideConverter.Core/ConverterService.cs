@@ -89,6 +89,44 @@ public sealed class ConverterService
         get { lock (_gate) { return _settings.OutputFolder; } }
     }
 
+    public bool DeleteAfterUpload
+    {
+        get { lock (_gate) { return _settings.DeleteAfterUpload; } }
+    }
+
+    public string? LastSourceFolder
+    {
+        get { lock (_gate) { return _settings.LastSourceFolder; } }
+    }
+
+    public void SetDeleteAfterUpload(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { DeleteAfterUpload = on };
+            _settings.Save(_paths.SettingsFile);
+        }
+        Raise();
+    }
+
+    /// <summary>Remembers where the person last chose Slide Scans from (a folder that exists; anything else is ignored).</summary>
+    public void SetLastSourceFolder(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            if (_settings.LastSourceFolder == folder)
+            {
+                return;
+            }
+            _settings = _settings with { LastSourceFolder = folder };
+            _settings.Save(_paths.SettingsFile);
+        }
+    }
+
     public PictureFormat PictureFormat
     {
         get { lock (_gate) { return _settings.PictureFormat; } }

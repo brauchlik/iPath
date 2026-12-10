@@ -67,6 +67,7 @@ public static partial class DiagnosticReport
         @"|blank tiles skipped=\d+ of=\d+" +
         @"|again without skipping blank tiles" +
         @"|piece size lowered to \d{1,2} MiB after 413" +
+        @"|local file (deleted after upload|could not be deleted)" +
         @")$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedLine();
 
