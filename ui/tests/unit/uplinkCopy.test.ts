@@ -5,13 +5,13 @@ import { createI18n } from 'vue-i18n';
 import en from '../../src/locales/en.json';
 import UploadLinkPanel from '../../src/components/UploadLinkPanel.vue';
 import { useSystemStatus } from '../../src/session/useSystemStatus';
-import { createUploadLink } from '../../src/api/uploadLinks';
+import { createUploadLink, listUploadLinks } from '../../src/api/uploadLinks';
 
 // CONVURL1: the Slide Converter block shows only when the installation configured its download page.
 useSystemStatus().value = { ...useSystemStatus().value, converterUrl: 'https://docs.example.org/slide-converter.html' };
 
 vi.mock('../../src/api/uploadLinks', () => ({
-  listUploadLinks: async () => ({ ok: true, data: [] }),
+  listUploadLinks: vi.fn(async () => ({ ok: true, data: [] })),
   createUploadLink: vi.fn(),
   revokeUploadLink: vi.fn(),
 }));
@@ -98,22 +98,44 @@ describe('UploadLinkPanel copy and download', () => {
     expect(createUploadLink).toHaveBeenCalledTimes(2);
   });
 
-  it('mainButton_OnWindowsWithOpenOn_OpensTheConverterAddress_WithoutTheDialog', async () => {
+  // SCHEME1b: the page learns that the converter opened the link from the server ("last used"); when that does not happen, the dialog with the explanation shows.
+  async function openOnWindows(caseId: string, lastUsedOn: string | null, wait: number) {
+    vi.useFakeTimers();
     useSystemStatus().value = { ...useSystemStatus().value, converterOpen: true };
     const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126');
     const opened: string[] = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { opened.push(this.getAttribute('href') ?? ''); });
     vi.mocked(createUploadLink).mockReset().mockResolvedValue(made as never);
-    const root = mount('case-open');
+    vi.mocked(listUploadLinks).mockReset().mockResolvedValue({ ok: true, data: [{ id: 'l1', lastUsedOn }] } as never);
+    const root = mount(caseId);
     (root.querySelector('[data-testid="upload-link-make"]') as HTMLButtonElement).click();
-    await flush();
-
-    expect(opened).toEqual([`ipath-wsi://open?link=${encodeURIComponent('https://example.org/upload#ticket')}`]);
-    expect(root.querySelector('[data-testid="upload-link-launched"]')).not.toBeNull();
-    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).toBeNull();
+    await vi.advanceTimersByTimeAsync(0);
+    const during = root.querySelector('[data-testid="upload-link-launched"]') !== null;
+    await vi.advanceTimersByTimeAsync(wait);
+    const result = { root, opened, during };
     click.mockRestore();
     agent.mockRestore();
+    vi.useRealTimers();
     useSystemStatus().value = { ...useSystemStatus().value, converterOpen: false };
+    return result;
+  }
+
+  it('mainButton_OnWindows_OpensTheConverterAddress_AndWhenTheServerSeesTheLinkUsed_NoDialog', async () => {
+    const { root, opened, during } = await openOnWindows('case-open', new Date().toISOString(), 2000);
+
+    expect(opened).toEqual([`ipath-wsi://open?link=${encodeURIComponent('https://example.org/upload#ticket')}`]);
+    expect(during).toBe(true);
+    expect(root.querySelector('[data-testid="upload-link-launched"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).toBeNull();
+  });
+
+  it('mainButton_OnWindows_LinkNeverUsed_ShowsTheDialogWithTheExplanationAndTheDownloadLink', async () => {
+    const { root } = await openOnWindows('case-notopened', null, 14000);
+
+    expect(root.querySelector('[data-testid="upload-link-launched"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-dialog"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="upload-link-notopened"] a')?.getAttribute('href')).toBe('https://docs.example.org/slide-converter.html');
+    expect(document.body.querySelector('[data-testid="upload-link-url"]')).not.toBeNull();
   });
 
   it('mainButton_OpenSwitchedOff_ShowsTheDialogEvenOnWindows', async () => {
