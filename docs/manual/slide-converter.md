@@ -16,7 +16,7 @@ A slide scanner writes very large files in its own format. A web browser cannot 
 
 The work happens on your computer. Nothing leaves your computer, except when you send a Slide Scan to a case. The converter sends it only to the iPath server of that case.
 
-<!-- SCREENSHOT: the converter window with one Slide Scan converted and sent ("In iPath") -->
+<!-- SCREENSHOT: the converter window with the Target and Settings boxes on the left and one Slide Scan converted and sent ("In iPath") -->
 
 ### What you should know about privacy
 
@@ -65,12 +65,13 @@ The converter uses free programs from other projects. They are not part of the i
 
 Press **Download and install**. The converter downloads each part from the project's own website, checks it against a fixed checksum, and keeps it on your computer.
 
-- **Only standard scanners (SVS)** downloads only the first part. You cannot convert .vsi files then.
+- **Only standard scanners (SVS)** downloads only the first part. Then .svs, .ndpi and .mrxs files work, but .vsi files do not. A .vsi row then says "VSI support is not installed yet. Open Setup to download it."
 - **Install from a file…** takes the same files from a USB stick, for a computer without internet.
+- If the PC already has **Java 17 or newer**, the converter uses it and does not download its own Java.
 
-You do this once. The **Setup** button at the top shows the parts later.
+You do this once. The **Setup** button (the gear) at the top shows the parts later.
 
-> TODO (Kurt): The button says "Only standard scanners (SVS)", but the first part also reads .ndpi and .mrxs. Please check the label with the maintainer of the converter.
+> TODO (Kurt): The button says "Only standard scanners (SVS)", but it also gives .ndpi and .mrxs (only .vsi is missing then). The converter team will ask you whether to rename it (for example "Without VSI"). The text above describes what it does today.
 
 ## Make the upload link in iPath
 
@@ -78,9 +79,10 @@ The link belongs to **one case**. You make it on the case page.
 
 1. Open the case in iPath.
 2. Press **Add images**.
-3. Scroll to **Slide Converter** and press **Upload with Slide Converter**.
-4. A window shows the **Link for the Slide Converter**. Press the copy button.
-5. Press **Done**.
+3. Scroll to **Slide Converter**. There are two ways to get the link:
+   - Press **Upload with Slide Converter**. A window shows the **Link for the Slide Converter**. Press the copy button, then **Done**.
+   - Or press the small **copy icon** next to it ("Make a link and copy it to the clipboard"). This makes the link and copies it in one step. The page says "Link copied. Paste it into the Slide Converter."
+4. Next to them, **Download the Slide Converter** takes you to the download page, if you do not have the program yet.
 
 <!-- SCREENSHOT: the "Link for the Slide Converter" window with the link and the copy button -->
 
@@ -102,14 +104,14 @@ If **Slide Scan upload** is off for the group, the button is greyed out. Ask you
 
 Use one of these ways:
 
-- Press **Paste case link…** (under **Targets**). Paste the link into the field **Upload link**, or press **Paste from clipboard**. Press **Check the link**.
+- Press **Paste case link…** in the **Target** box on the left. If the link is on the clipboard, the converter takes it when you press the button. Otherwise paste it into the field **Upload link** (or press **Paste from clipboard**) and press **Check the link**.
 - Or just copy the link. When the converter window comes to the front, a blue bar says "A link to an iPath case is in the clipboard. Use it?" Press **Use the link**.
 
 The converter reads the clipboard only at these two moments. It takes only a text that is an iPath upload link. After it accepts the link, it clears the clipboard (if the clipboard still holds exactly that link).
 
-The case now appears as a box under **Targets**. The box shows the **title of the case**, its group, and the server. The box that is marked **New Slide Scans** gets the next files.
+The case now appears in the **Target** box. The box shows the **title of the case**, its group, and the server. The box that is marked **New Slide Scans** gets the next files.
 
-<!-- SCREENSHOT: the Targets card with "This PC" and one box for a case -->
+<!-- SCREENSHOT: the Target box with "This PC" and one case -->
 
 **After every start of the converter, no case is active.** Paste the link again.
 
@@ -125,10 +127,11 @@ Press **+ Add Slide Scans** (Ctrl+O) and choose the files. Press **Add a folder�
 
 ### 3. Choose how to convert (optional)
 
-Open **How to convert**. The defaults are fine for most people.
+Open the **Settings** box (press its gear). The defaults are fine for most people. Press **Done** when you have finished.
 
 - **Quality**: **Same as the source** (default) is as good as the scanner file, never better. **Smaller** is a little lower and uploads faster.
 - **Picture format**: **Automatic** (default) gives JPEG tiles for a JPEG scanner file, WebP for everything else. **JPEG** is fast to convert. **WebP** makes smaller files, but conversion is several times slower. On a slow internet line, choose WebP.
+- **After it is in iPath**: **Keep the file** (default) or **Delete it from this PC**.
 - **File names**: **Original names** or **Neutral names** (slide-001, slide-002, and so on). You can also type another name for each Slide Scan in the field **Name of the converted file**. A file name can identify a patient, so please think about this.
 
 ### 4. Convert
@@ -138,9 +141,9 @@ Press **Convert** (the button shows the number of Slide Scans). The converter wo
 When a row says **Done**, the Slide Scan is saved:
 
 - by default **next to the original file**,
-- or in a folder you chose with **Choose a folder…** under **This PC**.
+- or in a folder you chose with **Choose a folder…** in the **Target** box (under **This PC**). **Next to the original** goes back to the default.
 
-Press **Show in folder** to find it. By default the converted file **stays on your computer**, also after it was sent. Under **How to convert**, the setting **After it is in iPath** lets you choose **Delete it from this PC** instead. The converter then removes the converted file once iPath has it.
+Press **Show in folder** to find it. By default the converted file **stays on your computer**, also after it was sent. In **Settings**, **After it is in iPath** lets you choose **Delete it from this PC** instead. Then **Show in folder** is not offered after the file is gone. The converter then removes the converted file once iPath has it.
 
 If a row says **Not converted**, read the message. Common causes are a missing folder (.mrxs, .vsi), too little free space on the disk, or a damaged file. Press **Try again** after you fixed the problem. **Details** shows more text for the iPath team.
 
@@ -181,6 +184,11 @@ More messages and what to do:
 | iPath cannot be reached. | Check your network. The converter tries again by itself. Converting still works. |
 | The file changed since it was converted. / The converted file is not there any more. | Convert the Slide Scan again. |
 | iPath received a different file than the one sent. | Check the network and the disk, then try again. |
+| iPath stored a file that differs from the one sent. | Open the case in iPath and delete that file there. Then send the Slide Scan again if you still need it. |
+| iPath did not accept this file as a Slide Scan. | The file was not kept. Press **Details** and send the text to the iPath team. |
+| iPath asked to wait. | Too many tries with a wrong link came from your network. The converter tries again by itself. |
+| iPath holds too many unfinished uploads for this person. | Finish or cancel some first. Half uploads are removed after 48 hours. |
+| The web server in front of iPath refused a piece of the file. | Tell the administrator of this iPath. The file is saved on your PC. |
 
 A row with **Not sent** has a **Send again** button.
 
@@ -190,10 +198,14 @@ A row with **Not sent** has a **Send again** button.
 |---|---|
 | A converter part is missing. | Open **Setup** and download the parts, or install them from a file. |
 | The folder that belongs to this .vsi / .mrxs file is missing. | Copy the file together with its folder, then add it again. |
+| The file is not there any more. | Check that the drive or share is still connected, then add the file again. |
+| This file could not be read as a Slide Scan. | Check that the file is complete and not damaged. If it opens in the scanner's own viewer, tell the iPath team the scanner model. |
 | There is not enough free space for this Slide Scan. | Free some space or choose another folder. |
 | The computer ran out of memory. | Close other programs. Very large slides need a PC with more memory. |
 | The conversion took too long and was stopped. | Try again with only this slide. If it happens again, the file may be damaged. |
 | The converted file did not pass the check, so it was thrown away. | Try again. If it fails again, tell the iPath team. |
+| The converted file could not be saved. | Check that the folder exists and that you may write to it, then try again. |
+| The conversion stopped with an error. | Try again. If it fails again, press **Details** and send the text to the iPath team. |
 | This Slide Scan is too big for iPath. | iPath takes slides up to a million pixels on a side and about 250,000 tiles. Ask for a smaller scan area. |
 
 Before it says **Done**, the converter checks the result: the file may hold only the picture tiles and one description of the picture. This check is a guard against accidental metadata. It cannot prove that nothing is hidden inside the picture data.
