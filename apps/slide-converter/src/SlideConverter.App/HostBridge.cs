@@ -63,6 +63,152 @@ public sealed class HostBridge : IDisposable
     public IUpdateInstaller? Installer { get; set; }
     private int? _updateProgress;
     private string? _updateError;
+    /// <summary>The program's log (set by the program); only the fixed sentences of the report's allow-list are written to it.</summary>
+    public Action<string> Log { get; set; } = _ => { };
+    /// <summary>Called when the person switches "Open links from the browser" (true: register the link type, false: remove it).</summary>
+    public Action<bool>? BrowserLinksChanged { get; set; }
+    /// <summary>
+    /// A link from the browser waits for the person: first (only for a server not in the list yet) the question whether the converter may contact
+    /// it, then the question "Use this case?". The upload link (a secret) is in memory only. The answers carry the id of the question they answer, so a
+    /// later link can never be confirmed by an answer meant for an earlier one; while a question is open a new link is refused.
+    /// </summary>
+    private string? _browserLink;
+    private string _browserHost = "";
+    private string _browserStage = "";     // "" none, "contact" asking, "peeking" reading the case, "confirm" asking
+    private int _browserId;
+    private UploadService.LinkPeek? _browserPeek;
+
+    /// <summary>A short sentence for the person (shown like any other message of the window).</summary>
+    public void Notify(string text)
+    {
+        Say(text);
+        MarkDirty();
+    }
+
+    /// <summary>
+    /// The system started the program with a command-line text (also a second start, handed over by the first). A link of the form
+    /// <c>ipath-wsi://open?link=...</c> is read like a pasted link and then waits for the person's "Use this case": nothing is converted,
+    /// selected or sent because of it, whoever made the link. A server that is not in the list yet is contacted only after a first question.
+    /// </summary>
+    public void OnLaunchArgument(string? argument)
+    {
+        if (!BrowserLinkParser.LooksLikeOne(argument))
+        {
+            return;
+        }
+        if (!_service.OpenBrowserLinks)
+        {
+            Log("browser link switched off");
+            Say("Links from the browser are switched off in Settings (Open links from the browser).");
+            MarkDirty();
+            return;
+        }
+        var parsed = BrowserLinkParser.Parse(argument, AllowLoopbackHttp);
+        if (!parsed.Ok)
+        {
+            Log($"browser link refused reason={parsed.Problem}");
+            Say(parsed.Sentence);
+            MarkDirty();
+            return;
+        }
+        var link = parsed.UploadLink!;
+        var host = UploadLinkParser.Parse(link, AllowLoopbackHttp)!.Host;
+        var known = _uploads.IsKnownHost(host);
+        int id;
+        lock (_gate)
+        {
+            if (_browserStage != "")
+            {
+                Log("browser link refused reason=Busy");
+                Say("A link from the browser is already waiting for your answer. Answer it first, then open the other one again.");
+                MarkDirty();
+                return;
+            }
+            _browserLink = link;
+            _browserHost = host;
+            id = ++_browserId;
+            _browserStage = known ? "peeking" : "contact";
+        }
+        Log("browser link received");
+        if (known)
+        {
+            _ = PeekBrowserLinkAsync(link, id);
+        }
+        MarkDirty();
+    }
+
+    private void ClearBrowserLink()
+    {
+        _browserLink = null;
+        _browserPeek = null;
+        _browserHost = "";
+        _browserStage = "";
+    }
+
+    private async Task PeekBrowserLinkAsync(string link, int id)
+    {
+        UploadService.LinkPeek peek;
+        try
+        {
+            peek = await _uploads.PeekLinkAsync(link).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            lock (_gate)
+            {
+                if (id == _browserId)
+                {
+                    ClearBrowserLink();
+                    _message = "The converter could not read the case. Check the internet connection and open the link again.";
+                    _messageSeq++;
+                }
+            }
+            MarkDirty();
+            return;
+        }
+        lock (_gate)
+        {
+            if (id != _browserId || _browserStage is not ("peeking"))
+            {
+                return;       // cancelled meanwhile
+            }
+            if (peek.Check.Ok)
+            {
+                _browserPeek = peek;
+                _browserStage = "confirm";
+            }
+            else
+            {
+                ClearBrowserLink();
+                _message = peek.Check.Title + " " + peek.Check.Action;
+                _messageSeq++;
+            }
+        }
+        MarkDirty();
+    }
+
+    private async Task UseBrowserLinkAsync(string link)
+    {
+        var result = await _uploads.UseLinkAsync(link).ConfigureAwait(false);
+        lock (_gate)
+        {
+            if (result.Ok)
+            {
+                _linkOkSeq++;
+                _message = "The case is in the Target box. New Slide Scans go to it.";
+            }
+            else
+            {
+                _message = result.Title + " " + result.Action;
+            }
+            _messageSeq++;
+        }
+        if (result.Ok)
+        {
+            Log("browser link used");
+        }
+        MarkDirty();
+    }
 
     /// <summary>
     /// The person pressed "Update and restart". The program restarts into the new version; open uploads continue after the start. A running
@@ -223,6 +369,65 @@ public sealed class HostBridge : IDisposable
                 if (Enum.TryParse<PictureFormat>(m.GetProperty("format").GetString(), true, out var pf) && Enum.IsDefined(pf))
                 {
                     _service.SetPictureFormat(pf);
+                }
+                break;
+            case "browserLinkContact":
+                {
+                    string? link = null;
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
+                    lock (_gate)
+                    {
+                        if (id == _browserId && _browserStage == "contact")
+                        {
+                            _browserStage = "peeking";
+                            link = _browserLink;
+                        }
+                    }
+                    if (link is not null)
+                    {
+                        _ = PeekBrowserLinkAsync(link, id);
+                    }
+                }
+                break;
+            case "browserLinkUse":
+                {
+                    string? link = null;
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
+                    lock (_gate)
+                    {
+                        if (id == _browserId && _browserStage == "confirm")
+                        {
+                            link = _browserLink;
+                            ClearBrowserLink();
+                        }
+                    }
+                    if (link is not null)
+                    {
+                        _ = UseBrowserLinkAsync(link);
+                    }
+                }
+                break;
+            case "browserLinkCancel":
+                {
+                    var id = m.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out var n) ? n : -1;
+                    lock (_gate)
+                    {
+                        if (id == _browserId && _browserStage != "")
+                        {
+                            Log("browser link cancelled");
+                            ClearBrowserLink();
+                        }
+                    }
+                }
+                break;
+            case "setShowPreview":
+                _service.SetShowPreview(m.GetProperty("on").GetBoolean());
+                break;
+            case "setOpenBrowserLinks":
+                {
+                    var on = m.GetProperty("on").GetBoolean();
+                    _service.SetOpenBrowserLinks(on);
+                    BrowserLinksChanged?.Invoke(on);
                 }
                 break;
             case "installUpdate":
@@ -535,6 +740,32 @@ public sealed class HostBridge : IDisposable
         }
     }
 
+    /// <summary>What the confirm step shows: the server, the case's title and group as the case itself says them, whether the server is new here, and the case that new Slide Scans use now.</summary>
+    private object? BrowserLinkState(IReadOnlyList<TargetInfo> targets)
+    {
+        string stage;
+        string host;
+        int id;
+        UploadService.LinkPeek? peek;
+        lock (_gate)
+        {
+            stage = _browserStage;
+            host = _browserHost;
+            id = _browserId;
+            peek = _browserPeek;
+        }
+        if (stage == "contact")
+        {
+            return new { id, stage, host };
+        }
+        if (stage != "confirm" || peek is null)
+        {
+            return null;       // nothing to ask (or the case is still being read)
+        }
+        var active = targets.FirstOrDefault(t => t.Active);
+        return new { id, stage, host = peek.Host, title = peek.Title, group = peek.Group, owner = peek.OwnerName, newServer = peek.NewServer, replaces = active is null ? null : TitleOf(targets, active), sending = _uploads.IsBusy };
+    }
+
     private string BuildReport(int? rowId)
     {
         var setup = _setup.Snapshot();
@@ -609,6 +840,7 @@ public sealed class HostBridge : IDisposable
         var sends = _uploads.Snapshot();
         var targets = _uploads.Targets();
         var settingsFormat = _service.PictureFormat;
+        var showPreview = _service.ShowPreview;
         int seq;
         string? message;
         bool offer;
@@ -696,6 +928,9 @@ public sealed class HostBridge : IDisposable
             outputFolder = _service.OutputFolder,
             deleteAfterUpload = _service.DeleteAfterUpload,
             checkForUpdates = _service.CheckForUpdates,
+            openBrowserLinks = _service.OpenBrowserLinks,
+            showPreview = _service.ShowPreview,
+            browserLink = BrowserLinkState(targets),
             update = _service.UpdateAvailable is { } newer ? new { version = newer, canInstall = Installer?.CanInstall ?? false, progress = _updateProgress, error = _updateError } : null,
             busy = _service.IsBusy,
             counts = new
@@ -726,6 +961,8 @@ public sealed class HostBridge : IDisposable
                     i.StepName,
                     i.Percent,
                     error = i.Error == ErrorKind.None ? null : new { title, action, detail = i.Detail, note = i.Note },
+                    // The small preview (about 3 KB) only while the setting is on.
+                    thumb = showPreview ? i.Thumbnail : null,
                     resultName = i.OutputPath is null ? null : Path.GetFileName(i.OutputPath),
                     resultSizeText = i.Status == SlideStatus.Done ? ConverterService.FormatBytes(i.OutputBytes) : null,
                     sizeLine = i.Status == SlideStatus.Done ? ConverterService.SizeLine(i.SourceTotalBytes, i.OutputBytes) : null,

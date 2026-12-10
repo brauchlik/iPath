@@ -48,6 +48,9 @@ public sealed class SlideItem
     /// Only the user changes it (move to another case).
     /// </summary>
     public string? TargetKey { get; set; }
+    /// <summary>The preview of the slide (a small picture as a data address), in memory only and only while the setting is on; null when there is none.</summary>
+    public string? Thumbnail { get; set; }
+    internal bool ThumbnailTried { get; set; }
     internal CancellationTokenSource? Cancel { get; set; }
 }
 
@@ -69,8 +72,12 @@ public sealed class ConverterService
     private bool _running;
     private CancellationTokenSource _stopAll = new();
 
-    public ConverterService(ConversionPipeline pipeline, AppPaths paths, AppLog log)
+    private readonly MacroThumbnails? _thumbnails;
+    private readonly SemaphoreSlim _thumbnailTurn = new(1, 1);
+
+    public ConverterService(ConversionPipeline pipeline, AppPaths paths, AppLog log, MacroThumbnails? thumbnails = null)
     {
+        _thumbnails = thumbnails;
         _pipeline = pipeline;
         _paths = paths;
         _log = log;
@@ -97,6 +104,176 @@ public sealed class ConverterService
     public string? LastSourceFolder
     {
         get { lock (_gate) { return _settings.LastSourceFolder; } }
+    }
+
+    public bool ShowPreview
+    {
+        get { lock (_gate) { return _settings.ShowPreview; } }
+    }
+
+    public void SetShowPreview(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { ShowPreview = on };
+            _settings.Save(_paths.SettingsFile);
+            if (!on)
+            {
+                // Off: what is queued or running is cancelled (the vips process ends, its work folder is deleted), and the pictures are
+                // dropped from memory at once. The next "on" starts a fresh batch.
+                _thumbnailsStop.Cancel();
+                _thumbnailsStop = new CancellationTokenSource();
+                foreach (var item in _items)
+                {
+                    item.Thumbnail = null;
+                    item.ThumbnailTried = false;
+                }
+            }
+        }
+        Raise();
+        MakeThumbnails();
+    }
+
+    /// <summary>Everything the previews have queued: cancelled (and replaced) when the setting goes off, and at the end of the program.</summary>
+    private CancellationTokenSource _thumbnailsStop = new();
+    private int _thumbnailRowId;
+    private CancellationTokenSource? _thumbnailRow;
+
+    /// <summary>Stops the previews that are being made (the program is closing): the vips process is ended and its work folder deleted.</summary>
+    public void StopPreviews()
+    {
+        lock (_gate)
+        {
+            _thumbnailsStop.Cancel();
+        }
+    }
+
+    /// <summary>The row is going away: a preview that is being made for it is cancelled (the caller holds the lock).</summary>
+    private void ForgetThumbnailOf(int id)
+    {
+        if (_thumbnailRowId == id)
+        {
+            _thumbnailRow?.Cancel();
+        }
+    }
+
+    /// <summary>Makes the previews of the rows that have none yet, one at a time in the background (only while the setting is on).</summary>
+    private void MakeThumbnails()
+    {
+        if (_thumbnails is null)
+        {
+            return;
+        }
+        List<(int Id, string Path)> todo;
+        CancellationTokenSource batch;
+        lock (_gate)
+        {
+            if (!_settings.ShowPreview)
+            {
+                return;
+            }
+            batch = _thumbnailsStop;
+            todo = [.. _items.Where(i => i.Thumbnail is null && !i.ThumbnailTried && i.Format is SlideFormat.Svs or SlideFormat.Ndpi or SlideFormat.Mrxs).Select(i => (i.Id, i.SourcePath))];
+            foreach (var (id, _) in todo)
+            {
+                _items.First(i => i.Id == id).ThumbnailTried = true;
+            }
+        }
+        if (todo.Count == 0)
+        {
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            foreach (var (id, path) in todo)
+            {
+                try
+                {
+                    await _thumbnailTurn.WaitAsync(batch.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                try
+                {
+                    CancellationTokenSource row;
+                    lock (_gate)
+                    {
+                        // Checked again just before the work starts: the setting may be off, the row gone, the program closing.
+                        if (batch.IsCancellationRequested || !_settings.ShowPreview || _items.All(i => i.Id != id))
+                        {
+                            continue;
+                        }
+                        row = CancellationTokenSource.CreateLinkedTokenSource(batch.Token);
+                        _thumbnailRowId = id;
+                        _thumbnailRow = row;
+                    }
+                    string? url = null;
+                    try
+                    {
+                        url = await _thumbnails.MakeAsync(path, row.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
+                    finally
+                    {
+                        lock (_gate)
+                        {
+                            _thumbnailRow = null;
+                            _thumbnailRowId = 0;
+                        }
+                        row.Dispose();
+                    }
+                    lock (_gate)
+                    {
+                        // The row may be gone, or the setting switched off, while the picture was made.
+                        if (url is not null && !batch.IsCancellationRequested && _settings.ShowPreview && _items.FirstOrDefault(i => i.Id == id) is { } item)
+                        {
+                            item.Thumbnail = url;
+                        }
+                    }
+                }
+                finally
+                {
+                    _thumbnailTurn.Release();
+                }
+                Raise();
+            }
+        });
+    }
+
+    public bool OpenBrowserLinks
+    {
+        get { lock (_gate) { return _settings.OpenBrowserLinks; } }
+    }
+
+    /// <summary>True the first time this program file is asked about (then the person is told once that the copy registered itself).</summary>
+    public bool NoticeRegistrationOnce(string exePath)
+    {
+        lock (_gate)
+        {
+            if (_settings.RegistrationNoticed.Contains(exePath, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var list = _settings.RegistrationNoticed.Count >= 8 ? _settings.RegistrationNoticed.Skip(1).ToList() : [.. _settings.RegistrationNoticed];
+            list.Add(exePath);
+            _settings = _settings with { RegistrationNoticed = list };
+            _settings.Save(_paths.SettingsFile);
+            return true;
+        }
+    }
+
+    public void SetOpenBrowserLinks(bool on)
+    {
+        lock (_gate)
+        {
+            _settings = _settings with { OpenBrowserLinks = on };
+            _settings.Save(_paths.SettingsFile);
+        }
+        Raise();
     }
 
     public bool CheckForUpdates
@@ -254,6 +431,7 @@ public sealed class ConverterService
             }
         }
         Raise();
+        MakeThumbnails();
         return new AddResult(added, rejected);
     }
 
@@ -345,6 +523,10 @@ public sealed class ConverterService
     {
         lock (_gate)
         {
+            if (_items.Any(i => i.Id == id && i.Status != SlideStatus.Converting))
+            {
+                ForgetThumbnailOf(id);
+            }
             _items.RemoveAll(i => i.Id == id && i.Status != SlideStatus.Converting);
         }
         Raise();
@@ -355,6 +537,10 @@ public sealed class ConverterService
     {
         lock (_gate)
         {
+            foreach (var gone in _items.Where(i => i.Status is SlideStatus.Done or SlideStatus.Cancelled && (mayClear?.Invoke(i) ?? true)))
+            {
+                ForgetThumbnailOf(gone.Id);
+            }
             _items.RemoveAll(i => i.Status is SlideStatus.Done or SlideStatus.Cancelled && (mayClear?.Invoke(i) ?? true));
         }
         Raise();
@@ -472,7 +658,7 @@ public sealed class ConverterService
     {
         Id = i.Id, SourcePath = i.SourcePath, Format = i.Format, SourceBytes = i.SourceBytes, SourceTotalBytes = i.SourceTotalBytes, OutputName = i.OutputName,
         Status = i.Status, Step = i.Step, Steps = i.Steps, StepName = i.StepName, Percent = i.Percent, Error = i.Error,
-        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey,
+        Detail = i.Detail, OutputPath = i.OutputPath, OutputBytes = i.OutputBytes, OutputTicks = i.OutputTicks, Elapsed = i.Elapsed, Thumbnail = i.Thumbnail, Note = i.Note, WebpQuality = i.WebpQuality, ResultFormat = i.ResultFormat, Source = i.Source, QualityNote = i.QualityNote, TargetKey = i.TargetKey,
     };
 
     private void Edit(int id, Action<SlideItem> change, bool onlyIdle)

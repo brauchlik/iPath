@@ -64,6 +64,14 @@ const UPDATE_HINT = {
   on: 'At start the converter asks GitHub, where the converter is published, which versions exist (one small request, like a download from there). Nothing about you or your files is sent. A new version is only installed when you press the button.',
   off: 'The converter does not look for new versions. Come back to the download page of the manual to get one.',
 };
+const PREVIEW_HINT = {
+  off: 'No picture of the slide is shown.',
+  on: 'Shows the small overview picture ("macro") that SVS, NDPI and MRXS files hold, about 160 pixels wide. It often shows the label sticker: with names, a barcode or a date, mostly too small to read. The picture is kept in memory only; a short-lived working copy of the overview is made in a private work folder and deleted at once. It is never part of the result and never in a report. Do not share screenshots of the list if the labels hold patient data.',
+};
+const BROWSER_HINT = {
+  on: 'The case page in iPath can open this program. The converter is registered for ipath-wsi:// links (one key for your Windows user). Such a link only shows the case and asks you; it never converts or sends anything by itself.',
+  off: 'Links from the browser are refused and the registration is removed. Use Paste case link instead.',
+};
 const QUALITY_HINT = {
   smaller: 'Smaller: the quality of the scanner file, minus a little. Smaller files upload faster. The quality of the scanner file is an estimate.',
   same: 'Same as the source (the default): as good as the scanner file, never better (more would only make the file bigger). The result is never bigger than the scanner file: if it would be, it is written again at a lower quality. The quality of the scanner file is an estimate.',
@@ -101,6 +109,15 @@ $('setupFile').onclick = () => send('setupFromFile');
 $('setupCancel').onclick = () => send('setupCancel');
 $('formatSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) send('setPictureFormat', { format: b.dataset.f }); });
 $('updateSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) send('setCheckForUpdates', { on: b.dataset.u === 'on' }); });
+$('previewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) send('setShowPreview', { on: b.dataset.p === 'on' }); });
+$('browserSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-b]'); if (b) send('setOpenBrowserLinks', { on: b.dataset.b === 'on' }); });
+// The answers carry the id of the question they answer: a later link can never be confirmed by an answer meant for an earlier one.
+let browserId = -1;
+let browserStage = '';
+$('bUse').onclick = () => send(browserStage === 'contact' ? 'browserLinkContact' : 'browserLinkUse', { id: browserId });
+$('bCancel').onclick = () => send('browserLinkCancel', { id: browserId });
+// Escape is "Cancel" too; a click on the dimmed area does not confirm anything.
+$('dBrowser').addEventListener('cancel', () => send('browserLinkCancel', { id: browserId }));
 $('updateInstall').onclick = () => send('installUpdate');
 $('updateOpen').onclick = () => send('openUpdatePage');
 $('updateNo').onclick = () => send('dismissUpdate');
@@ -190,6 +207,33 @@ function draw() {
   $('qualityHint').textContent = QUALITY_HINT[s.quality] || '';
   for (const b of $('formatSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === s.pictureFormat));
   $('formatHint').textContent = FORMAT_HINT[s.pictureFormat] || '';
+  const pvKey = s.showPreview ? 'on' : 'off';
+  for (const b of $('previewSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.p === pvKey));
+  $('previewHint').textContent = PREVIEW_HINT[pvKey];
+  const brKey = s.openBrowserLinks ? 'on' : 'off';
+  for (const b of $('browserSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.b === brKey));
+  $('browserHint').textContent = BROWSER_HINT[brKey];
+  const bl = s.browserLink;
+  if (bl) {
+    browserId = bl.id;
+    browserStage = bl.stage;
+    const contact = bl.stage === 'contact';
+    $('dbh').textContent = contact ? 'Contact this server?' : 'Use this case?';
+    $('bSub').textContent = contact
+      ? 'A link from your browser wants the converter to read a case from the server below. The converter would contact it once, only to read the case\'s title and group. Nothing is converted or sent.'
+      : 'A link from your browser asks the converter to send Slide Scans to this case. Nothing is converted or sent until you choose the files yourself.';
+    $('bUse').textContent = contact ? 'Contact the server' : 'Use this case';
+    $('bTitle').textContent = contact ? bl.host : (bl.title || 'A case in iPath');
+    $('bGroup').textContent = contact ? 'This server is not in your Target list yet.' : (bl.group ? `Group: ${bl.group}` : '');
+    $('bHost').textContent = contact ? '' : `Server: ${bl.host}`;
+    $('bNew').hidden = contact || !bl.newServer;
+    $('bReplace').hidden = contact || (!bl.replaces && !bl.sending);
+    $('bReplace').textContent = (bl.replaces ? `New Slide Scans now go to "${bl.replaces}"; after this they go to the case above. Files already in the list stay with their case.` : '')
+      + (bl.sending ? ' A sending is running and continues.' : '');
+    if (!$('dBrowser').open) $('dBrowser').showModal();
+  } else if ($('dBrowser').open) {
+    $('dBrowser').close();
+  }
   const updKey = s.checkForUpdates ? 'on' : 'off';
   for (const b of $('updateSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.u === updKey));
   $('updateHint').textContent = UPDATE_HINT[updKey];
@@ -491,6 +535,7 @@ function buildRow(item) {
   r.sendErr = h('div', { class: 'err' });
   r.sendLine = h('div', { class: 'sstat' }, r.sendPill);
   r.acts = h('div', { class: 'sact' });
+  r.thumb = h('img', { class: 'thumb', alt: '', hidden: '' });
   r.sizeLine = h('div', { class: 'sizeline' });
   r.grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag onto a case on the left to send this Slide Scan there', 'aria-hidden': 'true' }, '⋮⋮');
   r.grip.addEventListener('dragstart', (e) => {
@@ -507,7 +552,7 @@ function buildRow(item) {
   // (conversion and sending never run at the same time), the notes and the errors.
   r.root = h('div', { class: 'slide', role: 'listitem' },
     h('div', {}, h('div', { class: 'line1' }, r.grip, r.fmt, r.fname, r.size), r.tline, r.nameRow),
-    h('div', { class: 'sright' }, r.acts, r.sizeLine),
+    h('div', { class: 'sright' }, r.acts, r.sizeLine, r.thumb),
     h('div', { class: 'band' }, h('div', { class: 'status2' }, r.stat, r.sendLine), r.bar, r.info, r.note, r.err, r.sendErr, r.menu));
   return r;
 }
@@ -645,6 +690,9 @@ function updateRow(r, i) {
   r.info.textContent = info;
   r.info.hidden = !info;
   r.sizeLine.textContent = i.sizeLine || '';
+  // The preview: only while the setting is on; the picture is a small data address from the host.
+  if (i.thumb) { if (r.thumb.getAttribute('src') !== i.thumb) r.thumb.setAttribute('src', i.thumb); r.thumb.hidden = false; }
+  else if (!r.thumb.hidden) { r.thumb.hidden = true; r.thumb.removeAttribute('src'); }
   r.sizeLine.hidden = !i.sizeLine;
 
   const act = [];

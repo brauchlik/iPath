@@ -70,6 +70,9 @@ public static partial class DiagnosticReport
         @"|local file (deleted after upload|could not be deleted)" +
         @"|update check (no newer version|newer version found)" +
         @"|update install (started|failed)" +
+        @"|browser link (received|used|cancelled|refused reason=\w{1,30}|switched off)" +
+        @"|url handler (registered|removed|registration failed)" +
+        @"|preview not made" +
         @")$", RegexOptions.CultureInvariant)]
     private static partial Regex AllowedLine();
 

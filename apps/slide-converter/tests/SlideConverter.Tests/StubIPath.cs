@@ -80,6 +80,9 @@ public sealed class StubIPath : IDisposable
     public string? SelfGroupName { get; set; }
     /// <summary>Half uploads iPath was told to drop (DELETE).</summary>
     public int Aborts => Volatile.Read(ref _aborts);
+    private int _selfCalls;
+    /// <summary>How often the case's own data was asked for (a link read).</summary>
+    public int SelfCalls => Volatile.Read(ref _selfCalls);
     private int _aborts;
 
     public int Creates { get; private set; }
@@ -146,6 +149,7 @@ public sealed class StubIPath : IDisposable
                     res.Close();
                     return;
                 }
+                Interlocked.Increment(ref _selfCalls);
                 await Json(res, 200, new { caseId = CaseId, caseCreatedOn = new DateTimeOffset(2026, 11, 12, 9, 0, 0, TimeSpan.Zero), ownerName = SelfOwner, expiresOn = DateTimeOffset.UtcNow.AddHours(20), canUpload = true, caseRef = SelfCaseRef, caseTitle = SelfCaseTitle, groupName = SelfGroupName });
                 return;
             }
