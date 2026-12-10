@@ -57,7 +57,7 @@ const communities = computed(() => {
           <div v-if="!me.profile.completeness.complete" class="note" data-testid="profile-incomplete">
             <Icon name="info" size="20" /><span>{{ t('shell.home.profileIncomplete') }}</span>
           </div>
-          <FrontPageBlock :editable="isSystemAdmin(me)" />
+          <FrontPageBlock />
           <NewsList :admin="isSystemAdmin(me)" :limit="5" />
         </div>
         <div>
