@@ -1192,6 +1192,7 @@
   "shell.room.audio.voiceRoomOff": "Salon vocal désactivé",
   "shell.room.audio.switchOnTitle": "Le salon vocal est désactivé. Appuyez pour l'activer ; chacun rejoint ensuite l'audio lui-même.",
   "shell.room.audio.switchOffTitle": "Le salon vocal est activé. Appuyez pour le désactiver ; l'audio s'arrête pour tout le monde.",
+  "shell.room.audio.switchFailed": "Le salon vocal n'a pas pu être basculé. Veuillez réessayer.",
   "shell.commentType.label": "Type",
   "shell.commentType.Note": "Note",
   "shell.commentType.Comment": "Commentaire",

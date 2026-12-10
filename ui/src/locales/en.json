@@ -1342,6 +1342,7 @@
   "shell.room.audio.voiceRoomOff": "Voice room off",
   "shell.room.audio.switchOnTitle": "The voice room is off. Press to switch it on; each person then joins the audio themselves.",
   "shell.room.audio.switchOffTitle": "The voice room is on. Press to switch it off; the audio ends for everybody.",
+  "shell.room.audio.switchFailed": "The voice room could not be switched. Please try again.",
   "shell.commentType.label": "Type",
   "shell.commentType.Note": "Note",
   "shell.commentType.Comment": "Comment",

@@ -27,8 +27,9 @@ vi.mock('../../src/components/SlideViewer.vue', () => ({ default: { render: () =
 const { default: RoomPage } = await import('../../src/pages/RoomPage.vue');
 
 const mounted: { app: App; root: HTMLElement }[] = [];
-async function open({ owner = false, audioOn = false, inAudio = false, participants = [] as unknown[] } = {}) {
+async function open({ owner = false, audioOn = false, inAudio = false, isFull = false, participants = [] as unknown[] } = {}) {
   active.value = inAudio;
+  full.value = isFull;
   snapshot.value = {
     roomId: 'r1', version: 1, caseId: 'c1', imageId: null, viewport: null, pointer: null, presentationEnded: false, ownerPresent: true, timeoutMinutes: 30,
     participants, audioAvailable: true, audioFull: false, audioOn,
@@ -105,7 +106,18 @@ describe('the audio button', () => {
     expect(button.disabled).toBe(true);
     expect(button.dataset.state).toBe('off');
     expect(button.getAttribute('title')).toBe('The owner has not switched on the voice room');
+    expect(q(root, 'room-audio-chip')?.textContent).toBe('Voice room off');
+    expect(q(root, 'room-audio-off-band')?.textContent).toBe('The owner has not switched on the voice room');
     expect(q(root, 'room-audio-switch')).toBeNull();
+  });
+
+  it('full_isDisabled_withTheVisibleTextAudioIsFull', async () => {
+    const root = await open({ audioOn: true, isFull: true });
+    const button = q<HTMLButtonElement>(root, 'room-audio')!;
+    expect(button.disabled).toBe(true);
+    expect(button.dataset.state).toBe('full');
+    expect(q(root, 'room-audio-chip')?.textContent).toBe('Audio is full');
+    expect(q(root, 'room-audio-off-band')).toBeNull();
   });
 });
 
@@ -133,6 +145,19 @@ describe('the owner switch', () => {
 
     toggle.click();
     expect(switchAudio).toHaveBeenCalledWith('r1', false);
+  });
+});
+
+describe('the owner switch failing', () => {
+  it('aRefusedSwitch_showsTheOwnerANotice', async () => {
+    switchAudio.mockResolvedValue({ ok: false, status: 429, code: null, errors: {} });
+    const root = await open({ owner: true, audioOn: false });
+    expect(q(root, 'room-audio-switch-failed')).toBeNull();
+    q<HTMLButtonElement>(root, 'room-audio-switch')!.click();
+    await Promise.resolve();
+    await nextTick();
+    await nextTick();
+    expect(q(root, 'room-audio-switch-failed')?.textContent).toContain('The voice room could not be switched');
   });
 });
 

@@ -49,3 +49,5 @@ has no media server and records nothing. Browsers send audio to each other with 
 - While it is off nobody can join the audio, get ICE credentials or send a signalling message (409 `Room.AudioOff`); the snapshot carries `audioOn` so every page shows it.
 - Switching it **off ends the audio for everybody at once**, by the same path as each member leaving the audio (flags and queued messages go; the pages release their microphones). Switching it on joins nobody: each person still joins and answers the browser's microphone question.
 - The flag lives only in the in-memory room, like the rest of the room; a new room starts off again.
+- Switching off ends the audio **for cooperating clients**: the server refuses signalling at once and every iPath page closes its connections and microphone on the next snapshot, but peer-to-peer connections already open are between the browsers, and TURN credentials already handed out end on their own at the latest after `CredentialMinutes`.
+- A room whose owner has left keeps the state it was in (on or off) until the room ends by its own timeout; nobody else can switch it.

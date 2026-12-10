@@ -157,4 +157,28 @@ describe('useAudio join', () => {
     expect(page.audio.active.value).toBe(false);
     page.unmount();
   });
+
+  // AUDIO2 review U1: the owner switches the voice room off while the server answers our join. That snapshot came while we were not active yet,
+  // so the join itself must see it: the microphone goes, nothing is connected, the notice says why.
+  it('join_voiceRoomSwitchedOffWhileTheServerAnswers_stopsTheMicrophone_andConnectsNothing', async () => {
+    const pending = gate<unknown>();
+    credentials.mockResolvedValue(ok({ iceServers: [], expiresAt: null }));
+    joinAudio.mockReturnValue(pending.promise);
+    const page = mount();
+    const joining = page.audio.join();
+    userMedia.resolve({} as MediaStream);
+    await settle();
+    const off = { ...snapshot.value, audioOn: false };
+    snapshot.value = off;
+    page.audio.onSnapshot(off);
+    pending.resolve(ok({ peers: ['someone'] }));
+    await joining;
+    snapshot.value = { ...snapshot.value, audioOn: true };
+
+    expect(page.audio.active.value).toBe(false);
+    expect(track.stop).toHaveBeenCalled();
+    expect(page.audio.notice.value).toEqual({ key: 'switchedOff' });
+    expect(page.audio.busy.value).toBe(false);
+    page.unmount();
+  });
 });

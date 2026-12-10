@@ -1206,6 +1206,10 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
 .rtmic { position: relative; display: inline-flex; }
 .rtdot { position: absolute; top: -2px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #1f6f43; }
 .rtaudiotext { font-weight: 600; white-space: nowrap; }
+/* Disabled for a reason (voice room off, audio full): the reason as visible text, since a disabled button's tooltip is not shown everywhere. */
+.rtb:disabled .rtaudiotext.dim { font-weight: 400; }
+.rtb.rtaudio:disabled[data-state='off'], .rtb.rtaudio:disabled[data-state='full'] { opacity: .7; }
+.roomband.rtnarrowband { display: none; }
 /* The owner's voice-room switch: a track with a knob (left = off, right = on) and the state in words; a look of its own, unlike "I am in the audio". */
 .rtb.rtswitch { gap: 6px; padding: 0 8px; }
 .rttrack { position: relative; display: inline-block; width: 28px; height: 16px; border-radius: 8px; border: 2px solid #888; }
@@ -1261,6 +1265,7 @@ details.showform .alist { margin-top: 8px; padding: 10px 12px; background: var(-
   .rt-wide { display: none; }
   .rt-narrow { display: flex; }
   .rtaudiotext, .rtswtext { display: none; }
+  .roomband.rtnarrowband { display: flex; }
   .roompop .rpnote { display: block; }
   .roombands { padding-right: 8px; }
   .roomscrim { background: rgba(0, 0, 0, .45); }

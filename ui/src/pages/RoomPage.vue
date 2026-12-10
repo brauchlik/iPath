@@ -95,13 +95,16 @@ const audioLabel = computed(() => {
   }
 });
 const switching = ref(false);
+const switchFailed = ref(false);
 const switchTitle = computed(() => (audioOn.value ? t('shell.room.audio.switchOffTitle') : t('shell.room.audio.switchOnTitle')));
 
 async function toggleVoiceRoom() {
   if (switching.value) return;
   switching.value = true;
+  switchFailed.value = false;
   try {
-    await switchRoomAudio(roomId, !audioOn.value);
+    const result = await switchRoomAudio(roomId, !audioOn.value);
+    switchFailed.value = !result.ok;
   } finally {
     switching.value = false;
   }
@@ -315,6 +318,8 @@ function dismissInvite() {
         <button v-if="flags.audio" type="button" class="rtb rtaudio" :class="{ live: audioState === 'in' }" :data-state="audioState" :title="audioLabel" :aria-label="audioLabel" :aria-pressed="audio.active.value" :disabled="audio.busy.value || audioState === 'off' || audioState === 'full'" data-testid="room-audio" @click="toggleAudio">
           <span class="rtmic"><RoomIcon name="mic" /><span v-if="audioState === 'in'" class="rtdot" aria-hidden="true" /></span>
           <span v-if="audioState === 'in'" class="rtaudiotext" data-testid="room-audio-chip">{{ t('shell.room.audio.inAudio') }}</span>
+          <span v-else-if="audioState === 'off' && !flags.audioSwitch" class="rtaudiotext dim" data-testid="room-audio-chip">{{ t('shell.room.audio.voiceRoomOff') }}</span>
+          <span v-else-if="audioState === 'full'" class="rtaudiotext dim" data-testid="room-audio-chip">{{ t('shell.room.audio.full') }}</span>
         </button>
         <button v-if="flags.take && isPresenter" type="button" class="rtb" :class="{ on: pointerOn }" :title="pointerOn ? t('shell.room.pointerHide') : t('shell.room.pointerShow')" :aria-label="pointerOn ? t('shell.room.pointerHide') : t('shell.room.pointerShow')" :aria-pressed="pointerOn" data-testid="room-pointer-toggle" @click="togglePointer">
           <RoomIcon name="pointer" />
@@ -367,6 +372,11 @@ function dismissInvite() {
             <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="audio.dismiss"><RoomIcon name="dismiss" /></button>
           </p>
           <p v-else-if="audio.active.value" class="roomband" role="status" data-testid="room-audio-hint">{{ t('shell.room.audio.hint') }}</p>
+          <p v-else-if="flags.audio && !flags.audioSwitch && audioState === 'off'" class="roomband rtnarrowband" role="status" data-testid="room-audio-off-band">{{ t('shell.room.audio.off') }}</p>
+          <p v-if="switchFailed" class="roomband bad" role="alert" data-testid="room-audio-switch-failed">
+            <span>{{ t('shell.room.audio.switchFailed') }}</span>
+            <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" @click="switchFailed = false"><RoomIcon name="dismiss" /></button>
+          </p>
           <p v-if="noteOpen && state.phase === 'live'" class="roomband" role="status" data-testid="room-share-note">
             <span>{{ t('shell.room.shareNote') }}</span>
             <button type="button" class="rtb small" :title="t('shell.room.dismiss')" :aria-label="t('shell.room.dismiss')" data-testid="room-note-dismiss" @click="dismissNote"><RoomIcon name="dismiss" /></button>

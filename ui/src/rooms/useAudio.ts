@@ -109,6 +109,14 @@ export function useAudio(roomId: string, snapshot: Ref<RoomSnapshot | null>) {
         return;
       }
 
+      // The owner may have switched the voice room off while the server answered: that snapshot was ignored (we were not active yet),
+      // so check it here, or the microphone would stay open in an audio nobody can reach.
+      if (snapshot.value?.audioOn !== true) {
+        stopLocal();
+        notice.value = { key: 'switchedOff' };
+        return;
+      }
+
       active.value = true;
       made.connectTo(joined.data.peers);
     } finally {
