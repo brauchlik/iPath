@@ -24,5 +24,7 @@ services:
       App__EnvironmentName: ${App__EnvironmentName-demo}
       # MANLINK1, MANLINK2: the address of the user manual (empty: the project's manual; none: no link; or an absolute http or https address).
       App__ManualUrl: ${App__ManualUrl:-}
+      # CONVURL1: the address of the Slide Converter's download page (empty: the Slide Converter is not offered, only file upload).
+      App__ConverterUrl: ${App__ConverterUrl:-}
     volumes:
       - ${IPATH_SLIDES_DIR:-/opt/ipath-demo/slides}:/slides:ro

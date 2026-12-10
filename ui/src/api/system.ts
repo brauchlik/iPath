@@ -71,6 +71,8 @@ export interface SystemStatus {
   environmentName?: string | null;
   // MANLINK1: the address of the user manual (App:ManualUrl, not from the database); null or missing: no link in the menu and on the About page.
   manualUrl?: string | null;
+  // CONVURL1: the address of the Slide Converter's download page (App:ConverterUrl, not from the database); null or missing: the installation offers no Slide Converter and the pages hide it.
+  converterUrl?: string | null;
 }
 
 export const getSystemStatus = () => request<SystemStatus>('GET', '/api/system/status');

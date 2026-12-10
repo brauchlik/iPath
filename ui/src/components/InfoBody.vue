@@ -14,6 +14,8 @@ const props = defineProps<{ kind: 'about' | 'help'; status: 'loading' | 'ready' 
 const { t } = useI18n();
 // MANLINK1: About points to the user manual unless the installation switched the link off. The project's source code, discussions and issues are linked from the repository address in one place (content/sourceCode.ts).
 const manualUrl = computed(() => useSystemStatus().value.manualUrl ?? null);
+// CONVURL1: the download page of the Slide Converter, only when the installation configured it (App:ConverterUrl).
+const converterUrl = computed(() => useSystemStatus().value.converterUrl ?? null);
 </script>
 
 <template>
@@ -32,6 +34,7 @@ const manualUrl = computed(() => useSystemStatus().value.manualUrl ?? null);
         <li><a class="link" :href="`${SOURCE_CODE_URL}/discussions`" target="_blank" rel="noopener noreferrer">{{ t('shell.info.links.discussions') }}</a></li>
         <li><a class="link" :href="`${SOURCE_CODE_URL}/issues`" target="_blank" rel="noopener noreferrer">{{ t('shell.info.links.issues') }}</a></li>
         <li v-if="manualUrl" data-testid="about-manual"><a class="link" :href="manualUrl" target="_blank" rel="noopener" :title="t('shell.nav.manualTip')">{{ t('shell.info.manual') }}</a></li>
+        <li v-if="converterUrl" data-testid="about-converter"><a class="link" :href="converterUrl" target="_blank" rel="noopener noreferrer">{{ t('shell.info.converter') }}</a></li>
       </ul>
     </section>
     <OpenSourceSection v-if="props.kind === 'about'" />

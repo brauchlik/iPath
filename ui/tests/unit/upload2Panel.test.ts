@@ -6,6 +6,10 @@ import de from '../../src/locales/de.json';
 import en from '../../src/locales/en.json';
 import fr from '../../src/locales/fr.json';
 import UploadLinkPanel from '../../src/components/UploadLinkPanel.vue';
+import { useSystemStatus } from '../../src/session/useSystemStatus';
+
+// CONVURL1: the Slide Converter block shows only when the installation configured its download page.
+useSystemStatus().value = { ...useSystemStatus().value, converterUrl: 'https://docs.example.org/slide-converter.html' };
 
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
 
