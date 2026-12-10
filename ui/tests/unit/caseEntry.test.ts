@@ -8,7 +8,7 @@ import { moveItem } from '../../src/content/imageOrder';
 const none: CaseRights = { edit: false, addImages: false, publish: false, unpublish: false, discard: false, changeBlindOpinions: false };
 const calls: string[] = [];
 const handlers: CaseActionHandlers = {
-  back: () => calls.push('back'), comment: () => calls.push('comment'), edit: () => calls.push('edit'), editImage: () => calls.push('editImage'), addImages: () => calls.push('addImages'),
+  back: () => calls.push('back'), comment: () => calls.push('comment'), edit: () => calls.push('edit'), editImage: () => calls.push('editImage'), deleteImage: () => calls.push('deleteImage'), addImages: () => calls.push('addImages'),
   slideShow: () => calls.push('slideShow'), publish: () => calls.push('publish'), unpublish: () => calls.push('unpublish'),
 };
 const details = (can: Partial<CaseRights>, state = 'Published', canComment = false) =>
@@ -37,11 +37,24 @@ describe('the case actions', () => {
 
   // V1a: Edit follows the level: with a file open the toolbar offers "Edit image" in its place, for whoever may edit the case.
   it.each([
-    [{ edit: true }, true, ['editImage']],
+    [{ edit: true }, true, ['editImage', 'deleteImage']],
     [{ edit: true }, false, ['edit']],
     [{ edit: false }, true, []],
   ])('caseActions_can%j_fileOpen%j_shows%j', (can, fileOpen, expected) => {
     expect(shown(details(can), fileOpen)).toEqual(expected);
+  });
+
+  // IMGDEL1: "Delete image" only with a file open and only for whoever may edit the case (the server's remove rule); a guest or reader never sees it.
+  it.each([
+    [{ addImages: true }, true],
+    [{}, true],
+  ])('deleteImage_can%j_fileOpen%j_isNotShown', (can, fileOpen) => {
+    expect(shown(details(can), fileOpen)).not.toContain('deleteImage');
+  });
+
+  it('deleteImage_NotShownWhileTheCaseIsBeingEdited', () => {
+    const resolved = resolveActions(caseActions, { details: details({ edit: true }), handlers, fileOpen: true, atCase: false, hasSlides: false, busy: true, backName: 'List' });
+    expect(resolved.map((a) => a.id)).not.toContain('deleteImage');
   });
 
   it('resolveActions_Click_RunsTheHandlerOfThatAction', () => {

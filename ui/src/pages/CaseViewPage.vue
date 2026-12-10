@@ -8,7 +8,7 @@ import CaseEditForm from '../components/CaseEditForm.vue';
 import AutoGrowTextarea from '../components/AutoGrowTextarea.vue';
 import CaseEditHead from '../components/CaseEditHead.vue';
 import { editHeadFields, editHeadOf } from '../content/caseEdit';
-import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
+import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseImage, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
 import type { CaseComment, CaseDetails, CaseImage, CaseNeighbours, CaseResponseRow } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
 import { resolveActions } from '../content/actions';
@@ -138,6 +138,8 @@ const backName = computed(() => {
   return typeof to === 'object' ? to.folder : t(backKeys[to]);
 });
 const confirmUnpublish = ref(false);
+// IMGDEL1: the "Delete image" button asks first (no undo window here).
+const confirmDeleteImage = ref(false);
 const hint = computed(() => (nav.value ? t(nav.value.hint.key, { to: upName.value }) : ''));
 const fileLink = (target: StoredFile): RouteLocationRaw => `/cases/${caseId.value}/images/${target.id}`;
 const focusLink = (target: StoredFile): RouteLocationRaw => ({ path: `/cases/${caseId.value}/images/${target.id}`, query: showing.value ? { focus: '1', show: '1' } : { focus: '1' } });
@@ -189,6 +191,7 @@ const handlers: CaseActionHandlers = {
   comment: comment,
   edit: startEdit,
   editImage: startEditFile,
+  deleteImage: () => { confirmDeleteImage.value = true; },
   addImages: openUploader,
   slideShow: startFullscreen,
   startRoom: () => void startRoomHere(),
@@ -292,6 +295,26 @@ async function startEditFile() {
   editingFile.value = true;
   await nextTick();
   fileTitleInput.value?.focus();
+}
+
+// IMGDEL1: removes the open file, then shows the next one of its level (the one before when it was the last), or the level itself when it was the only one; the case is read again.
+async function deleteOpenImage() {
+  confirmDeleteImage.value = false;
+  const file = openFile.value;
+  const current = place.value;
+  if (!details.value || !file || !current) return;
+  stateFailureKey.value = '';
+  const result = await removeCaseImage(details.value.id, file.id);
+  if (!result.ok && result.status !== 404) {
+    stateFailureKey.value = errorMessageKey(result);
+    return;
+  }
+
+  const other = current.files[current.index + 1] ?? current.files[current.index - 1];
+  const target = other ? fileLink(other) : nav.value?.up;
+  if (target) await router.replace(target);
+  await load(true);
+  block.value?.focusHeading();
 }
 
 async function saveFile() {
@@ -740,6 +763,10 @@ onBeforeUnmount(() => {
           v-if="confirmUnpublish" :title="t('shell.caseActions.unpublish')" :message="t('shell.caseActions.unpublishConfirm')"
           :confirm-label="t('shell.caseActions.unpublish')" @cancel="confirmUnpublish = false"
           @confirm="confirmUnpublish = false; changeState('unpublish')"
+        />
+        <ConfirmDialog
+          v-if="confirmDeleteImage && openFile" :title="t('shell.caseActions.deleteImage')" :message="t('shell.caseActions.deleteImageConfirm')"
+          :confirm-label="t('shell.caseActions.deleteImage')" @cancel="confirmDeleteImage = false" @confirm="deleteOpenImage"
         />
         <div class="case-col winwrap">
           <WindowBlock

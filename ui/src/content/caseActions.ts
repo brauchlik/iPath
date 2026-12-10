@@ -8,6 +8,7 @@ export interface CaseActionHandlers {
   comment: () => void;
   edit: () => void;
   editImage: () => void;
+  deleteImage: () => void;
   addImages: () => void;
   slideShow: () => void;
   publish: () => void;
@@ -37,7 +38,7 @@ export interface CaseActionContext {
   canTasks?: boolean;
 }
 
-export type CaseActionId = 'back' | 'comment' | 'edit' | 'editImage' | 'addImages' | 'slideShow' | 'publish' | 'unpublish' | 'startRoom' | 'tasks';
+export type CaseActionId = 'back' | 'comment' | 'edit' | 'editImage' | 'deleteImage' | 'addImages' | 'slideShow' | 'publish' | 'unpublish' | 'startRoom' | 'tasks';
 
 export const caseActions: readonly (ActionDeclaration<CaseActionContext> & { id: CaseActionId })[] = [
   // UI P3.1 item 11: first in the toolbar, named by its destination; the same move as the up arrow and the key u.
@@ -56,6 +57,11 @@ export const caseActions: readonly (ActionDeclaration<CaseActionContext> & { id:
   {
     id: 'editImage', icon: 'edit', teaserKey: 'shell.caseActions.teaser.editImage', labelKey: 'shell.caseActions.editImage',
     group: 'write', required: (c) => c.details.can.edit && c.fileOpen, run: (c) => c.handlers.editImage(),
+  },
+  // IMGDEL1: the same rule as the server's remove (the case is open to the caller's edits); asks first, no undo.
+  {
+    id: 'deleteImage', icon: 'delete', teaserKey: 'shell.caseActions.teaser.deleteImage', labelKey: 'shell.caseActions.deleteImage',
+    group: 'write', required: (c) => c.details.can.edit && c.fileOpen && !c.busy, run: (c) => c.handlers.deleteImage(),
   },
   {
     id: 'addImages', icon: 'add_photo_alternate', teaserKey: 'shell.caseActions.teaser.addImages', labelKey: 'shell.caseActions.addImages',
