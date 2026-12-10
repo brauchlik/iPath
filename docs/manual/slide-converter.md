@@ -101,6 +101,8 @@ The link belongs to **one case**. You make it on the case page.
    - Or press the small **copy icon** next to it ("Make a link and copy it to the clipboard"). This makes the link and copies it in one step. The page says "Link copied. Paste it into the Slide Converter."
 4. Next to them, **Download the Slide Converter** takes you to the download page, if you do not have the program yet.
 
+![The Slide Converter part of the case page, with the button "Upload with Slide Converter" and, next to it, the small copy icon marked by a red arrow](/img/converter-upload-link.png)
+
 <!-- SCREENSHOT: the "Link for the Slide Converter" window with the link and the copy button -->
 
 Please note:
@@ -116,6 +118,14 @@ The list under the button shows the active links of the case: when each was made
 If **Slide Scan upload** is off for the group, the button is greyed out. Ask your administrator.
 
 ## Convert and send
+
+The converter has three main steps. They are marked 1, 2 and 3 in the picture. Each one is explained below.
+
+![The Slide Converter window. Red numbers mark three steps: 1 "Use the link" in the blue bar at the top, 2 "+ Add Slide Scans", 3 "Convert"](/img/converter-window.png)
+
+1. **Use the link** that you copied in iPath (step 1 below).
+2. **Add the Slide Scans**, the scanner files (step 2 below).
+3. **Convert**. The converter makes the Slide Scans and sends them to the case (step 4 below).
 
 ### 1. Give the converter the link
 

@@ -18,3 +18,5 @@
 .dl-btn small { font-weight: 400; font-size: 12px; opacity: 0.9; }
 .dl-btn.alt { background: var(--vp-c-default-soft); color: var(--vp-c-text-1) !important; border: 1px solid var(--vp-c-divider); }
 .dl-btn.alt:hover { background: var(--vp-c-default-3); }
+
+.vp-doc img { border: 1px solid var(--vp-c-divider); border-radius: 6px; }
