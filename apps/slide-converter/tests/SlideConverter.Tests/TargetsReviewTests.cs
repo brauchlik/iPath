@@ -289,7 +289,7 @@ public class TargetsReviewTests
         Add(u, u.File("a.tif"), u.Uploads.ActiveKey);
         await u.Idle();
         u.ShouldBeDone();
-        StoredLinks.Parse(u.Store.Text).Links.Single().Link.Should().EndWith(newTicket);
+        u.Store.Text.Should().BeNull("nothing is open any more, so no link is kept");
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public class TargetsReviewTests
         await u.Idle(restarted);
 
         restarted.Snapshot().Single().State.Should().Be(SendState.Done);
-        restarted.ActiveKey.Should().Be(KeyOf(u.Stub), "the single link of the older version is the active case");
+        restarted.ActiveKey.Should().BeNull("the single link of the older version continues its upload but is not the active case");
         u.Stub.Creates.Should().Be(1);
         u.Stub.Stored.Should().ContainSingle();
         restarted.Dispose();
@@ -323,6 +323,13 @@ public class TargetsReviewTests
         using var u = new UploadFixture();
         using var b = new StubIPath();
         var a = KeyOf(u.Stub);
+        var path = u.File("a.tif", 9000);
+        var info = new FileInfo(path);
+        new UploadRecords(u.F.Paths.UploadsFile).Put(new UploadRecord
+        {
+            Path = path, Size = info.Length, ModifiedTicks = info.LastWriteTimeUtc.Ticks, Sha256 = UploadFixture.Sha(path), Host = $"127.0.0.1:{u.Stub.Port}",
+            CaseId = u.Stub.CaseId, UploadId = Guid.NewGuid(), ChunkSize = 2048, ChunkCount = 5, UploadExpiresOn = DateTimeOffset.UtcNow.AddHours(40),
+        });
         u.Store.Text = StoredLinks.Serialize([new StoredLink(a, u.Stub.Link)], a);
         var gate = new TaskCompletionSource();
         var options = new UploadOptions
@@ -343,7 +350,7 @@ public class TargetsReviewTests
         gate.SetResult();
         await restore.WaitAsync(TimeSpan.FromSeconds(20));
 
-        svc.Targets().Should().ContainSingle().Which.Key.Should().Be(a, "the stored case is back in the list");
+        svc.Targets().Should().ContainSingle().Which.Key.Should().Be(a, "the stored case (it has an open upload) is back in the list");
         svc.ActiveKey.Should().BeNull("after Forget no case is active, whatever the restore finishes later");
     }
 

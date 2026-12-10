@@ -128,8 +128,6 @@ public sealed class UploadService : IDisposable
     private readonly AppLog _log;
     private readonly UploadOptions _options;
     private string? _activeKey;
-    /// <summary>The person has chosen (pasted, picked or forgotten) in this run: the restore of the stored links never picks the active case after that.</summary>
-    private bool _activeDecided;
     private int _checks;
     private bool _running;
     private bool _disposed;
@@ -137,7 +135,6 @@ public sealed class UploadService : IDisposable
     private readonly HashSet<string> _forgotten = [];
     /// <summary>Stored links the restore has not decided yet (kept in the store meanwhile, so a restart during a bad network loses none).</summary>
     private readonly List<StoredLink> _restoring = [];
-    private string? _restoringActive;
 
     public UploadService(ConverterService converter, AppPaths paths, ILinkStore store, AppLog log, UploadOptions? options = null)
     {
@@ -394,11 +391,6 @@ public sealed class UploadService : IDisposable
             if (makeActive && !restore)
             {
                 _activeKey = key;
-                _activeDecided = true;
-            }
-            else if (makeActive && !_activeDecided && _activeKey is null)
-            {
-                _activeKey = key;
             }
             // Open uploads of another server or another case are not continued by this link (the person decides).
             if (!box.Paused)
@@ -428,7 +420,6 @@ public sealed class UploadService : IDisposable
                 return;
             }
             _activeKey = key;
-            _activeDecided = true;
         }
         SaveLinks();
         Raise();
@@ -488,7 +479,6 @@ public sealed class UploadService : IDisposable
         lock (_gate)
         {
             _forgotten.Add(key);
-            _activeDecided = true;
             if (Find(key) is { } box)
             {
                 foreach (var item in _items.Where(i => i.TargetKey == key && i.State is SendState.Waiting or SendState.Interrupted or SendState.Preparing or SendState.Sending or SendState.Finishing))
@@ -565,8 +555,13 @@ public sealed class UploadService : IDisposable
             addFinishedFile(record.Path, TargetKeys.Of(record.Host, record.CaseId));
         }
         Raise();
-        var (stored, activeKey) = StoredLinks.Parse(_store.Load());
-        var links = stored.Where(l => UploadLinkParser.Parse(l.Link, _options.AllowLoopbackHttp) is not null).ToList();
+        // No case is active after a start: the person always chooses the remote case again (until then Slide Scans stay in the local
+        // folder). Only the links of cases with an open upload come back, to continue that upload; none of them becomes the active one.
+        var (stored, _) = StoredLinks.Parse(_store.Load());
+        var links = stored
+            .Where(l => UploadLinkParser.Parse(l.Link, _options.AllowLoopbackHttp) is not null)
+            .Where(l => l.Key is null ? open.Count > 0 : HasOpen(l.Key))
+            .ToList();
         if (links.Count == 0)
         {
             SaveLinks();
@@ -575,19 +570,13 @@ public sealed class UploadService : IDisposable
         lock (_gate)
         {
             _restoring.AddRange(links);
-            _restoringActive = activeKey;
         }
-        await Task.WhenAll(links.Select(l => RestoreOneAsync(l, activeKey, links.Count == 1, cancel))).ConfigureAwait(false);
-        lock (_gate)
-        {
-            _restoringActive = null;
-        }
+        await Task.WhenAll(links.Select(l => RestoreOneAsync(l, cancel))).ConfigureAwait(false);
         SaveLinks();
     }
 
-    private async Task RestoreOneAsync(StoredLink stored, string? activeKey, bool only, CancellationToken cancel)
+    private async Task RestoreOneAsync(StoredLink stored, CancellationToken cancel)
     {
-        var makeActive = (stored.Key is not null && stored.Key == activeKey) || (activeKey is null && only);
         for (var attempt = 0; !cancel.IsCancellationRequested && !_disposed; attempt++)
         {
             lock (_gate)
@@ -602,7 +591,7 @@ public sealed class UploadService : IDisposable
             LinkCheck result;
             try
             {
-                result = await CheckAsync(stored.Link, restore: true, makeActive, cancel).ConfigureAwait(false);
+                result = await CheckAsync(stored.Link, restore: true, makeActive: false, cancel).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -1521,12 +1510,11 @@ public sealed class UploadService : IDisposable
     private void SaveLinksLocked()
     {
         List<StoredLink> keep;
-        string? active;
         lock (_gate)
         {
-            keep = [.. _boxes.Where(b => b.State == LinkState.Ready && (b.Key == _activeKey || HasOpen(b.Key))).Select(b => new StoredLink(b.Key, b.Link.Text))];
+            // Only the links of cases with an open upload are kept (to continue it after a restart); the active case is not stored.
+            keep = [.. _boxes.Where(b => b.State == LinkState.Ready && HasOpen(b.Key)).Select(b => new StoredLink(b.Key, b.Link.Text))];
             keep.AddRange(_restoring.Where(r => keep.All(k => k.Link != r.Link)));
-            active = _activeKey ?? _restoringActive;
         }
         try
         {
@@ -1536,7 +1524,7 @@ public sealed class UploadService : IDisposable
             }
             else
             {
-                _store.Save(StoredLinks.Serialize(keep, active));
+                _store.Save(StoredLinks.Serialize(keep, null));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)

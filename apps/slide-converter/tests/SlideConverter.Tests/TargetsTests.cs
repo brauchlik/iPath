@@ -205,18 +205,17 @@ public class TargetsTests
     }
 
     [Fact]
-    public async Task Only_the_active_case_and_cases_with_something_open_keep_their_link_and_an_older_single_link_is_still_read()
+    public async Task Only_cases_with_something_open_keep_their_link_and_an_older_single_link_is_still_read()
     {
         using var u = new UploadFixture();
         using var b = new StubIPath();
         await u.Connect();
         await u.Uploads.UseLinkAsync(b.Link);
-        var (links, active) = StoredLinks.Parse(u.Store.Text);
-        links.Should().ContainSingle().Which.Key.Should().Be(KeyOf(b), "the first case has nothing open and is not active any more");
-        active.Should().Be(KeyOf(b));
+        u.Uploads.ActiveKey.Should().Be(KeyOf(b));
+        u.Store.Text.Should().BeNull("nothing is open: no link is kept, not even the active case's");
 
         u.Uploads.UseForNew(KeyOf(u.Stub));
-        StoredLinks.Parse(u.Store.Text).Links.Single().Key.Should().Be(KeyOf(u.Stub));
+        u.Uploads.ActiveKey.Should().Be(KeyOf(u.Stub));
 
         u.Uploads.Forget(KeyOf(u.Stub));
         u.Uploads.Targets().Should().ContainSingle();
@@ -247,11 +246,34 @@ public class TargetsTests
         var restarted = u.NewService(converter);
         await restarted.RestoreAsync((p, k) => converter.AddFinished(p, targetKey: k));
         await u.Idle(restarted);
-        restarted.Targets().Should().HaveCount(2);
-        restarted.ActiveKey.Should().Be(KeyOf(b), "the active case is the same after a restart");
+        restarted.Targets().Should().ContainSingle().Which.Key.Should().Be(a, "only the case with an open upload comes back");
+        restarted.ActiveKey.Should().BeNull("after a start no remote case is active, not even the one that was active before");
         converter.Snapshot().Single().TargetKey.Should().Be(a);
         u.Stub.Stored.Should().ContainSingle();
         b.Stored.Should().BeEmpty();
+        restarted.Dispose();
+    }
+
+    [Fact]
+    public async Task After_a_restart_without_open_uploads_no_case_is_active_and_its_link_is_dropped()
+    {
+        using var u = new UploadFixture();
+        await u.Connect();
+        var a = KeyOf(u.Stub);
+        u.Uploads.ActiveKey.Should().Be(a);
+        u.Uploads.Dispose();
+        u.Store.Text = StoredLinks.Serialize([new StoredLink(a, u.Stub.Link)], a);        // what the version before kept: the active case
+
+        var converter = u.F.Service();
+        var restarted = u.NewService(converter);
+        await restarted.RestoreAsync((p, k) => converter.AddFinished(p, targetKey: k));
+        await u.Idle(restarted);
+
+        restarted.ActiveKey.Should().BeNull("the person always chooses the remote case again; until then it is the local folder");
+        restarted.Targets().Should().BeEmpty();
+        u.Store.Text.Should().BeNull("a link without an open upload is not kept");
+        converter.Add([u.F.Slide("a.svs")], restarted.ActiveKey);
+        converter.Snapshot().Should().OnlyContain(i => i.TargetKey == null);
         restarted.Dispose();
     }
 
