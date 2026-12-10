@@ -175,7 +175,7 @@ onUnmounted(() => clearInterval(timer));
             <td>{{ group.importedGroupId ? t('dev.yes') : t('dev.no') }}</td>
             <td>
               <button
-                type="button" class="sbtn" :disabled="busy || !group.homeCommunityDecided"
+                type="button" class="sbtn sm" :disabled="busy || !group.homeCommunityDecided"
                 :aria-label="t('dev.actionFor', { action: t('dev.legacy.import'), user: group.name })"
                 @click="start(group)"
               >
@@ -218,7 +218,7 @@ onUnmounted(() => clearInterval(timer));
           <td>{{ run.lastError ?? '' }}</td>
           <td>
             <button
-              type="button" class="sbtn"
+              type="button" class="sbtn sm"
               :aria-label="t('dev.actionFor', { action: t('dev.legacy.show'), user: String(run.legacyGroupId) })"
               @click="show(run.id)"
             >

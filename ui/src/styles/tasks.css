@@ -34,7 +34,7 @@
 .taskbox .tk-state.ts-proposed { background: var(--badge-warn-bg); color: var(--badge-warn-fg); }
 .taskbox .tk-state.ts-accepted { background: var(--badge-ok-bg); color: var(--badge-ok-fg); }
 .taskbox .tb-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.taskbox .tb-acts .sbtn { margin: 0; padding: 6px 12px; }
+.taskbox .tb-acts .sbtn { margin: 0; }
 .taskbox .hint { margin: 0 0 10px; color: var(--text-3); font-size: 12.5px; }
 .taskbox .err { margin: 8px 0 0; }
 .tbanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 12px; margin: 8px 0 0; border: 1px solid var(--admin-line); border-radius: var(--radius); background: var(--warn-soft); }

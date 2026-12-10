@@ -95,7 +95,7 @@ onMounted(load);
             <td>{{ application.message }}</td>
             <td>
               <button
-                v-if="application.canBeGranted" type="button" class="sbtn" :disabled="busy"
+                v-if="application.canBeGranted" type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.applications.grant'), user: application.userName })"
                 @click="grant(application)"
               >

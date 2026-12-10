@@ -67,7 +67,7 @@ onMounted(async () => {
       </div>
       <TaskList ref="list" desk :load="load" :reload-key="`${groupId}/${view}`" :empty-text="t(emptyKeys[view])" @unauthorized="signedOut">
         <template #actions="{ row }">
-          <button v-if="view === 'unassigned'" type="button" class="sbtn" data-testid="task-row-assign" @click="assigning = row">
+          <button v-if="view === 'unassigned'" type="button" class="sbtn sm" data-testid="task-row-assign" @click="assigning = row">
             {{ t('shell.tasks.assign.open') }}
           </button>
         </template>

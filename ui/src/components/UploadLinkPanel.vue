@@ -153,9 +153,9 @@ async function copyNow() {
 .ulink { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .ulink h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .ulink .sub { margin: 0 0 10px; }
-.ulink .sbtn.pri { margin: 0; padding: 6px 14px; font-size: 13px; }
+.ulink .sbtn.pri { margin: 0; }
 .ulact { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ulink .sbtn.ico { margin: 0; padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
+.ulink .sbtn.ico { margin: 0; }
 .more { margin: 8px 0 0; font-size: 12.5px; color: var(--text-3); }
 #upload-link-url { width: 100%; box-sizing: border-box; font-size: 13px; resize: none; overflow-wrap: anywhere; word-break: break-all; }
 .copyrow { margin-top: 8px; }

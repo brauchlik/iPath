@@ -110,42 +110,42 @@ onMounted(() => load(1));
             <td>{{ user.roles.join(', ') }}</td>
             <td>
               <button
-                v-if="has(user, 'Admin')" type="button" class="sbtn" :disabled="busy"
+                v-if="has(user, 'Admin')" type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.takeAdmin'), user: user.userName })"
                 @click="act(user, 'dev.users.takeAdmin', () => revokeRole(user.id, 'Admin'))"
               >
                 {{ t('dev.users.takeAdmin') }}
               </button>
               <button
-                v-else type="button" class="sbtn" :disabled="busy"
+                v-else type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.giveAdmin'), user: user.userName })"
                 @click="act(user, 'dev.users.giveAdmin', () => grantRole(user.id, 'Admin'))"
               >
                 {{ t('dev.users.giveAdmin') }}
               </button>
               <button
-                v-if="has(user, 'Developer')" type="button" class="sbtn" :disabled="busy"
+                v-if="has(user, 'Developer')" type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.takeDeveloper'), user: user.userName })"
                 @click="act(user, 'dev.users.takeDeveloper', () => revokeRole(user.id, 'Developer'))"
               >
                 {{ t('dev.users.takeDeveloper') }}
               </button>
               <button
-                v-else type="button" class="sbtn" :disabled="busy"
+                v-else type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.giveDeveloper'), user: user.userName })"
                 @click="act(user, 'dev.users.giveDeveloper', () => grantRole(user.id, 'Developer'))"
               >
                 {{ t('dev.users.giveDeveloper') }}
               </button>
               <button
-                v-if="user.lockedByAdmin" type="button" class="sbtn" :disabled="busy"
+                v-if="user.lockedByAdmin" type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.unlock'), user: user.userName })"
                 @click="act(user, 'dev.users.unlock', () => unlockUser(user.id))"
               >
                 {{ t('dev.users.unlock') }}
               </button>
               <button
-                v-else type="button" class="sbtn" :disabled="busy"
+                v-else type="button" class="sbtn sm" :disabled="busy"
                 :aria-label="t('dev.actionFor', { action: t('dev.users.lock'), user: user.userName })"
                 @click="act(user, 'dev.users.lock', () => lockUser(user.id))"
               >

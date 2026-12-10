@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
                   {{ device.lastUsedOn ? t('devices.lastUsed', { date: formatDateTime(device.lastUsedOn, locale as Locale) }) : t('devices.neverUsed') }}
                 </small>
               </span>
-              <button type="button" class="sbtn dng" data-testid="device-remove" @click="removing = device">{{ t('devices.remove') }}</button>
+              <button type="button" class="sbtn dng sm" data-testid="device-remove" @click="removing = device">{{ t('devices.remove') }}</button>
             </li>
           </ul>
         </section>
@@ -194,9 +194,9 @@ onBeforeUnmount(() => {
 .page-wide { max-width: 720px; }
 .devbody { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .devbody .note, .devbody .empty { margin: 0; }
-.devbody > div > .sbtn { padding: 6px 14px; font-size: 13px; margin: 0; }
+.devbody > div > .sbtn { margin: 0; }
 .devlist { border: 0; border-radius: 0; background: none; }
-.devlist .sbtn { margin: 0; padding: 4px 10px; }
+.devlist .sbtn { margin: 0; }
 .devlist small { display: block; color: var(--text-3); margin-top: 2px; }
 .devlist .sti { justify-self: center; }
 </style>

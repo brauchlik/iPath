@@ -268,7 +268,7 @@ onMounted(load);
               <td class="nw" data-testid="token-last-used">{{ lastUsed(row.lastUsedOn) }}</td>
               <td class="nw" data-testid="token-state" :title="row.state === 'Dormant' ? t('admin.apiTokens.stateDormantHint') : undefined">{{ stateText(row.state) }}</td>
               <td class="nw">
-                <button v-if="row.state !== 'Revoked'" type="button" class="sbtn dng" data-testid="token-revoke" @click="revoking = row">{{ t('admin.apiTokens.revoke') }}</button>
+                <button v-if="row.state !== 'Revoked'" type="button" class="sbtn dng sm" data-testid="token-revoke" @click="revoking = row">{{ t('admin.apiTokens.revoke') }}</button>
               </td>
             </tr>
           </tbody>

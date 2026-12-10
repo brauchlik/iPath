@@ -75,7 +75,7 @@ onMounted(load);
               <span>{{ t('admin.apiTokens.col.expires') }}: {{ when(row.expiresOn, t('admin.apiTokens.noExpiry')) }}</span>
               <span>{{ t('admin.apiTokens.col.lastUsed') }}: {{ used(row.lastUsedOn) }}</span>
             </div>
-            <button type="button" class="sbtn dng" data-testid="own-token-revoke" @click="revoking = row">{{ t('admin.apiTokens.revoke') }}</button>
+            <button type="button" class="sbtn dng sm" data-testid="own-token-revoke" @click="revoking = row">{{ t('admin.apiTokens.revoke') }}</button>
           </li>
         </ul>
         <p class="hint" data-testid="security-tokens-hint">{{ t('security.tokens.create') }}</p>
