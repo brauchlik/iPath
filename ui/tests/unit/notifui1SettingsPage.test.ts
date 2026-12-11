@@ -80,7 +80,7 @@ describe('NOTIFUI1 profile page', () => {
 });
 
 describe('NOTIFUI1 notification settings page', () => {
-  it('shows the section "For all my groups" above the per-group table', async () => {
+  it('shows the section "For all my groups" and the per-group table in their own tabs', async () => {
     const { root } = await render(MyNotificationSettingsPage, '/my/notification-settings');
 
     const section = root.querySelector('#notif-defaults');
@@ -90,6 +90,41 @@ describe('NOTIFUI1 notification settings page', () => {
     for (const id of ['notif-email-new-cases', 'notif-email-unread', 'notif-email-tasks', 'notif-email-content', 'notif-save']) expect(q(root, id)).not.toBeNull();
     expect(table?.querySelectorAll('tbody tr').length).toBe(1);
     expect(section!.compareDocumentPosition(table!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('NOTIFUI2: shows the first tab by default, the second for #notif-groups, the other panel hidden', async () => {
+    const shown = (root: HTMLElement, id: string) => q(root, id)!.style.display !== 'none';
+    const first = await render(MyNotificationSettingsPage, '/my/notification-settings');
+    expect(q(first.root, 'notif-tab-defaults')?.textContent?.trim()).toBe('For all my groups');
+    expect(q(first.root, 'notif-tab-groups')?.textContent?.trim()).toBe('Per group');
+    expect(q(first.root, 'notif-tab-defaults')?.getAttribute('aria-selected')).toBe('true');
+    expect(shown(first.root, 'notif-panel-defaults')).toBe(true);
+    expect(shown(first.root, 'notif-panel-groups')).toBe(false);
+
+    const second = await render(MyNotificationSettingsPage, '/my/notification-settings#notif-groups');
+    expect(q(second.root, 'notif-tab-groups')?.getAttribute('aria-selected')).toBe('true');
+    expect(shown(second.root, 'notif-panel-defaults')).toBe(false);
+    expect(shown(second.root, 'notif-panel-groups')).toBe(true);
+    expect(q(second.root, 'notif-panel-groups')?.contains(q(second.root, 'notif-settings-table'))).toBe(true);
+    expect(q(second.root, 'notif-panel-groups')?.textContent).not.toContain('For each group');
+  });
+
+  it('NOTIFUI2: a click on a tab replaces the hash, the arrow keys move between the tabs', async () => {
+    const { root, router } = await render(MyNotificationSettingsPage, '/my/notification-settings');
+
+    q(root, 'notif-tab-groups')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(router.currentRoute.value.hash).toBe('#notif-groups');
+    expect(q(root, 'notif-panel-groups')!.style.display).not.toBe('none');
+    expect(q(root, 'notif-panel-defaults')!.style.display).toBe('none');
+
+    q(root, 'notif-tab-groups')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(router.currentRoute.value.hash).toBe('#notif-defaults');
+    expect(q(root, 'notif-tab-defaults')?.getAttribute('aria-selected')).toBe('true');
+    router.back();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(router.currentRoute.value.hash).toBe('#notif-defaults'); // replace: the two switches left no history entries, Back has nowhere to go
   });
 
   it('saves the section like before: all values in one call, with the new unread label', async () => {
@@ -133,8 +168,24 @@ describe('NOTIFUI1 group dialog', () => {
   });
 });
 
+describe('NOTIFUI2 dialog link on the second tab', () => {
+  it('switches the page to the first tab', async () => {
+    const page = await render(MyNotificationSettingsPage, '/my/notification-settings#notif-groups');
+    q(page.root, 'notif-settings-table')!.querySelector<HTMLElement>('tbody tr')!.click();
+    await nextTick();
+    for (let i = 0; i < 8; i++) await nextTick();
+    expect(q(page.root, 'notif-panel-defaults')!.style.display).toBe('none');
+
+    q(page.root, 'sub-mail-hint')!.querySelector<HTMLAnchorElement>('[data-testid="notif-defaults-link"]')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(page.router.currentRoute.value.hash).toBe('#notif-defaults');
+    expect(q(page.root, 'notif-panel-defaults')!.style.display).not.toBe('none');
+    expect(q(page.root, 'notif-panel-groups')!.style.display).toBe('none');
+  });
+});
+
 describe('NOTIFUI1 locale keys', () => {
-  const keys = ['notif.defaults.title', 'notif.defaults.intro', 'notif.defaults.linkText', 'notif.profileLink.text', 'notif.page.perGroup', 'notif.emailUnread', 'notif.emailUnreadHint'];
+  const keys = ['notif.defaults.title', 'notif.defaults.intro', 'notif.defaults.linkText', 'notif.profileLink.text', 'notif.tab.defaults', 'notif.tab.groups', 'notif.emailUnread', 'notif.emailUnreadHint'];
   it.each([['en', en], ['de', de], ['fr', fr]] as const)('%s has the new keys', (_l, messages) => {
     for (const key of keys) expect((messages as Record<string, string>)[key], key).toBeTruthy();
   });
