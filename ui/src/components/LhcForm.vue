@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FhirQuestionnaire, QuestionnaireResponse } from '../questionnaires/fhir';
+import { normalizeCodings } from '../questionnaires/normalizeCodings';
 import { guardCodingComparison, guardLFormsData, loadLForms, type LFormsApi } from '../questionnaires/lforms';
 import { sanitizeQuestionnaire } from '../questionnaires/sanitizeQuestionnaire';
 import { pruneToForm, sanitizeResponse } from '../questionnaires/sanitizeResponse';
@@ -19,12 +20,12 @@ const error = ref('');
 let api: LFormsApi | null = null;
 let generation = 0;
 
-// The cleaned response merged into the cleaned form; if LHC-Forms refuses the merge the form shows empty rather than not at all.
+// The cleaned response (QCODE1: its display-only answers turned into the form's coded options) merged into the cleaned form; if LHC-Forms refuses the merge the form shows empty rather than not at all.
 function withAnswers(lforms: LFormsApi, cleaned: FhirQuestionnaire, stored: QuestionnaireResponse | null | undefined): unknown {
   if (!stored) return cleaned;
   try {
     const definition = lforms.Util.convertFHIRQuestionnaireToLForms(cleaned, 'R4');
-    return lforms.Util.mergeFHIRDataIntoLForms('QuestionnaireResponse', pruneToForm(cleaned, sanitizeResponse(stored)), definition, 'R4');
+    return lforms.Util.mergeFHIRDataIntoLForms('QuestionnaireResponse', normalizeCodings(cleaned, pruneToForm(cleaned, sanitizeResponse(stored))), definition, 'R4');
   } catch {
     return cleaned;
   }
