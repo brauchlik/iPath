@@ -7,9 +7,12 @@ public sealed record CaseFormInput(string Name, string Questionnaire, string Res
 
 // NOTIF4: the plain text of the case description for the new-case mail, in the recipient's language. It is what the case page shows under "Description":
 //   1. the two clinical facts, body site (display text and code) and material;
-//   2. for each form with at least one answer: the form's name line, then its readable text (ResponseText: template of the reader's language, summary or answer list;
+//   2. for each form with at least one answer: the form's name line, then its readable text (ResponseText: template of the form's language, summary or answer list;
 //      empty and "unanswered" answers left out);
 //   3. the sender's free text (the case's description; an imported HTML description as its plain text), after a "Sender's comment" line when a form came first.
+// TPLLANG1 (addendum 2): when the subject already carries body site and case type (subjectCarriesDetails, the community's CaseDetailsInMailSubject switch, the subject's own condition),
+// the body starts with the readable text: (1) is left out, and so is the form's name line (2) when exactly ONE form shows text. With two or more forms the name lines stay, or the
+// blocks could not be told apart. With the switch off the body is as before.
 // NOT in it, whatever the case holds: title and subtitle (the title is the subject's, and only with its own setting), accession number, owner or any person, images and
 // files, comments, blind opinions, other people's answers. The text is cut at MaxLength characters with a marker. Plain text only: the HTML part of the mail escapes it.
 public static class NewCaseContent
@@ -17,7 +20,7 @@ public static class NewCaseContent
     public const int MaxLength = 4000;
 
     // The text, or null when the case has nothing to show (the mail then has no content block).
-    public static string? Build(string language, string? bodySite, string? material, IEnumerable<CaseFormInput> forms, string? comment)
+    public static string? Build(string language, string? bodySite, string? material, IEnumerable<CaseFormInput> forms, string? comment, bool subjectCarriesDetails)
     {
         var words = Words.For(language);
         var textWords = TextWords.For(language);
@@ -33,12 +36,12 @@ public static class NewCaseContent
             facts.Add($"{words.Material}: {type}");
         }
 
-        if (facts.Count > 0)
+        if (facts.Count > 0 && !subjectCarriesDetails)
         {
             blocks.Add(string.Join('\n', facts));
         }
 
-        var anyForm = false;
+        var shown = new List<(string? Name, string Text)>();
         foreach (var form in forms)
         {
             var result = ResponseText.FormText(form.Questionnaire, form.Response, form.TextMode, form.Templates, language, textWords);
@@ -53,11 +56,17 @@ public static class NewCaseContent
                 continue;
             }
 
-            anyForm = true;
-            var name = MailSafeText.Clean(form.Name);
-            blocks.Add(name is null ? cleaned : $"{string.Format(words.FormSource, name)}\n{cleaned}");
+            shown.Add((MailSafeText.Clean(form.Name), cleaned));
         }
 
+        // One form block whose subject already says body site and case type needs no name line; several blocks need theirs.
+        var withNames = !(subjectCarriesDetails && shown.Count == 1);
+        foreach (var (name, text) in shown)
+        {
+            blocks.Add(name is null || !withNames ? text : $"{string.Format(words.FormSource, name)}\n{text}");
+        }
+
+        var anyForm = shown.Count > 0;
         if (MailSafeText.CleanMultiline(comment) is { } free)
         {
             blocks.Add(anyForm ? $"{words.SenderComment}\n{free}" : free);

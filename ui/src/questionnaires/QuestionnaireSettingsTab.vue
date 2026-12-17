@@ -7,11 +7,11 @@ import { useUnsavedGuard } from '../admin/unsavedChanges';
 import LhcForm from '../components/LhcForm.vue';
 import StickySaveBar from '../components/StickySaveBar.vue';
 import { formatShortDate } from '../i18n/formatDate';
-import { localeNames, type Locale } from '../i18n/locale';
+import { isLocale, localeNames, type Locale } from '../i18n/locale';
 import BodySiteChips from './BodySiteChips.vue';
 import FhirIdDialog from './FhirIdDialog.vue';
 import type { FhirQuestionnaire } from './fhir';
-import { readableText, templateFor, type TemplateText, type TextMode } from './responseToText';
+import { questionnaireLanguage, primaryLanguage, readableText, templateFor, type TemplateText, type TextMode } from './responseToText';
 import TemplateEditor from './TemplateEditor.vue';
 import { sendVersion } from './uploadFlow';
 
@@ -69,7 +69,10 @@ const meta = computed(() => [
 function previewText() {
   const response = lhc.value?.response() ?? null;
   const language = locale.value as Locale;
-  const template = templateFor(form.value.templates, language);
+  // TPLLANG1: the template follows the form's language; the heading names that language (the reader's when the form has none).
+  const formLanguage = questionnaireLanguage(props.questionnaire);
+  const templateLanguage = formLanguage ? primaryLanguage(formLanguage) : language;
+  const template = templateFor(form.value.templates, language, formLanguage);
   const { mode, text } = readableText(props.questionnaire, response, form.value.textMode, template, {
     yes: t('questionnaire.text.yes'),
     no: t('questionnaire.text.no'),
@@ -80,7 +83,7 @@ function previewText() {
     : mode === 'Template'
       ? t('questionnaire.text.headingTemplate')
       : form.value.textMode === 'Template'
-        ? t('questionnaire.text.headingFallback', { language: localeNames[language] })
+        ? t('questionnaire.text.headingFallback', { language: isLocale(templateLanguage) ? localeNames[templateLanguage] : templateLanguage })
         : t('questionnaire.text.headingList');
   generated.value = { heading, text: response ? text || t('questionnaire.text.empty') : t('questionnaire.text.noForm') };
 }

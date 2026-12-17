@@ -134,7 +134,7 @@ describe('Summary', () => {
 describe('the three modes through formText, Template unchanged', () => {
   const questionnaire = JSON.stringify({ resourceType: 'Questionnaire', item: [{ linkId: 'sym', text: 'Symptoms', type: 'group' }] });
   const answers = response(group('sym', 'Symptoms', [bool('p', 'Pain', true, [{ linkId: 'd', text: 'Duration', answer: [{ valueString: '3 weeks' }] }]), bool('f', 'Fever', false)]));
-  const templates = [{ language: 'en', text: 'Seen with {sym}.' }];
+  const templates = [{ language: 'en', text: 'Seen with {sym}.' }, { language: 'fr', text: 'Vu avec {sym}.' }];
   const words = { yes: 'yes', no: 'no' };
   const read = (textMode: string, language = 'en') => formText({ questionnaire, response: answers, textMode: textMode as 'Summary', templates }, language, words);
 

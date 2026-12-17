@@ -135,7 +135,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                 foreach (var language in people.Where(p => viewers.Contains(p.Id)).Select(p => settings.MailLanguageOf(p.Id)).Distinct())
                 {
                     var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
-                    contents[language] = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes), forms, comment);
+                    contents[language] = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes), forms, comment, withDetails);
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException)

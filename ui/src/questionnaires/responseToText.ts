@@ -59,9 +59,37 @@ export function readableText(
   return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, words) };
 }
 
-// The template of the reader's language, or null (then the answer list shows).
-export function templateFor(templates: readonly TemplateText[], language: string): string | null {
-  return templates.find((t) => t.language === language && t.text.trim())?.text ?? null;
+// The primary subtag of a language tag, lower case: "de-CH" and "DE" give "de". A blank tag gives "".
+export function primaryLanguage(tag: string): string {
+  return tag.trim().split(/[-_]/)[0]!.toLowerCase();
+}
+
+// The questionnaire's own language (FHIR Questionnaire.language), or null when it has none (missing, not a string, blank). Tolerant: the
+// questionnaire is read from stored JSON.
+export function questionnaireLanguage(questionnaire: unknown): string | null {
+  const language = typeof questionnaire === 'object' && questionnaire !== null ? (questionnaire as { language?: unknown }).language : undefined;
+  return typeof language === 'string' && primaryLanguage(language) ? language.trim() : null;
+}
+
+// The template for the readable text, or null (then the answer list shows). TPLLANG1: form content is never translated, so the template
+// follows the FORM's language, not the reader's. First hit wins; a template counts only when its text is not blank:
+//   1. the template of the form's own language (primary subtag, case-insensitive: "de-CH" = "de");
+//   2. the form has a language but no template matches: the only template there is, if there is exactly one;
+//   3. the form has no language: the template of the reader's language, else the only template, if there is exactly one;
+//   4. none.
+// The same rule is ResponseText.FormText on the server (the mail); test/fixtures/case-text/parity.json holds the cases for both.
+export function templateFor(templates: readonly TemplateText[], readerLanguage: string, formLanguage?: string | null): string | null {
+  const usable = templates.filter((t) => t.text.trim());
+  const own = formLanguage ? primaryLanguage(formLanguage) : '';
+  if (own) {
+    const match = usable.find((t) => primaryLanguage(t.language) === own);
+    if (match) return match.text;
+    return usable.length === 1 ? usable[0]!.text : null;
+  }
+
+  const read = usable.find((t) => t.language === readerLanguage);
+  if (read) return read.text;
+  return usable.length === 1 ? usable[0]!.text : null;
 }
 
 export function placeholders(template: string): string[] {
@@ -335,19 +363,49 @@ function fill(items: ResponseItem[], linkId: string, words: TextWords): string {
     .join('; ');
 }
 
+// TPLLANG1 addendum: text between two placeholders that is only spaces and ", ; : ·" is a separator. An empty placeholder takes its separator
+// with it: the one on its left, and, while no placeholder before it on the line has a value (it is the first or only empty ones come
+// before it), the one on its right. "{sex}, {age}, {side}" with age empty gives "Female, Left", with age and side empty "Female", with sex
+// empty "68 years, Left". A label ("Symptoms: {x}") is not a separator, so it stays. The same code is ResponseText.FromTemplate (C#).
+const separatorOnly = /^[ \t,;:·]*$/;
+
+function templateLine(line: string, items: ResponseItem[], words: TextWords): string | null {
+  const found = [...line.matchAll(placeholder)];
+  if (!found.length) return line.trimEnd();
+  const values = found.map((m) => fill(items, m[1]!, words));
+  if (!values.some(Boolean)) return null;
+
+  // literals[0] is before the first placeholder, literals[k] between placeholder k-1 and k, the last after the final one.
+  const literals: string[] = [];
+  let at = 0;
+  for (const m of found) {
+    literals.push(line.slice(at, m.index));
+    at = m.index + m[0].length;
+  }
+
+  literals.push(line.slice(at));
+  const dropped = new Set<number>();
+  let filledBefore = false;
+  values.forEach((value, k) => {
+    if (value) {
+      filledBefore = true;
+      return;
+    }
+
+    if (k > 0 && separatorOnly.test(literals[k]!)) dropped.add(k);
+    if (!filledBefore && k < values.length - 1 && separatorOnly.test(literals[k + 1]!)) dropped.add(k + 1);
+  });
+
+  let text = literals[0]! + values[0]!;
+  for (let k = 1; k < values.length; k++) text += (dropped.has(k) ? '' : literals[k]!) + values[k]!;
+  return (text + literals[values.length]!).trimEnd();
+}
+
 function fromTemplate(template: string, items: ResponseItem[], words: TextWords): string {
   const lines: string[] = [];
   for (const line of template.replace(/\r\n?/g, '\n').split('\n')) {
-    let has = false;
-    let any = false;
-    const text = line.replace(placeholder, (_, id: string) => {
-      has = true;
-      const value = fill(items, id, words);
-      if (value) any = true;
-      return value;
-    });
-    if (has && !any) continue;
-    lines.push(text.trimEnd());
+    const text = templateLine(line, items, words);
+    if (text !== null) lines.push(text);
   }
 
   // Blank lines of the template stay as paragraph breaks, but never two in a row and never at the ends.

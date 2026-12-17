@@ -1,9 +1,9 @@
 import type { FhirQuestionnaire, QuestionnaireResponse } from './fhir';
-import { answerCount, answerGroups, readableText, templateFor, type AnswerGroup, type TemplateText, type TextMode, type TextWords } from './responseToText';
+import { answerCount, answerGroups, questionnaireLanguage, readableText, templateFor, type AnswerGroup, type TemplateText, type TextMode, type TextWords } from './responseToText';
 import { parseResponse } from './sanitizeResponse';
 
 // What the case page and the wizard's "How the case will read" show for a form (mockup 09 and 17): the readable text (the summary, or the
-// form's template of the reader's language, or the answer list, by the questionnaire's text mode) and the grouped list that "Show form" /
+// form's template of the FORM's language (TPLLANG1, see templateFor), or the answer list, by the questionnaire's text mode) and the grouped list that "Show form" /
 // "Show all answers" folds out. The same text for every viewer, the group and the sender. Everything is plain text; the stored
 // response is untrusted and goes through parseResponse (sanitizeResponse) first.
 export interface FormSource {
@@ -22,19 +22,23 @@ export interface FormText {
   count: number;
 }
 
-function parseForm(json: string): Pick<FhirQuestionnaire, 'item'> | null {
+function parseJson(json: string): unknown {
   try {
-    const form = JSON.parse(json) as unknown;
-    return typeof form === 'object' && form !== null && Array.isArray((form as { item?: unknown }).item) ? (form as FhirQuestionnaire) : null;
+    return JSON.parse(json) as unknown;
   } catch {
     return null;
   }
 }
 
+function parseForm(form: unknown): Pick<FhirQuestionnaire, 'item'> | null {
+  return typeof form === 'object' && form !== null && Array.isArray((form as { item?: unknown }).item) ? (form as FhirQuestionnaire) : null;
+}
+
 export function formText(source: FormSource, language: string, words: TextWords): FormText {
-  const form = parseForm(source.questionnaire);
+  const parsed = parseJson(source.questionnaire);
+  const form = parseForm(parsed);
   const response = typeof source.response === 'string' ? parseResponse(source.response) : source.response;
-  const template = templateFor(source.templates, language);
+  const template = templateFor(source.templates, language, questionnaireLanguage(parsed));
   const groups = answerGroups(form, response, words);
   const { mode, text } = readableText(form, response, source.textMode, template, words);
   return {
