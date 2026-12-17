@@ -627,7 +627,8 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         m.Text.Should().Contain("Open the case");
     }
 
-    private static bool HasContent(MailpitMessage m) => m.Text.Contains("Body site:", StringComparison.Ordinal) || m.Text.Contains("Material:", StringComparison.Ordinal);
+    // The description is in the body: the sender's text (the facts are in the subject while its switch is on, TPLLANG1).
+    private static bool HasContent(MailpitMessage m) => m.Text.Contains(Marker + "-FREE-", StringComparison.Ordinal);
 
     // Both switches on (the defaults): exactly the allowed parts are in the mail. The title only in the subject; the description (facts, the form's text as the case page reads it,
     // the sender's text) in the body, escaped in the HTML part and unchanged in the text part; never the subtitle, the accession number, a person, an image, an attachment or a
@@ -645,10 +646,10 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         var m = await MessageMatchingAsync(a, x => x.Contains(Marker + "-TITLE", StringComparison.Ordinal), "the case's mail");
         m.Subject.Should().Be($"New case: {Marker}-TITLE · Sample site two, part zero (C92.0) · Biopsy");
         var text = m.Text.ReplaceLineEndings("\n");
-        text.Should().Contain("Body site: Sample site two, part zero (C92.0)\nMaterial: Biopsy");
+        // TPLLANG1: the subject carries body site and case type (its switch is on), so the body starts with the form's text, without the facts and the form's name line.
+        text.Should().NotContain("Body site:").And.NotContain("Material:").And.NotContain(" · form");
         text.Should().Contain("Question 0: " + answer, "the form's text, as the case page reads the answer list");
         text.Should().Contain("Sender's comment\nFree <b>text</b> & more\nsecond line " + Marker + "-FREE", "plain text, unchanged");
-        text.Should().Contain(" · form\n");
 
         // Not in the mail: the title outside the subject, the subtitle, the accession number, people.
         var all = m.Text + m.HTML;
@@ -666,6 +667,22 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         m.HTML.Should().NotContain("<img").And.NotContain("mailto:");
         all.ToLowerInvariant().Should().NotContain("send images").And.NotContain("add a comment").And.NotContain("reply");
         Regex.Matches(m.Text, "https?://").Count.Should().Be(2);
+    }
+
+    // TPLLANG1: the subject's details switch off keeps the facts and the form's name line in the body, as before.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_Content_SubjectDetailsOff_BodyKeepsTheFactsAndTheFormName()
+    {
+        var s = await SceneAsync("nc4-nodetails");
+        var a = await MemberAsync(s, "nc4-nd-a");
+        await SetCommunityAsync(s, details: false);
+        await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: Marker + "-NDTITLE", description: "Free text " + Marker + "-FREE", beforePublish: await WithFormAnswerAsync("plain answer"));
+
+        var m = await MessageAsync(a, $"New case in {s.GroupName}");
+        var text = m.Text.ReplaceLineEndings("\n");
+        text.Should().Contain("Body site: Sample site two, part zero (C92.0)\nMaterial: Biopsy");
+        text.Should().Contain(" · form\nQuestion 0: plain answer");
+        text.Should().Contain("Sender's comment\nFree text " + Marker + "-FREE");
     }
 
     // Community off overrides the user's on; user off with the community on is the short mail; the user's own choice per group beats the profile default; a community that
@@ -691,7 +708,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
             foreach (var person in all)
             {
                 var message = await MessageMatchingAsync(person, x => x.Contains(title, StringComparison.Ordinal), title);
-                message.Text.Contains(Marker + "-FREE-" + title, StringComparison.Ordinal).Should().Be(HasContent(message), "the description and the facts come together");
+                message.Text.Contains(Marker + "-FREE-" + title, StringComparison.Ordinal).Should().Be(HasContent(message));
                 result[person] = HasContent(message);
             }
 

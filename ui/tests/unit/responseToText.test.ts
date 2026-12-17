@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FhirQuestionnaire, QuestionnaireResponse, ResponseAnswer } from '../../src/questionnaires/fhir';
-import { placeholders, responseToText, templateFor, unknownPlaceholders } from '../../src/questionnaires/responseToText';
+import { placeholders, questionnaireLanguage, responseToText, templateFor, unknownPlaceholders } from '../../src/questionnaires/responseToText';
 
 // The readable text of a filled-in form (mockup 16, the maintainer 6 Nov). Synthetic forms only.
 const form: FhirQuestionnaire = {
@@ -105,7 +105,7 @@ describe('responseToText, template', () => {
   it('responseToText_LineWhosePlaceholdersAreAllEmpty_IsDropped', () => {
     const template = 'Patient {age} years\nOther symptoms: {sym.other}\nFixed line\nMixed: {sym.other} {age}';
 
-    expect(responseToText(form, filled, 'Template', template)).toBe('Patient 54 years\nFixed line\nMixed:  54');
+    expect(responseToText(form, filled, 'Template', template)).toBe('Patient 54 years\nFixed line\nMixed: 54');
   });
 
   it('responseToText_RepeatedItems_AllShow', () => {
@@ -139,13 +139,66 @@ describe('responseToText, template', () => {
   });
 });
 
+describe('template separators (TPLLANG1)', () => {
+  const q = { item: ['sex', 'age', 'side'].map((linkId) => ({ linkId, type: 'string' })) };
+  const answers = (...ids: string[]) => ({ item: ids.map((linkId) => ({ linkId, answer: [{ valueString: { sex: 'Female', age: '68 years', side: 'Left' }[linkId] }] })) });
+  const read = (template: string, ...ids: string[]) => responseToText(q, answers(...ids), 'Template', template);
+
+  it.each([
+    ['{sex}, {age}, {side}', ['sex', 'age', 'side'], 'Female, 68 years, Left'],
+    ['{sex}, {age}, {side}', ['sex', 'side'], 'Female, Left'],
+    ['{sex}, {age}, {side}', ['sex'], 'Female'],
+    ['{sex}, {age}, {side}', ['age', 'side'], '68 years, Left'],
+    ['{sex}, {age}, {side}', ['side'], 'Left'],
+    ['{sex} · {age} ; {side}', ['sex', 'side'], 'Female ; Left'],
+    ['Side: {side}, {age}', ['age'], 'Side: 68 years'],
+    ['{sex} and {age}', ['sex'], 'Female and'],
+  ])('template_%s_Answered%j_Reads_%s', (template, ids, expected) => {
+    expect(read(template, ...ids)).toBe(expected);
+  });
+
+  it('template_LabelLineWithOnlyEmptyPlaceholders_IsDropped_AllEmptyLineToo', () => {
+    expect(read('Head\nSymptoms: {side}\n{sex}, {age}\nTail', 'sex')).toBe('Head\nFemale\nTail');
+    expect(read('Head\nSymptoms: {side}\n{sex}, {age}\nTail')).toBe('Head\nTail');
+  });
+});
+
 describe('templates and placeholders', () => {
-  it('templateFor_ReadersLanguage_IsPickedOrNull', () => {
-    const templates = [{ language: 'de', text: 'Alter {age}' }, { language: 'fr', text: '  ' }];
+  it('templateFor_FormWithoutLanguage_ReadersLanguageIsPickedOrNull', () => {
+    const templates = [{ language: 'de', text: 'Alter {age}' }, { language: 'fr', text: '  ' }, { language: 'en', text: 'Age {age}' }];
 
     expect(templateFor(templates, 'de')).toBe('Alter {age}');
-    expect(templateFor(templates, 'en')).toBeNull();
+    expect(templateFor(templates, 'en', null)).toBe('Age {age}');
+    // Two usable templates and none of the reader's language: none.
     expect(templateFor(templates, 'fr')).toBeNull();
+    // Exactly one usable template: that one, whoever reads.
+    expect(templateFor([{ language: 'de', text: 'Alter {age}' }, { language: 'fr', text: '  ' }], 'en')).toBe('Alter {age}');
+    expect(templateFor([], 'en')).toBeNull();
+  });
+
+  it('templateFor_FormLanguage_BeatsTheReadersLanguage', () => {
+    const templates = [{ language: 'en', text: 'Age {age}' }, { language: 'de', text: 'Alter {age}' }];
+
+    expect(templateFor(templates, 'en', 'de')).toBe('Alter {age}');
+    expect(templateFor(templates, 'fr', 'de')).toBe('Alter {age}');
+    expect(templateFor(templates, 'de', 'en')).toBe('Age {age}');
+    // The primary subtag counts, in any case.
+    expect(templateFor(templates, 'en', 'de-CH')).toBe('Alter {age}');
+    expect(templateFor(templates, 'en', 'DE')).toBe('Alter {age}');
+  });
+
+  it('templateFor_FormWithLanguageButNoMatch_OnlyTemplateOrNull', () => {
+    expect(templateFor([{ language: 'en', text: 'Age {age}' }], 'de', 'de')).toBe('Age {age}');
+    expect(templateFor([{ language: 'en', text: 'Age {age}' }, { language: 'de', text: '  ' }], 'de', 'de')).toBe('Age {age}');
+    expect(templateFor([{ language: 'en', text: 'Age {age}' }, { language: 'fr', text: 'Âge {age}' }], 'de', 'de')).toBeNull();
+    // A blank template of the form's language does not count as a match.
+    expect(templateFor([{ language: 'de', text: ' ' }, { language: 'en', text: 'Age {age}' }, { language: 'fr', text: 'Âge {age}' }], 'de', 'de')).toBeNull();
+  });
+
+  it('questionnaireLanguage_Tolerant_NullWhenMissingOrNotAString', () => {
+    expect(questionnaireLanguage({ language: 'de-CH' })).toBe('de-CH');
+    expect(questionnaireLanguage({ language: ' de ' })).toBe('de');
+    for (const bad of [{}, { language: 42 }, { language: ' ' }, { language: '-CH' }, null, 'de', undefined]) expect(questionnaireLanguage(bad)).toBeNull();
   });
 
   it('unknownPlaceholders_IdsNotInTheForm_AreListedOnce', () => {

@@ -3673,7 +3673,7 @@
    }
   },
   {
-   "name": "template-missing-language-falls-back-to-answer-list",
+   "name": "template-only-other-language-no-form-language-is-used",
    "questionnaire": {
     "resourceType": "Questionnaire",
     "item": [
@@ -3983,8 +3983,8 @@
     }
    ],
    "expected": {
-    "text": "Material: Core biopsy, FNA\nAge: 54\nPain: oui\nDuration: 3 weeks\nNight sweat: oui\nFever: non\nHb: 12.5 g/dL\nSite: neck\nSite: axilla\nPrevious tumour: Unknown\nNote: line one <b>bold</b> & \"quoted\" text here\nDate of surgery: 2026-03-14\nReport: report.pdf\nReferrer: Dr. Example",
-    "mode": "AnswerList",
+    "text": "Core: Core biopsy, FNA\nAge 54\n\nSymptoms: oui, oui, non\nBlood: 12.5 g/dL\nUnknown placeholder  and 54\nHistory: Unknown; Previous tumour Unknown, Note line one <b>bold</b> & \"quoted\" text here, Date of surgery 2026-03-14, Report report.pdf, Referrer Dr. Example",
+    "mode": "Template",
     "count": 14,
     "groups": [
      {
@@ -6641,6 +6641,2764 @@
        {
         "question": "Fieber",
         "answer": "ja"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-de-form-en-reader-de-template",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "Deutsch: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-de-form-fr-reader-only-en-template",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "English: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-no-language-reader-language",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "Deutsch: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-no-language-reader-has-none-two-templates",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "fr",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy\nAge: 54",
+    "mode": "AnswerList",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-de-form-two-other-templates",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "fr",
+     "text": "Français: {mat}"
+    }
+   ],
+   "expected": {
+    "text": "Material: Core biopsy\nAge: 54",
+    "mode": "AnswerList",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-de-CH-form-matches-de",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de-CH",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "Deutsch: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-de-form-blank-de-template-ignored",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "de",
+     "text": "  \n "
+    },
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "English: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-blank-language-is-none",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "  ",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "English: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tpllang-language-not-a-string-is-none",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": 42,
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "type": "choice"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "mat",
+      "text": "Material",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "core",
+         "display": "Core biopsy"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "en",
+     "text": "English: {mat}, {age}"
+    },
+    {
+     "language": "de",
+     "text": "Deutsch: {mat}, {age}"
+    }
+   ],
+   "expected": {
+    "text": "Deutsch: Core biopsy, 54",
+    "mode": "Template",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Material",
+        "answer": "Core biopsy"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-all-filled",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Female, 68, Left",
+    "mode": "Template",
+    "count": 6,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-middle-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Female, Left",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-first-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "68, Left",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-last-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Female, 68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-middle-and-last-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Female",
+    "mode": "Template",
+    "count": 4,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-first-two-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Left",
+    "mode": "Template",
+    "count": 4,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-two-empty-in-a-row-middle",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {age}, {side}, {method}"
+    }
+   ],
+   "expected": {
+    "text": "Female, Curettage",
+    "mode": "Template",
+    "count": 4,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-all-empty-line-dropped",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Head\n{sex}, {age}, {side}\nTail"
+    }
+   ],
+   "expected": {
+    "text": "Head\nTail",
+    "mode": "Template",
+    "count": 1,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-method-origin-second-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{method}, {origin}"
+    }
+   ],
+   "expected": {
+    "text": "Curettage",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-method-origin-first-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{method}, {origin}"
+    }
+   ],
+   "expected": {
+    "text": "Primary biopsy",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-label-line-stays",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Symptoms: {note}\nSide: {side}, {age} years"
+    }
+   ],
+   "expected": {
+    "text": "Symptoms: stable\nSide: 68 years",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-label-only-placeholder-empty-dropped",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Symptoms: {note}\nSex: {sex}"
+    }
+   ],
+   "expected": {
+    "text": "Sex: Female",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-dot-and-semicolon-separators",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex} · {age} · {side}; {method}"
+    }
+   ],
+   "expected": {
+    "text": "Female · Left",
+    "mode": "Template",
+    "count": 4,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-colon-and-spaces",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}:{age} : {side}"
+    }
+   ],
+   "expected": {
+    "text": "68 : Left",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-word-between-is-not-a-separator",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex} and {age}"
+    }
+   ],
+   "expected": {
+    "text": "Female and",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-no-space-between",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}{age}"
+    }
+   ],
+   "expected": {
+    "text": "68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplsep-unknown-placeholder-is-empty",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "side",
+      "answer": [
+       {
+        "valueString": "Left"
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}, {nope}, {side}"
+    }
+   ],
+   "expected": {
+    "text": "Female, Left",
+    "mode": "Template",
+    "count": 6,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Side",
+        "answer": "Left"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
        }
       ]
      }

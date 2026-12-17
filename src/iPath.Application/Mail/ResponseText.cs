@@ -7,8 +7,8 @@ using iPath.Domain.Questionnaires;
 namespace iPath.Application.Mail;
 
 // NOTIF4: the readable text of a case's form, built on the server for the new-case mail. It is the same algorithm as the case page's (ui/src/questionnaires/responseToText.ts,
-// formText.ts and sanitizeResponse.ts), written again in C# so that a mail says exactly what the page says for the same case and language: Template (a template of the
-// reader's language, else the answer list), Summary (one line per section) and the answer list, empty and "unanswered" answers left out. test/fixtures/case-text/parity.json holds
+// formText.ts and sanitizeResponse.ts), written again in C# so that a mail says exactly what the page says for the same case and language: Template (the template of the
+// form's own language, see TemplateFor, else the answer list), Summary (one line per section) and the answer list, empty and "unanswered" answers left out. test/fixtures/case-text/parity.json holds
 // inputs and the outputs of the TypeScript version; ResponseTextParityTests (C#) and responseTextParity.test.ts (TypeScript) both read it, so a change on one side only fails a test.
 // The stored response is untrusted: it is read field by field (Sanitize) like the page does, and only plain text comes out. Never HTML.
 public sealed record TextWords(string Yes, string No, string Attachment)
@@ -40,16 +40,36 @@ public static partial class ResponseText
 
     private static readonly TextWords EnglishWords = new("yes", "no", "attachment");
 
-    // The page's formText(): the form (parsed), the response (sanitised), the template of the reader's language, the grouped answers and the readable text.
+    // The page's formText(): the form (parsed), the response (sanitised), the template (of the FORM's language, see TemplateFor), the grouped answers and the readable text.
     public static FormTextResult FormText(string questionnaireJson, string responseJson, QuestionnaireTextMode wanted, IReadOnlyList<QuestionnaireTextTemplate> templates, string language, TextWords words)
     {
-        var form = ParseForm(questionnaireJson);
+        var (form, formLanguage) = ParseForm(questionnaireJson);
         var items = ParseResponse(responseJson);
-        var template = templates.FirstOrDefault(t => t.Language == language && Trim(t.Text).Length > 0)?.Text;
+        var template = TemplateFor(templates, language, formLanguage);
         var groups = AnswerGroups(form, items, words);
         var (mode, text) = ReadableText(form, items, wanted, template, words);
         return new FormTextResult(text, mode, groups, groups.Sum(g => g.Rows.Count));
     }
+
+    // TPLLANG1: the template follows the FORM's language, not the reader's (form content is never translated). The page's templateFor(); first hit wins, a template counts only
+    // when its text is not blank: 1. the template of the form's own language (primary subtag, case-insensitive: "de-CH" = "de"); 2. the form has a language but none matches: the only
+    // template, if exactly one; 3. the form has no language: the template of the reader's language, else the only template, if exactly one; 4. none (the answer list or the summary).
+    public static string? TemplateFor(IReadOnlyList<QuestionnaireTextTemplate> templates, string readerLanguage, string? formLanguage)
+    {
+        var usable = templates.Where(t => Trim(t.Text).Length > 0).ToList();
+        var own = formLanguage is null ? string.Empty : PrimaryLanguage(formLanguage);
+        if (own.Length > 0)
+        {
+            var match = usable.FirstOrDefault(t => PrimaryLanguage(t.Language) == own);
+            return match is not null ? match.Text : usable.Count == 1 ? usable[0].Text : null;
+        }
+
+        var read = usable.FirstOrDefault(t => t.Language == readerLanguage);
+        return read is not null ? read.Text : usable.Count == 1 ? usable[0].Text : null;
+    }
+
+    // "de-CH" and "DE" give "de"; a blank tag gives "".
+    private static string PrimaryLanguage(string tag) => tag.Trim().Split('-', '_')[0].ToLowerInvariant();
 
     // ---- the readable text --------------------------------------------------------------------------------------------------------
 
@@ -135,18 +155,24 @@ public static partial class ResponseText
 
     // ---- reading the questionnaire (trusted: written by the community's admins, but read defensively) -----------------------------------
 
-    private static List<QItem> ParseForm(string json)
+    // The items, and the questionnaire's own language (Questionnaire.language; null when missing, not a string or blank).
+    private static (List<QItem> Items, string? Language) ParseForm(string json)
     {
         try
         {
             using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 512 });
-            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("item", out var items) && items.ValueKind == JsonValueKind.Array
-                ? QItems(items, 0)
-                : [];
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return ([], null);
+            }
+
+            var language = Str(root, "language") is { } tag && PrimaryLanguage(tag).Length > 0 ? tag.Trim() : null;
+            return (root.TryGetProperty("item", out var items) && items.ValueKind == JsonValueKind.Array ? QItems(items, 0) : [], language);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
-            return [];
+            return ([], null);
         }
     }
 
@@ -789,30 +815,72 @@ public static partial class ResponseText
                 : string.Join(", ", Children(item).Select(k => Short(k, words)).Where(s => s.Length > 0));
         }).Where(s => s.Length > 0));
 
+    // TPLLANG1 addendum: text between two placeholders that is only spaces and ", ; : ·" is a separator. An empty placeholder takes its separator with it: the one on its left,
+    // and, while no placeholder before it on the line has a value, the one on its right. A label ("Symptoms: {x}") is not a separator. The page's templateLine() is the same code.
+    private static bool SeparatorOnly(string text) => text.All(c => c is ' ' or '\t' or ',' or ';' or ':' or '·');
+
+    private static string? TemplateLine(string line, List<RItem> items, TextWords words)
+    {
+        var found = Placeholder().Matches(line);
+        if (found.Count == 0)
+        {
+            return TrimEnd(line);
+        }
+
+        var values = found.Select(m => Fill(items, m.Groups[1].Value, words)).ToList();
+        if (values.All(v => v.Length == 0))
+        {
+            return null;
+        }
+
+        var literals = new List<string>();
+        var at = 0;
+        foreach (Match m in found)
+        {
+            literals.Add(line[at..m.Index]);
+            at = m.Index + m.Length;
+        }
+
+        literals.Add(line[at..]);
+        var dropped = new HashSet<int>();
+        var filledBefore = false;
+        for (var k = 0; k < values.Count; k++)
+        {
+            if (values[k].Length > 0)
+            {
+                filledBefore = true;
+                continue;
+            }
+
+            if (k > 0 && SeparatorOnly(literals[k]))
+            {
+                dropped.Add(k);
+            }
+
+            if (!filledBefore && k < values.Count - 1 && SeparatorOnly(literals[k + 1]))
+            {
+                dropped.Add(k + 1);
+            }
+        }
+
+        var text = new StringBuilder(literals[0]).Append(values[0]);
+        for (var k = 1; k < values.Count; k++)
+        {
+            text.Append(dropped.Contains(k) ? string.Empty : literals[k]).Append(values[k]);
+        }
+
+        return TrimEnd(text.Append(literals[values.Count]).ToString());
+    }
+
     private static string FromTemplate(string template, List<RItem> items, TextWords words)
     {
         var lines = new List<string>();
         foreach (var line in template.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
         {
-            var has = false;
-            var any = false;
-            var text = Placeholder().Replace(line, match =>
+            if (TemplateLine(line, items, words) is { } text)
             {
-                has = true;
-                var value = Fill(items, match.Groups[1].Value, words);
-                if (value.Length > 0)
-                {
-                    any = true;
-                }
-
-                return value;
-            });
-            if (has && !any)
-            {
-                continue;
+                lines.Add(text);
             }
-
-            lines.Add(TrimEnd(text));
         }
 
         // Blank lines of the template stay as paragraph breaks, but never two in a row and never at the ends.

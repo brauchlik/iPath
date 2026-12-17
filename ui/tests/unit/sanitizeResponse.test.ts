@@ -129,8 +129,9 @@ describe('the form text of a case', () => {
     expect(answerCount(groups)).toBe(2);
   });
 
-  it('uses the template of the reader language, else the answer list; a hostile response stays text', () => {
-    const templates = [{ language: 'en', text: '{age}-year-old.\n\nQuestion: {question}\nNothing: {missing}' }];
+  it('uses the template of the reader language (a form without language), else the answer list; a hostile response stays text', () => {
+    // Two templates, none of them German: the form has no language, so the reader's language decides and a German reader gets the answer list.
+    const templates = [{ language: 'en', text: '{age}-year-old.\n\nQuestion: {question}\nNothing: {missing}' }, { language: 'fr', text: '{age} ans.' }];
     const hostileResponse = JSON.stringify({ ...response, item: [{ linkId: 'question', answer: [{ valueString: '<script>alert(1)</script>' }] }, ...response.item.slice(0, 1)] });
 
     const withTemplate = formText({ questionnaire: form, response: JSON.stringify(response), textMode: 'Template', templates }, 'en', words);
