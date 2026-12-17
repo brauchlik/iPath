@@ -1,4 +1,5 @@
-import type { FhirCoding, FhirQuestionnaire, QuestionnaireItem, QuestionnaireResponse, ResponseAnswer, ResponseItem } from './fhir';
+import type { FhirQuestionnaire, QuestionnaireItem, QuestionnaireResponse, ResponseAnswer, ResponseItem } from './fhir';
+import { normalizeCodings, optionCodings, optionHolds, type OptionItem } from './normalizeCodings';
 
 // UPDQ1: a stored response moves from a retired version of a form to its newer active version. The answers are carried over by `linkId` (stable between
 // versions), item by item along the linkId path: a group's children are looked up inside the same group of the new version, the repeats of a repeating
@@ -19,11 +20,6 @@ export interface CarryOverResult {
   dropped: DroppedItem[];
 }
 
-// The inline answer options of a choice question, the part this module reads.
-interface OptionItem extends QuestionnaireItem {
-  answerOption?: { valueCoding?: FhirCoding }[];
-}
-
 const answered = (item: ResponseItem): boolean => (item.answer?.length ?? 0) > 0;
 
 // Is there an answer anywhere in this response item (its own, its follow-ups, its children)?
@@ -31,15 +27,14 @@ function hasAnswerBelow(item: ResponseItem): boolean {
   return answered(item) || (item.item ?? []).some(hasAnswerBelow) || (item.answer ?? []).some((a) => (a.item ?? []).some(hasAnswerBelow));
 }
 
-const sameCoding = (a: FhirCoding, b: FhirCoding): boolean =>
-  a.code !== undefined && b.code !== undefined ? a.code === b.code && (a.system === undefined || b.system === undefined || a.system === b.system) : a.display === b.display;
-
 // A coded answer that the new version's (inline) option list of a closed choice question does not hold would show as an empty field: not carried over.
+// The answers are normalised against the new version first (QCODE1: a display-only answer becomes the form's coded option), so an answer that
+// still is not one of the options (no option or several with that display) is reported, not copied into a form that would show it empty.
 function optionsKeepAnswers(item: OptionItem, answers: readonly ResponseAnswer[]): boolean {
   if (item.type !== 'choice') return true;
-  const options = (item.answerOption ?? []).flatMap((o) => (o.valueCoding ? [o.valueCoding] : []));
+  const options = optionCodings(item);
   if (options.length === 0) return true;
-  return answers.every((a) => !a.valueCoding || options.some((o) => sameCoding(o, a.valueCoding!)));
+  return answers.every((a) => !a.valueCoding || optionHolds(options, a.valueCoding));
 }
 
 function carry(oldItems: QuestionnaireItem[] | undefined, newItems: QuestionnaireItem[] | undefined, list: ResponseItem[] | undefined, dropped: DroppedItem[]): ResponseItem[] {
@@ -80,6 +75,6 @@ function dropAll(item: ResponseItem, before: QuestionnaireItem | undefined, reas
 
 export function carryOver(oldForm: Pick<FhirQuestionnaire, 'item'> | null | undefined, newForm: Pick<FhirQuestionnaire, 'item'> | null | undefined, response: QuestionnaireResponse): CarryOverResult {
   const dropped: DroppedItem[] = [];
-  const item = carry(oldForm?.item, newForm?.item, response.item, dropped);
+  const item = carry(oldForm?.item, newForm?.item, normalizeCodings(newForm, response).item, dropped);
   return { response: { ...response, item }, dropped };
 }
