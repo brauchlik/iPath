@@ -816,6 +816,7 @@
   "admin.user.email": "Email",
   "admin.user.status": "Status",
   "admin.user.roles": "Roles",
+  "admin.user.role.questionnaireAdmin": "Questionnaire admin",
   "admin.user.locked": "locked",
   "admin.user.unconfirmed": "not confirmed",
   "admin.user.pendingRegistration": "Pending registration",

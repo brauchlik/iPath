@@ -1,9 +1,11 @@
+import { defineAsyncComponent } from 'vue';
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { currentLegacyStep } from './account/legacyStep';
-import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from './session/adminRoles';
+import { adminHome, isAnyAdmin, isSystemAdmin, seesFeedback, seesQuestionnaires, seesSystem } from './session/adminRoles';
 import { isDeveloper } from './session/roles';
 import { useSession } from './session/useSession';
 import HomePage from './pages/HomePage.vue';
+import QuestionnaireGate from './admin/QuestionnaireGate.vue';
 
 // The paths the backend's mail links use (api-for-ui.md §2) must stay as they are.
 const routes: RouteRecordRaw[] = [
@@ -97,14 +99,15 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/groups/new', component: () => import('./pages/AdminGroupNewPage.vue'), meta: { titleKey: 'admin.group.new', signedIn: true, adminOnly: true } },
   // The admin page of one group; the page itself answers "not found" to anyone who is no community or system admin.
   { path: '/admin/groups/:groupId', component: () => import('./pages/AdminGroupPage.vue'), meta: { titleKey: 'shell.drafts.adminTitle', signedIn: true } },
-  { path: '/admin', redirect: '/admin/communities' },
+  // QROLE1: the first entry the account sees (a questionnaire admin goes to the questionnaires).
+  { path: '/admin', redirect: () => adminHome(useSession().me.value) },
   { path: '/admin/users', component: () => import('./pages/AdminUsersPage.vue'), meta: { titleKey: 'admin.users', signedIn: true, systemAdminOnly: true } },
   { path: '/admin/users/:id/:tab?', component: () => import('./pages/AdminUserPage.vue'), meta: { titleKey: 'admin.users', signedIn: true, systemAdminOnly: true } },
   { path: '/admin/groups', component: () => import('./pages/AdminGroupsPage.vue'), meta: { titleKey: 'admin.groups', signedIn: true, adminOnly: true } },
   { path: '/admin/communities', component: () => import('./pages/AdminCommunitiesPage.vue'), meta: { titleKey: 'admin.communities', signedIn: true, adminOnly: true } },
   { path: '/admin/communities/:id', component: () => import('./pages/AdminCommunityPage.vue'), meta: { titleKey: 'admin.communities', signedIn: true, adminOnly: true } },
-  { path: '/admin/questionnaires', component: () => import('./pages/AdminQuestionnairesPage.vue'), meta: { titleKey: 'admin.questionnaires', signedIn: true, systemAdminOnly: true } },
-  { path: '/admin/questionnaires/:id/:tab?', component: () => import('./pages/AdminQuestionnairePage.vue'), meta: { titleKey: 'admin.questionnaires', signedIn: true, systemAdminOnly: true } },
+  { path: '/admin/questionnaires', component: QuestionnaireGate, props: { page: defineAsyncComponent(() => import('./pages/AdminQuestionnairesPage.vue')) }, meta: { titleKey: 'admin.questionnaires', signedIn: true, questionnaireAccess: true } },
+  { path: '/admin/questionnaires/:id/:tab?', component: QuestionnaireGate, props: { page: defineAsyncComponent(() => import('./pages/AdminQuestionnairePage.vue')) }, meta: { titleKey: 'admin.questionnaires', signedIn: true, questionnaireAccess: true } },
   { path: '/admin/email/:tab?', component: () => import('./pages/AdminEmailPage.vue'), meta: { titleKey: 'admin.email.title', signedIn: true, systemAdminOnly: true } },
   { path: '/admin/system/:tab?', component: () => import('./pages/AdminSystemPage.vue'), meta: { titleKey: 'admin.system.title', signedIn: true, systemAccess: true } },
   { path: '/admin/content/:tab?', component: () => import('./pages/AdminContentPage.vue'), meta: { titleKey: 'content.title', signedIn: true, systemAdminOnly: true } },
@@ -144,7 +147,8 @@ export function createAppRouter() {
       return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') }, query: to.query, hash: to.hash, replace: true };
     }
 
-    if ((to.meta.adminOnly && !isAnyAdmin(me)) || (to.meta.systemAdminOnly && !isSystemAdmin(me)) || (to.meta.feedbackAccess && !seesFeedback(me)) || (to.meta.systemAccess && !seesSystem(me))) {
+    if ((to.meta.adminOnly && !isAnyAdmin(me)) || (to.meta.systemAdminOnly && !isSystemAdmin(me)) || (to.meta.feedbackAccess && !seesFeedback(me)) || (to.meta.systemAccess && !seesSystem(me))
+      || (to.meta.questionnaireAccess && !seesQuestionnaires(me))) {
       return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') }, query: to.query, hash: to.hash, replace: true };
     }
 
@@ -165,6 +169,8 @@ declare module 'vue-router' {
     feedbackAccess?: boolean;
     // S1: the System page, system admin or developer.
     systemAccess?: boolean;
+    // QROLE1: the questionnaires, system admin or questionnaire admin.
+    questionnaireAccess?: boolean;
     legacyStep?: boolean;
     // false: the page places the focus itself when only the query changes (the case view's ?folder=).
     focusOnQueryChange?: boolean;

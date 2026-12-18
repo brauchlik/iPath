@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace iPath.Application.Questionnaires;
 
-// Every questionnaire call is for system admins only (Permission.ManageQuestionnaires): anyone else gets 403 before the
-// questionnaire is looked at, so only an admin can learn that one does not exist (404 Questionnaire.NotFound).
+// Every questionnaire call is for system admins and questionnaire admins only (Permission.ManageQuestionnaires, QROLE1): anyone else gets 403
+// before the questionnaire is looked at, so only they can learn that one does not exist (404 Questionnaire.NotFound).
 
 public sealed record QuestionnaireRow(
     Guid Id,

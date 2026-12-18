@@ -404,6 +404,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             (MatrixActor.SystemAdmin, [Roles.Admin]),
             (MatrixActor.Developer, [Roles.Developer]),
             (MatrixActor.DeveloperAdmin, [Roles.Developer, Roles.Admin]),
+            (MatrixActor.QuestionnaireAdmin, [Roles.QuestionnaireAdmin]),
         })
         {
             var (client, account) = await factory.SignedInClientAsync(actor.ToString().ToLowerInvariant(), ct, roles);

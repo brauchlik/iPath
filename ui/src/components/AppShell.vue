@@ -7,7 +7,7 @@ import { badgeText, badgeTitle } from '../content/badgeCount';
 import { useGroups } from '../content/useGroups';
 import { useNotifications } from '../notifications/useNotifications';
 import { useNewFeedback } from '../feedback/useNewFeedback';
-import { isAnyAdmin, isSystemAdmin, seesFeedback, seesSystem } from '../session/adminRoles';
+import { adminNav, seesFeedback } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
 import { useSystemStatus } from '../session/useSystemStatus';
@@ -28,6 +28,8 @@ const router = useRouter();
 const route = useRoute();
 const session = useSession();
 const me = session.me;
+// QROLE1: one list decides the Administration entries (a questionnaire admin sees only Questionnaires).
+const adminItems = computed(() => adminNav(me.value));
 const { hiddenCount, counts, ensure, forget } = useGroups();
 const { unread: bellCounts } = useNotifications();
 const { count: newFeedback, refresh: refreshNewFeedback, forget: forgetNewFeedback } = useNewFeedback();
@@ -259,7 +261,7 @@ onBeforeUnmount(() => {
             <Icon class="ic" name="description" /><span class="lab">{{ t('shell.nav.manual') }}</span>
           </a>
 
-          <template v-if="isAnyAdmin(me) || isDeveloper(me)">
+          <template v-if="adminItems.length > 0">
             <button
               v-if="foldable" type="button" class="sec admhead" :aria-expanded="adminOpen" aria-controls="drawer-admin"
               data-testid="nav-heading-admin" @click="toggleAdmin"
@@ -273,28 +275,28 @@ onBeforeUnmount(() => {
             </button>
             <p v-else class="sec adm" data-testid="nav-heading-admin">{{ t('admin.title') }}</p>
             <div id="drawer-admin" class="adm-group" :class="{ closed: foldable && !adminOpen }">
-              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
+              <RouterLink v-if="adminItems.includes('users')" class="nav adm" active-class="on" to="/admin/users" data-testid="nav-admin-users">
                 <Icon class="ic" name="person" /><span class="lab">{{ t('admin.users') }}</span>
               </RouterLink>
-              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
+              <RouterLink v-if="adminItems.includes('groups')" class="nav adm" active-class="on" to="/admin/groups" data-testid="nav-admin-groups">
                 <Icon class="ic" name="group" /><span class="lab">{{ t('admin.groups') }}</span>
               </RouterLink>
-              <RouterLink v-if="isAnyAdmin(me)" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
+              <RouterLink v-if="adminItems.includes('communities')" class="nav adm" active-class="on" to="/admin/communities" data-testid="nav-admin-communities">
                 <Icon class="ic" name="corporate_fare" /><span class="lab">{{ t('admin.communities') }}</span>
               </RouterLink>
-              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
+              <RouterLink v-if="adminItems.includes('questionnaires')" class="nav adm" active-class="on" to="/admin/questionnaires" data-testid="nav-admin-questionnaires">
                 <Icon class="ic" name="quiz" /><span class="lab">{{ t('admin.questionnaires') }}</span>
               </RouterLink>
-              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
+              <RouterLink v-if="adminItems.includes('content')" class="nav adm" active-class="on" to="/admin/content" data-testid="nav-admin-content">
                 <Icon class="ic" name="newspaper" /><span class="lab">{{ t('content.title') }}</span>
               </RouterLink>
-              <RouterLink v-if="isSystemAdmin(me)" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
+              <RouterLink v-if="adminItems.includes('email')" class="nav adm" active-class="on" to="/admin/email" data-testid="nav-admin-email">
                 <Icon class="ic" name="mail" /><span class="lab">{{ t('admin.email.title') }}</span>
               </RouterLink>
-              <RouterLink v-if="seesSystem(me)" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
+              <RouterLink v-if="adminItems.includes('system')" class="nav adm" active-class="on" to="/admin/system" data-testid="nav-admin-system">
                 <Icon class="ic" name="settings" /><span class="lab">{{ t('admin.system.title') }}</span>
               </RouterLink>
-              <RouterLink v-if="seesFeedback(me)" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
+              <RouterLink v-if="adminItems.includes('feedback')" class="nav adm" active-class="on" to="/admin/feedback" data-testid="nav-admin-feedback">
                 <Icon class="ic" name="lightbulb" /><span class="lab">{{ t('feedback.nav') }}</span>
                 <span v-if="newFeedback > 0" class="n" data-testid="new-feedback-count" :title="badgeTitle(newFeedback)">{{ badgeText(newFeedback) }}</span>
               </RouterLink>

@@ -164,6 +164,7 @@ onMounted(load);
                 <span>{{ t('admin.user.roles') }}</span>
                 <label class="rrow">Admin <SwitchControl :model-value="hasRole('Admin')" label="Admin" testid="role-Admin" @update:model-value="toggleRole('Admin')" /></label>
                 <label class="rrow">Developer <SwitchControl :model-value="hasRole('Developer')" label="Developer" testid="role-Developer" @update:model-value="toggleRole('Developer')" /></label>
+                <label class="rrow">{{ t('admin.user.role.questionnaireAdmin') }} <SwitchControl :model-value="hasRole('QuestionnaireAdmin')" :label="t('admin.user.role.questionnaireAdmin')" testid="role-QuestionnaireAdmin" @update:model-value="toggleRole('QuestionnaireAdmin')" /></label>
                 <label class="rrow">User <SwitchControl :model-value="true" locked label="User" /></label>
               </div>
             </div>

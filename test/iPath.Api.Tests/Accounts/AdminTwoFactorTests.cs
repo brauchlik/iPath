@@ -400,6 +400,39 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
 
     // ---- helpers
 
+    // QROLE1: the questionnaire admin's role needs 2FA on every questionnaire call (not set up, then not shown in this session), and sets it up through
+    // the same calls; a system admin without 2FA keeps the questionnaires as before; losing the role ends the account's verified sessions.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task QuestionnaireAdmin_NeedsTwoFactorOnEveryQuestionnaireCall_SystemAdminDoesNot_RoleLossEndsTheMark()
+    {
+        const string list = "/api/admin/questionnaires?page=1&pageSize=5";
+        var (qadmin, account) = await _factory.SignedInClientAsync("tfa-q", Ct, Roles.QuestionnaireAdmin);
+        var (admin, _) = await AdminAsync("tfa-qa");
+        var (user, _) = await _factory.SignedInClientAsync("tfa-qu", Ct);
+
+        await AccountTests.AssertProblemAsync(await user.GetAsync(list, Ct), HttpStatusCode.Forbidden, "Authorization.Forbidden");
+        (await admin.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "a system admin is not asked for a code here");
+        await AccountTests.AssertProblemAsync(await qadmin.GetAsync(list, Ct), HttpStatusCode.Forbidden, "Admin.TwoFactorRequired");
+        await AccountTests.AssertProblemAsync(await qadmin.PutAsJsonAsync($"/api/admin/questionnaires/{Guid.CreateVersion7()}/active", new { active = false }, Ct), HttpStatusCode.Forbidden, "Admin.TwoFactorRequired");
+
+        var secret = await EnrolAsync(qadmin);
+        (await qadmin.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "the confirming session has shown a code");
+        await AccountTests.AssertProblemAsync(await qadmin.GetAsync($"/api/admin/questionnaires/{Guid.CreateVersion7()}", Ct), HttpStatusCode.NotFound, "Questionnaire.NotFound");
+
+        NextStep();
+        using var second = await SignedInAsync(account);
+        await AccountTests.AssertProblemAsync(await second.GetAsync(list, Ct), HttpStatusCode.Forbidden, StepUp);
+        (await VerifyAsync(second, Code(secret))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await second.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Granting and revoking the role needs no code from the admin (like Developer); the old mark does not come back with a new grant.
+        (await admin.DeleteAsync($"/api/admin/users/{account.Id}/roles/QuestionnaireAdmin", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AccountTests.AssertProblemAsync(await second.GetAsync(list, Ct), HttpStatusCode.Forbidden, "Authorization.Forbidden");
+        (await admin.PutAsync($"/api/admin/users/{account.Id}/roles/QuestionnaireAdmin", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await StatusAsync(second)).Verified.Should().BeFalse();
+        await AccountTests.AssertProblemAsync(await second.GetAsync(list, Ct), HttpStatusCode.Forbidden, StepUp);
+    }
+
     private string Code(string secret, int offset = 0) => Totp.CodeOf(secret, Totp.StepOf(_factory.Time.GetUtcNow()) + offset);
 
     private void NextStep() => _factory.Time.Advance(TimeSpan.FromSeconds(61));

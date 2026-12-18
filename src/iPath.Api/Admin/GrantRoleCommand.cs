@@ -9,7 +9,7 @@ public sealed class GrantRoleInput : NetCoreInput
     [Description("The email address of the account")]
     public string Email { get; set; } = string.Empty;
 
-    [Description("Admin or Developer")]
+    [Description("Admin, Developer or QuestionnaireAdmin")]
     public string Role { get; set; } = string.Empty;
 
     [Description("Who grants it, for the audit entry; defaults to the operating system user")]
@@ -23,7 +23,7 @@ public sealed class GrantRoleInput : NetCoreInput
 // grants the role from the server's shell. Legacy id 1 never becomes admin by itself (A4 decision Q4).
 //   dotnet run --project src/iPath.Api -- grant-role someone@example.org Admin [--by <name>] [--force]
 // Exit code 0: granted, or the account already has the role. 1: anything else, with the reason on the console.
-[Description("Grants the global role Admin or Developer to an account (audited as system/CLI)", Name = "grant-role")]
+[Description("Grants the global role Admin, Developer or QuestionnaireAdmin to an account (audited as system/CLI)", Name = "grant-role")]
 public sealed class GrantRoleCommand : JasperFxAsyncCommand<GrantRoleInput>
 {
     public override async Task<bool> Execute(GrantRoleInput input)
@@ -46,7 +46,7 @@ public sealed class GrantRoleCommand : JasperFxAsyncCommand<GrantRoleInput>
         {
             RoleBootstrapOutcome.Granted => $"Granted {input.Role}.",
             RoleBootstrapOutcome.AlreadyInRole => $"The account already has the role {input.Role}; nothing changed.",
-            RoleBootstrapOutcome.UnknownRole => "Unknown role: use Admin or Developer.",
+            RoleBootstrapOutcome.UnknownRole => "Unknown role: use Admin, Developer or QuestionnaireAdmin.",
             RoleBootstrapOutcome.CannotSignIn =>
                 "The account cannot sign in (banned, disabled, locked, or its address is unconfirmed); nothing changed. Add --force to grant anyway.",
             RoleBootstrapOutcome.ConcurrentChange => "The account was changed at the same time on every attempt; nothing changed. Run the command again.",
