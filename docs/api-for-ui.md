@@ -23,7 +23,7 @@ applications, approval, terms). P1a adds groups, the case read side, comments an
   `Account.Disabled`, `Account.EmailNotConfirmed` or `Account.LockedByAdmin`. An account that must still accept the general terms
   (imported, or created through Google) gets **`403 Account.TermsRequired`** on every signed-in call except the four in §6.4.
 - **How roles are checked:** endpoints only require login; each handler decides from the database. The UI may hide screens using `/me`:
-  - `account.roles` contains `Admin` or `Developer` for those global roles;
+  - `account.roles` contains `Admin`, `Developer` or `QuestionnaireAdmin` (QROLE1) for those global roles;
   - `memberships[].role == "Admin"` for a community admin.
 
   The UI must still handle a 403 everywhere.
@@ -257,7 +257,7 @@ New-case mails now include the case description and the title by default; switch
   | Command | Call |
   |---|---|
   | lock / unlock | `POST /lock`, `POST /unlock` |
-  | grant / revoke a role | `PUT` / `DELETE /roles/{Admin\|Developer}` |
+  | grant / revoke a role | `PUT` / `DELETE /roles/{Admin\|Developer\|QuestionnaireAdmin}` |
   | change username | `PUT /username {userName}` |
   | change email | `PUT /email {email}` (another person's; a sensitive function like set-password: `403 Admin.TwoFactorRequired` / `Admin.TwoFactorStepUpRequired` for every target; for the admin's own account `409 Account.OwnEmailViaProfile`: use the Security page) |
   | reactivate with a new email | `POST /reactivate {email}` |
@@ -842,8 +842,11 @@ same way (doc 26); the server checks every call anyway.
 
 ## 7b. Questionnaires (built: Q1)
 
-System admins only (`Permission.ManageQuestionnaires`): every other caller gets `403 Authorization.Forbidden` before the questionnaire is
-looked at, so only an admin can get `404 Questionnaire.NotFound`. Questionnaires are FHIR R4 `Questionnaire` resources made outside iPath and
+System admins and questionnaire admins only (`Permission.ManageQuestionnaires`): every other caller gets `403 Authorization.Forbidden` before the questionnaire is
+looked at, so only they can get `404 Questionnaire.NotFound`. QROLE1: the global role `QuestionnaireAdmin` gives these calls and nothing else (no cases,
+communities, groups, users, feedback, event log or settings). A questionnaire admin who is no system admin needs 2FA for **every** call here: `403 Admin.TwoFactorRequired`
+(not set up; the profile's Security page sets it up) or `403 Admin.TwoFactorStepUpRequired` (no code yet in this session), the same answers and the same set-up and
+verify calls as a system admin's sensitive functions (§7p). Granting and revoking the role is like the Developer role: no code needed from the granting admin. Questionnaires are FHIR R4 `Questionnaire` resources made outside iPath and
 uploaded as `.json`. One row per FHIR id; **settings are not versioned**; **only an upload creates a version**.
 
 - **Uploads** are `multipart/form-data` with one file part, capped by `Questionnaires:MaxUploadBytes` (2 MB). The file is checked: valid JSON
@@ -1575,7 +1578,7 @@ Creating a token stays with the system admins (`POST /api/admin/api-tokens`, ste
 ## 7p. Two-factor authentication for system admins (built: ADMIN2FA1)
 
 Authenticator-app codes (RFC 6238; any app) for **system admins**, and one code **per session** to unlock the sensitive admin functions. The sign-in does not change. Design, threat and limits: `docs/design/admin-2fa.md`.
-All routes are for a signed-in system admin's **own** account (any other signed-in caller: `403 Authorization.Forbidden`), cookie sessions only (no device or API token scope). Secrets and recovery codes come with `Cache-Control: no-store`.
+All routes are for a signed-in system admin's or questionnaire admin's (QROLE1, §7b) **own** account (any other signed-in caller: `403 Authorization.Forbidden`), cookie sessions only (no device or API token scope). Secrets and recovery codes come with `Cache-Control: no-store`.
 
 | Call | Body | Answer |
 |---|---|---|

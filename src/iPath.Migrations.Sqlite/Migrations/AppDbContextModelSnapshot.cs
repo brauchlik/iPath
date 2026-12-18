@@ -16,7 +16,7 @@ namespace iPath.Migrations.Sqlite.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
@@ -81,6 +81,13 @@ namespace iPath.Migrations.Sqlite.Migrations
                             ConcurrencyStamp = "0199a9c0-0000-7000-8000-000000000003",
                             Name = "Developer",
                             NormalizedName = "DEVELOPER"
+                        },
+                        new
+                        {
+                            Id = new Guid("0199a9c0-0000-7000-8000-000000000004"),
+                            ConcurrencyStamp = "0199a9c0-0000-7000-8000-000000000004",
+                            Name = "QuestionnaireAdmin",
+                            NormalizedName = "QUESTIONNAIREADMIN"
                         });
                 });
 

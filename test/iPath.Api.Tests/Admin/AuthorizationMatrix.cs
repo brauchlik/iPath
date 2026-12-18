@@ -24,6 +24,9 @@ public enum MatrixActor
 
     // Both global roles (P1b: the legacy import needs both).
     DeveloperAdmin,
+
+    // QROLE1: global role QuestionnaireAdmin only (no community, no other role): the questionnaires and nothing else.
+    QuestionnaireAdmin,
 }
 
 [Flags]
@@ -61,6 +64,9 @@ public enum Allowed
 
     // Admin P1: whoever may not is told "not found", never 403 (a person's full profile: nobody learns that it exists).
     HiddenFromOthers = 2048,
+
+    // QROLE1: the global role QuestionnaireAdmin (Permission.ManageQuestionnaires).
+    QuestionnaireAdmin = 4096,
 }
 
 // The authorization matrix of A5 (extended in A6 and P1a): every endpoint of the sprints (and the mail queue), who may call it, and what a
@@ -213,15 +219,15 @@ public static class AuthorizationMatrix
         ["legacy.runs"] = new("GET", "/api/dev/legacy-import/runs", Allowed.DeveloperAndAdmin, HttpStatusCode.OK, HasTarget: false),
         ["legacy.run"] = new("GET", "/api/dev/legacy-import/runs/{run}", Allowed.DeveloperAndAdmin, HttpStatusCode.OK),
 
-        // Q1: questionnaires, system admins only. {questionnaire}: an existing one; the version upload carries a file with its FHIR id.
-        ["questionnaires.list"] = new("GET", "/api/admin/questionnaires", Allowed.SystemAdmin, HttpStatusCode.OK, HasTarget: false),
-        ["questionnaires.create"] = new("POST", "/api/admin/questionnaires", Allowed.SystemAdmin, HttpStatusCode.Created, HasTarget: false),
-        ["questionnaires.get"] = new("GET", "/api/admin/questionnaires/{questionnaire}", Allowed.SystemAdmin, HttpStatusCode.OK),
-        ["questionnaires.settings"] = new("PUT", "/api/admin/questionnaires/{questionnaire}/settings", Allowed.SystemAdmin, HttpStatusCode.OK),
-        ["questionnaires.active"] = new("PUT", "/api/admin/questionnaires/{questionnaire}/active", Allowed.SystemAdmin, HttpStatusCode.OK),
-        ["questionnaires.versions"] = new("GET", "/api/admin/questionnaires/{questionnaire}/versions", Allowed.SystemAdmin, HttpStatusCode.OK),
-        ["questionnaires.version.add"] = new("POST", "/api/admin/questionnaires/{questionnaire}/versions", Allowed.SystemAdmin, HttpStatusCode.Created),
-        ["questionnaires.download"] = new("GET", "/api/admin/questionnaires/{questionnaire}/download", Allowed.SystemAdmin, HttpStatusCode.OK),
+        // Q1: questionnaires, system admins only; QROLE1: and questionnaire admins. {questionnaire}: an existing one; the version upload carries a file with its FHIR id.
+        ["questionnaires.list"] = new("GET", "/api/admin/questionnaires", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK, HasTarget: false),
+        ["questionnaires.create"] = new("POST", "/api/admin/questionnaires", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.Created, HasTarget: false),
+        ["questionnaires.get"] = new("GET", "/api/admin/questionnaires/{questionnaire}", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK),
+        ["questionnaires.settings"] = new("PUT", "/api/admin/questionnaires/{questionnaire}/settings", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK),
+        ["questionnaires.active"] = new("PUT", "/api/admin/questionnaires/{questionnaire}/active", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK),
+        ["questionnaires.versions"] = new("GET", "/api/admin/questionnaires/{questionnaire}/versions", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK),
+        ["questionnaires.version.add"] = new("POST", "/api/admin/questionnaires/{questionnaire}/versions", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.Created),
+        ["questionnaires.download"] = new("GET", "/api/admin/questionnaires/{questionnaire}/download", Allowed.SystemAdmin | Allowed.QuestionnaireAdmin, HttpStatusCode.OK),
 
         // TOKEN1: API tokens, system admins only. {apitoken}: an existing token (of another account; any system admin may revoke any).
         ["apitokens.scopes"] = new("GET", "/api/admin/api-tokens/scopes", Allowed.SystemAdmin, HttpStatusCode.OK, HasTarget: false),
@@ -756,6 +762,7 @@ public static class AuthorizationMatrix
             || (actor == MatrixActor.CommunityAdminOwn && entry.Allowed.HasFlag(Allowed.CommunityAdmin))
             || (actor is MatrixActor.CommunityAdminOwn or MatrixActor.CommunityAdminOther && entry.Allowed.HasFlag(Allowed.AnyCommunityAdmin))
             || (actor == MatrixActor.Developer && entry.Allowed.HasFlag(Allowed.Developer))
+            || (actor == MatrixActor.QuestionnaireAdmin && entry.Allowed.HasFlag(Allowed.QuestionnaireAdmin))
             || (actor == MatrixActor.DeveloperAdmin
                 && (entry.Allowed & (Allowed.SystemAdmin | Allowed.Developer | Allowed.DeveloperAndAdmin | Allowed.ContentReader)) != 0)
             || (actor is MatrixActor.CommunityMember or MatrixActor.CommunityAdminOwn or MatrixActor.SystemAdmin
@@ -838,7 +845,17 @@ public static class AuthorizationMatrix
     // with the right and a wrong admin (high, but not the one the rule names). Another actor stays only where it carries a rule
     // of its own on that endpoint. Dropped: DeveloperAdmin except on the legacy import (its Admin role is the SystemAdmin check),
     // and the plain User where a community member and a foreign admin are kept (both are refused wherever User is).
+    //
+    // QROLE1: the questionnaire admin is added to every endpoint that is not open to every signed-in caller, so the matrix shows the expected
+    // deny (403, or 404 where content is hidden) everywhere except the questionnaires (AccessRulesQuestionnaireAdminTests covers every Permission).
     public static IReadOnlyList<MatrixActor> ActorsFor(string endpoint)
+    {
+        var actors = RuleActorsFor(endpoint);
+        var allowed = Endpoints[endpoint].Allowed;
+        return allowed.HasFlag(Allowed.Anonymous) || allowed == Allowed.AnySignedIn ? actors : [.. actors, MatrixActor.QuestionnaireAdmin];
+    }
+
+    private static IReadOnlyList<MatrixActor> RuleActorsFor(string endpoint)
     {
         var allowed = Endpoints[endpoint].Allowed;
         if (allowed.HasFlag(Allowed.Anonymous))
@@ -934,7 +951,9 @@ public static class AuthorizationMatrix
         var data = new TheoryData<string, MatrixActor>();
         foreach (var endpoint in endpoints.Where(e => Endpoints[e].HasTarget))
         {
-            foreach (var actor in ActorsFor(endpoint).Where(a => a != MatrixActor.Anonymous))
+            // QROLE1: a refused questionnaire admin answers the same with a missing target (the 403 comes first); only where it is allowed.
+            foreach (var actor in ActorsFor(endpoint).Where(a => a != MatrixActor.Anonymous
+                && (a != MatrixActor.QuestionnaireAdmin || Endpoints[endpoint].Allowed.HasFlag(Allowed.QuestionnaireAdmin))))
             {
                 data.Add(endpoint, actor);
             }

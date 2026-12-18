@@ -1,12 +1,13 @@
 namespace iPath.Application.Accounts;
 
-// The global roles. Admin and Developer are independent: neither implies the other. Community roles are not Identity
-// roles.
+// The global roles. Admin, Developer and QuestionnaireAdmin are independent: none implies another. Community roles are not
+// Identity roles. QROLE1: QuestionnaireAdmin maintains the questionnaires (Permission.ManageQuestionnaires) and nothing else.
 public static class Roles
 {
     public const string User = "User";
     public const string Admin = "Admin";
     public const string Developer = "Developer";
+    public const string QuestionnaireAdmin = "QuestionnaireAdmin";
 }
 
 // How an account was registered, as the audit entry names it. Google registrations name the provider.

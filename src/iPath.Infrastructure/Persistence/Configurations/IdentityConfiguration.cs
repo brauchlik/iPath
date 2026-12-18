@@ -16,6 +16,7 @@ internal static class IdentityModel
         Role(new Guid("0199a9c0-0000-7000-8000-000000000001"), Roles.User),
         Role(new Guid("0199a9c0-0000-7000-8000-000000000002"), Roles.Admin),
         Role(new Guid("0199a9c0-0000-7000-8000-000000000003"), Roles.Developer),
+        Role(new Guid("0199a9c0-0000-7000-8000-000000000004"), Roles.QuestionnaireAdmin),
     ];
 
     public static void Configure(ModelBuilder modelBuilder, bool snakeCase)

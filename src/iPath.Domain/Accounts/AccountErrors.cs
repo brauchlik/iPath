@@ -102,7 +102,7 @@ public static class AccountErrors
         $"A reason has at most {AccountRules.ReasonMaxLength} characters.");
 
     public static readonly Error UnknownRole =
-        Error.Validation("Account.UnknownRole", "Role", "Only the roles Admin and Developer can be granted or revoked.");
+        Error.Validation("Account.UnknownRole", "Role", "Only the roles Admin, Developer and QuestionnaireAdmin can be granted or revoked.");
 
     public static readonly Error LastAdmin = Error.Conflict(
         "Account.LastAdmin",

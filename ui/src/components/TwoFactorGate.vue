@@ -6,12 +6,15 @@ import { gateTwoFactor, type TwoFactorGate } from '../account/stepUp';
 // ADMIN2FA2: wraps an admin screen that is one sensitive form (outgoing mail, a sign-in provider). When it opens it asks the 2FA status:
 // not set up -> a short notice with the link to the profile, no form; set up but no code yet in this session -> the code dialog first, no form
 // when it is cancelled (a button asks again); otherwise the form (the slot) is shown. The server still guards every save.
+// QROLE1: 'open' tells a parent that shows its screen itself (QuestionnaireGate) that the code is there.
+const emit = defineEmits<{ open: [] }>();
 const { t } = useI18n();
 const state = ref<TwoFactorGate | 'checking'>('checking');
 
 async function check() {
   state.value = 'checking';
   state.value = await gateTwoFactor();
+  if (state.value === 'open') emit('open');
 }
 
 onMounted(check);

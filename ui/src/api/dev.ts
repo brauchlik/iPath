@@ -49,7 +49,7 @@ export interface MailQueueItem {
   finishedOn: string | null;
 }
 
-export type ManagedRole = 'Admin' | 'Developer';
+export type ManagedRole = 'Admin' | 'Developer' | 'QuestionnaireAdmin';
 
 export const getSettings = () => request<{ defaultCommunityId: string | null }>('GET', '/api/admin/settings');
 

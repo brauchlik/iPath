@@ -79,7 +79,7 @@ public static class UnlockUserHandler
     }
 }
 
-// Role: Admin or Developer; the User role every account has is not managed here.
+// Role: Admin, Developer or QuestionnaireAdmin; the User role every account has is not managed here.
 public sealed record GrantRole(Guid UserId, string? Role);
 
 public static class GrantRoleHandler
@@ -94,7 +94,7 @@ public static class GrantRoleHandler
         IOperationClock clock,
         CancellationToken ct)
     {
-        // ADMIN2FA1: appointing a system admin is a sensitive function (the Developer role is not).
+        // ADMIN2FA1: appointing a system admin is a sensitive function (the Developer role is not; QROLE1: nor is QuestionnaireAdmin, like Developer).
         var target = await AdminTarget.FindAsync(authorizer, users, command.UserId, ct, AdminGuard.ManagedRole(command.Role) == Roles.Admin ? stepUp : null);
         if (target.IsFailure)
         {
@@ -172,6 +172,12 @@ public static class RevokeRoleHandler
             await ApiTokenRevocation.RevokeAllAsync(db, user.Id, ApiTokenRevokeReasons.RoleRemoved, ApiTokenRevokeReasons.CreatorRoleRemoved, currentUser.UserId, clock.UtcNow, ct);
 
             // ADMIN2FA1: the verified sessions of the account end with the role; a later grant starts from a fresh code.
+            twoFactorSessions.EndAllOf(user.Id);
+        }
+
+        // QROLE1: the questionnaire admin's code counts for that role only; an account that is still a system admin keeps its sessions.
+        if (role == Roles.QuestionnaireAdmin && !await users.IsInRoleAsync(user, Roles.Admin))
+        {
             twoFactorSessions.EndAllOf(user.Id);
         }
 
@@ -534,6 +540,7 @@ public static class AdminGuard
     public static string? ManagedRole(string? role) =>
         string.Equals(role, Roles.Admin, StringComparison.OrdinalIgnoreCase) ? Roles.Admin
         : string.Equals(role, Roles.Developer, StringComparison.OrdinalIgnoreCase) ? Roles.Developer
+        : string.Equals(role, Roles.QuestionnaireAdmin, StringComparison.OrdinalIgnoreCase) ? Roles.QuestionnaireAdmin
         : null;
 
     // Default (A5 brief): the last system admin who can still act (User.CanAct, the authorizer's rule) cannot lose that

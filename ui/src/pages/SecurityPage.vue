@@ -8,6 +8,7 @@ import ChangeEmailBlock from '../components/ChangeEmailBlock.vue';
 import ChangePasswordBlock from '../components/ChangePasswordBlock.vue';
 import OwnApiTokensBlock from '../components/OwnApiTokensBlock.vue';
 import TwoFactorBlock from '../components/TwoFactorBlock.vue';
+import { needsTwoFactor } from '../session/adminRoles';
 
 // ACCT1: "Security": the person's own sign-in settings in one place. Change password, (EMAIL3) change email address, two-factor authentication (system admins; the block moved here from
 // the profile), the link to "My devices" and the list of the tokens that act as the person. Every call is the server's to judge.
@@ -44,7 +45,7 @@ watch([() => route?.hash, me], async ([hash, who]) => {
           <h2>{{ t('security.email.title') }}</h2>
           <p class="info">{{ t('security.email.none') }}</p>
         </section>
-        <TwoFactorBlock v-if="me.account.roles.includes('Admin')" />
+        <TwoFactorBlock v-if="needsTwoFactor(me)" />
         <section v-else class="grp" data-testid="security-twofactor-info">
           <h2>{{ t('twoFactor.title') }}</h2>
           <p class="info">{{ t('security.twoFactor.adminsOnly') }}</p>

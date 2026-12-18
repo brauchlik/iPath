@@ -26,7 +26,8 @@ public enum Permission
     // TOKEN1: listing, creating and revoking API tokens (system admin only).
     ManageApiTokens,
 
-    // ADMIN2FA1: the own authenticator app and the code check of the session (system admin only).
+    // ADMIN2FA1: the own authenticator app and the code check of the session (system admin; QROLE1: and the questionnaire admin, whose
+    // role needs 2FA too).
     ManageTwoFactor,
     CreateCommunity,
     ChangeCommunitySlug,
@@ -34,7 +35,8 @@ public enum Permission
     EditGeneralTerms,
     ManageSettings,
 
-    // Q1: the questionnaires of the admin section (list, upload, versions, settings, active).
+    // Q1: the questionnaires of the admin section (list, upload, versions, settings, active). QROLE1: system admin or questionnaire admin; the
+    // questionnaire admin who is no system admin needs a verified 2FA session for every one of these calls (Authorizer.AuthorizeAsync).
     ManageQuestionnaires,
 
     // D1: the draft trash (list, purge).
@@ -98,8 +100,9 @@ public enum Permission
 }
 
 // Who is asking, as the database says now (not as the cookie said at sign-in), so a role change counts from the
-// next request on. AdminOf: the community the request is about, if the caller is one of its admins.
-public sealed record Actor(Guid UserId, bool IsSystemAdmin, bool IsDeveloper, Guid? AdminOf);
+// next request on. AdminOf: the community the request is about, if the caller is one of its admins. IsQuestionnaireAdmin (QROLE1): the
+// global role QuestionnaireAdmin; actors built outside a request (jobs, links, the mail import) leave it false, it gives them nothing.
+public sealed record Actor(Guid UserId, bool IsSystemAdmin, bool IsDeveloper, Guid? AdminOf, bool IsQuestionnaireAdmin = false);
 
 public static class AccessRules
 {
@@ -113,6 +116,9 @@ public static class AccessRules
         // the architect, 7 Nov: feedback is for system admins OR developers (the Developer role of mockup 21). An or, unlike ImportLegacyContent.
         Permission.ManageFeedback or Permission.ViewEventLog or Permission.ViewValueSetStatus => actor.IsSystemAdmin || actor.IsDeveloper,
         Permission.ImportLegacyContent => actor.IsDeveloper && actor.IsSystemAdmin,
+
+        // QROLE1: the questionnaire admin maintains the questionnaires and sets up the own 2FA that role needs; nothing else (the default below).
+        Permission.ManageQuestionnaires or Permission.ManageTwoFactor => actor.IsSystemAdmin || actor.IsQuestionnaireAdmin,
         Permission.EditCommunity or Permission.ManageMembers or Permission.EditCommunityTerms or Permission.ManageApplications
             or Permission.ManageGroups or Permission.EditGroupSettings or Permission.ManageGroupMembers =>
             actor.IsSystemAdmin || (communityId is { } id && actor.AdminOf == id),
@@ -132,12 +138,30 @@ public interface IAuthorizer
     Task<Result<Actor, Error>> AuthorizeGroupAsync(Permission permission, Group group, CancellationToken ct);
 }
 
-public sealed class Authorizer(ICurrentUser currentUser, UserManager<User> users, IAppDbContext db) : IAuthorizer
+public sealed class Authorizer(ICurrentUser currentUser, UserManager<User> users, IAppDbContext db, IAdminStepUp stepUp) : IAuthorizer
 {
     public async Task<Result<Actor, Error>> AuthorizeAsync(Permission permission, Guid? communityId, CancellationToken ct)
     {
         var actor = await ActorAsync(communityId, ct);
-        return actor.IsFailure ? actor : AccessRules.Allows(actor.Value, permission, communityId) ? actor : AccessRules.Forbidden;
+        if (actor.IsFailure)
+        {
+            return actor;
+        }
+
+        if (!AccessRules.Allows(actor.Value, permission, communityId))
+        {
+            return AccessRules.Forbidden;
+        }
+
+        // QROLE1: the questionnaire admin's role needs 2FA like a system admin's sensitive functions (Kurt, 18 Dec): 2FA set up and a code shown
+        // in this session, on every questionnaire call. A system admin keeps the rules of ADMIN2FA1 (the questionnaires are not on its list).
+        if (permission == Permission.ManageQuestionnaires && !actor.Value.IsSystemAdmin
+            && await stepUp.RequireAsync(actor.Value, ct) is { IsFailure: true } refused)
+        {
+            return refused.Error;
+        }
+
+        return actor;
     }
 
     public async Task<Result<Actor, Error>> AuthorizeGroupAsync(Permission permission, Group group, CancellationToken ct)
@@ -180,6 +204,6 @@ public sealed class Authorizer(ICurrentUser currentUser, UserManager<User> users
                 ct)
                 ? communityId
                 : null;
-        return new Actor(user.Id, roles.Contains(Roles.Admin), roles.Contains(Roles.Developer), adminOf);
+        return new Actor(user.Id, roles.Contains(Roles.Admin), roles.Contains(Roles.Developer), adminOf, roles.Contains(Roles.QuestionnaireAdmin));
     }
 }

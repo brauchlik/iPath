@@ -232,6 +232,7 @@ Design: `docs/design/admin-2fa.md`.
 * The secret is protected with the data protection key ring in the database; a dump of the database holds both (keep dumps mode 0600, section 6).
 * **An admin lost the phone.** With a recovery code they can sign in and verify, then set up again in the profile (needs the password and a code; a recovery code works). Without one, on the server (run as `create-admin`, section 4):
   `admin reset-2fa <email-or-user-name> [--by <name>]` clears the app and the recovery codes (audited as `TwoFactorDisabled` via CLI with the operator, the owner is mailed); the admin signs in and sets it up again. An account without a local password (Google only) must set one first through "forgot password".
+* **Questionnaire admins (QROLE1).** The global role `QuestionnaireAdmin` maintains the questionnaires (upload, versions, settings, active) and nothing else. A system admin grants it in Administration > Users, or on the server: `grant-role someone@example.org QuestionnaireAdmin [--by <name>]` (run as `create-admin`, section 4). The role needs an authenticator app like a system admin: without one, and without a code in the session, every questionnaire call is refused. `admin reset-2fa` works for them too.
 * **The only admin lost the phone and the recovery codes.** The same command from the server's shell; it works while nobody can sign in. Without shell access to the server there is no other way: that is the point.
 
 ## 5. Update and rollback  [UNTESTED]

@@ -246,6 +246,34 @@ public abstract class AdminUserTests(ApiFactory factory)
                 (adminAccount.Id.ToString(), "RoleRevoked", "{\"Role\":\"Admin\"}")]);
     }
 
+    // QROLE1: the questionnaire admin role is granted and revoked like Developer (no code asked, audited the same); it opens the questionnaires
+    // (200) and nothing else the plain user did not have (users, feedback, settings stay 403).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task GrantAndRevokeQuestionnaireAdmin_Audited_OpensOnlyTheQuestionnaires()
+    {
+        const string list = "/api/admin/questionnaires?page=1&pageSize=5";
+        var (admin, adminAccount) = await AdminAsync();
+        var (browser, account) = await _factory.SignedInClientAsync("qadmin", Ct);
+        (await browser.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        await admin.PutAsync($"/api/admin/users/{account.Id}/roles/questionnaireadmin", null, Ct).ShouldBeAsync(HttpStatusCode.NoContent);
+
+        (await _factory.RolesOfAsync(account.Id, Ct)).Should().Contain(Roles.QuestionnaireAdmin);
+        (await browser.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await browser.PostAsJsonAsync("/api/admin/users/search", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await browser.GetAsync("/api/admin/settings", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await browser.PostAsJsonAsync("/api/admin/feedback/search", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        await admin.DeleteAsync($"/api/admin/users/{account.Id}/roles/QuestionnaireAdmin", Ct).ShouldBeAsync(HttpStatusCode.NoContent);
+
+        (await browser.GetAsync(list, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _factory.AuditOfAsync(account.Id, Ct)).Where(e => e.Action.StartsWith("Role", StringComparison.Ordinal))
+            .Select(e => (e.UserId, e.Action, e.Payload))
+            .Should().BeEquivalentTo([
+                (adminAccount.Id.ToString(), "RoleGranted", "{\"Role\":\"QuestionnaireAdmin\"}"),
+                (adminAccount.Id.ToString(), "RoleRevoked", "{\"Role\":\"QuestionnaireAdmin\"}")]);
+    }
+
     // Attacker variation: changing your own role. Without the system admin's right it is refused like any other role
     // change, for any role and any spelling of the path.
     [Theory(Timeout = TestTimeouts.Flow)]

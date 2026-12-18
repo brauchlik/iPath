@@ -16,11 +16,12 @@ public abstract class RoleBootstrapTests(ApiFactory factory)
     [Theory(Timeout = TestTimeouts.Flow)]
     [InlineData("Admin", false)]
     [InlineData("developer", true)]
+    [InlineData("QuestionnaireAdmin", false)]
     public async Task Grant_ExistingAccountInAnyCase_GrantedAndAuditedAsSystemViaCli(string role, bool upperCaseEmail)
     {
         var account = await _factory.CreateAccountAsync("bootstrap", Ct, password: null);
         var now = _factory.Time.GetUtcNow();
-        var expectedRole = role == "Admin" ? Roles.Admin : Roles.Developer;
+        var expectedRole = role == "Admin" ? Roles.Admin : role == "QuestionnaireAdmin" ? Roles.QuestionnaireAdmin : Roles.Developer;
 
         var outcome = await GrantAsync(upperCaseEmail ? account.Email.ToUpperInvariant() : account.Email, role);
 
