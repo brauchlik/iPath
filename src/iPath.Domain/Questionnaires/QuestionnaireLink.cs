@@ -1,3 +1,4 @@
+using System.Text.Json;
 using iPath.Domain.Common;
 
 namespace iPath.Domain.Questionnaires;
@@ -44,6 +45,18 @@ public sealed class CommunityQuestionnaireLink : QuestionnaireLink
     // Narrows the questionnaire's own body sites for this community; null leaves them as they are.
     public string[]? BodySiteFilter { get; private set; }
 
+    // QCOMM1: how the answers read in this community; null (each field on its own) leaves the questionnaire's global setting. The same values on
+    // every row of one (community, questionnaire) pair: SetText writes all of them, a new row copies its siblings' (QuestionnaireText.LinkFor).
+    public QuestionnaireTextMode? TextMode { get; private set; }
+
+    // The templates as JSON text (null: none of its own); read through Templates.
+    private string? TemplatesJson { get; set; }
+
+    public IReadOnlyList<QuestionnaireTextTemplate>? Templates =>
+        TemplatesJson is null ? null : JsonSerializer.Deserialize<List<QuestionnaireTextTemplate>>(TemplatesJson);
+
+    public CommunityTextOverride Text => new(TextMode, Templates);
+
     public static CommunityQuestionnaireLink Create(Guid id, Guid communityId, QuestionnaireUsage usage, CheckedLink link) => new(id, communityId, link, usage);
 
     public void Apply(CheckedLink link)
@@ -51,6 +64,65 @@ public sealed class CommunityQuestionnaireLink : QuestionnaireLink
         Set(link.Priority);
         BodySiteFilter = link.BodySiteFilter;
     }
+
+    // The caller has checked the values (CommunityTextOverride.Check) and records the change on the community.
+    public void SetText(CommunityTextOverride text)
+    {
+        TextMode = text.TextMode;
+        TemplatesJson = text.Templates is { Count: > 0 } templates ? JsonSerializer.Serialize(templates) : null;
+    }
+}
+
+// QCOMM1: a community's own text mode and templates for one questionnaire. Null is "the global setting", each field on its own.
+public sealed record CommunityTextOverride(QuestionnaireTextMode? TextMode, IReadOnlyList<QuestionnaireTextTemplate>? Templates)
+{
+    public static readonly CommunityTextOverride None = new(null, null);
+
+    public bool IsEmpty => TextMode is null && Templates is null;
+
+    // A blank mode is "global"; an empty template list (or one whose texts are all empty) is "global". The templates follow the global rules
+    // (Questionnaire.CleanTemplates: UI languages only, once each, length, clean text).
+    public static Result<CommunityTextOverride, Error> Check(string? textMode, IReadOnlyList<QuestionnaireTemplateInput>? templates)
+    {
+        QuestionnaireTextMode? mode = null;
+        if (!string.IsNullOrWhiteSpace(textMode))
+        {
+            var parsed = Questionnaire.ParseTextMode(textMode);
+            if (parsed.IsFailure)
+            {
+                return parsed.Error;
+            }
+
+            mode = parsed.Value;
+        }
+
+        var cleaned = Questionnaire.CleanTemplates(templates);
+        if (cleaned.IsFailure)
+        {
+            return cleaned.Error;
+        }
+
+        return new CommunityTextOverride(mode, cleaned.Value.Count == 0 ? null : cleaned.Value);
+    }
+
+    public bool SameAs(CommunityTextOverride other) =>
+        TextMode == other.TextMode && (Templates ?? []).SequenceEqual(other.Templates ?? []);
+}
+
+// QCOMM1: the text mode and templates that apply. One function for every place that turns answers into text (case page, comment forms,
+// wizard, new-case mail, the admin preview): the community's value where it has one, else the questionnaire's global one, field by field.
+public sealed record EffectiveQuestionnaireText(QuestionnaireTextMode TextMode, IReadOnlyList<QuestionnaireTextTemplate> Templates);
+
+public static class QuestionnaireText
+{
+    // communityLink: the link row of the community that decides (the case's group's home community); null when it has none for the
+    // questionnaire (the form reached the case another way): then the global setting.
+    public static EffectiveQuestionnaireText EffectiveText(Questionnaire questionnaire, CommunityQuestionnaireLink? communityLink) =>
+        new(communityLink?.TextMode ?? questionnaire.Settings.TextMode, communityLink?.Templates ?? questionnaire.Settings.Templates);
+
+    // The row that carries a pair's values. All rows of the pair hold the same values; the first by usage is taken so the choice is stable.
+    public static CommunityQuestionnaireLink? LinkFor(IEnumerable<CommunityQuestionnaireLink> rowsOfOnePair) =>
+        rowsOfOnePair.OrderBy(l => l.Usage).ThenBy(l => l.Id).FirstOrDefault();
 }
 
 public sealed class GroupQuestionnaireLink : QuestionnaireLink
@@ -186,6 +258,10 @@ public static class QuestionnaireLinkErrors
     public static readonly Error Inactive = Error.Conflict(
         "QuestionnaireLink.Inactive",
         "An inactive questionnaire cannot be newly linked.");
+
+    public static readonly Error NotLinked = Error.Conflict(
+        "QuestionnaireLink.NotLinked",
+        "Link the questionnaire to the community first; its text can only be set for a linked questionnaire.");
 
     public static readonly Error BodySiteInvalid = Error.Validation(
         "QuestionnaireLink.BodySiteInvalid",

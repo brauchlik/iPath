@@ -1,6 +1,7 @@
 using iPath.Application.Abstractions;
 using iPath.Application.Authorization;
 using iPath.Application.Groups;
+using iPath.Application.Questionnaires;
 using iPath.Domain.Common;
 using iPath.Domain.Communities;
 using iPath.Domain.Groups;
@@ -131,15 +132,20 @@ public static class GetGroupGeneralFormHandler
             .Where(q => q.Id == formId && q.Active)
             .Join(db.QuestionnaireVersions.Where(v => v.Status == QuestionnaireVersionStatus.Active), q => q.Id, v => v.QuestionnaireId, (q, v) => new { Questionnaire = q, Version = v })
             .SingleOrDefaultAsync(ct);
-        return form is null
-            ? (GroupGeneralFormDto?)null
-            : new GroupGeneralFormDto(
-                form.Questionnaire.Id,
-                form.Questionnaire.Name,
-                form.Version.Id,
-                form.Version.Number,
-                form.Questionnaire.Settings.TextMode,
-                form.Questionnaire.Settings.Templates,
-                form.Version.Json);
+        if (form is null)
+        {
+            return (GroupGeneralFormDto?)null;
+        }
+
+        // QCOMM1: the text mode and templates of the group's home community where it has its own.
+        var text = (await CommunityTexts.OfCommunityAsync(db, group.CommunityId, [form.Questionnaire.Id], ct)).For(form.Questionnaire);
+        return new GroupGeneralFormDto(
+            form.Questionnaire.Id,
+            form.Questionnaire.Name,
+            form.Version.Id,
+            form.Version.Number,
+            text.TextMode,
+            text.Templates,
+            form.Version.Json);
     }
 }

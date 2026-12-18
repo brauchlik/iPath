@@ -307,7 +307,7 @@ internal static class CaseReader
             found.Group.BlindOpinions,
             writable,
             forSync ? null : CommentTypes.MorphologyTypes(found.Group, found.Community, writable),
-            forSync ? null : await CommentForms.VersionsAsync(db, responses.Values, ct),
+            forSync ? null : await CommentForms.VersionsAsync(db, found.Group.Id, responses.Values, ct),
             forSync ? null : ValueSetChoiceDto.Of(found.Group, found.Community),
             forSync ? null : await TaskViews.OfCaseAsync(db, users, actor, c, EffectiveTaskSettings.Of(found.Group, found.Community), inGroup, ct),
             CaseFieldSetting.ShowCaseType(found.Group, found.Community),

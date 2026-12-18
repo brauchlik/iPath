@@ -7,6 +7,7 @@ import { getQuestionnaireLinks, putQuestionnaireLinks, type QuestionnaireLinks }
 import { errorMessageKey } from '../account/errorMessages';
 import { chainPuts, changedUsages, draftOf, inputsOf, type LinkDraft } from '../questionnaires/linkDraft';
 import QuestionnaireLinkEditor from '../questionnaires/QuestionnaireLinkEditor.vue';
+import CommunityFormsList from './CommunityFormsList.vue';
 import StickySaveBar from '../components/StickySaveBar.vue';
 import { failText } from './failText';
 import { useUnsavedGuard } from './unsavedChanges';
@@ -32,6 +33,19 @@ const dirty = computed(() => changes.value.length > 0 || generalDirty.value);
 const pending = computed(() => changes.value.length + (generalDirty.value ? 1 : 0));
 const ready = computed(() => state.value !== null && links.value !== null && draft.value !== null);
 useUnsavedGuard(pending);
+
+// QCOMM1: the list of all questionnaires below shares the community's version: a text saved there moves it for the links editor, and a links
+// or General form save here reloads the list (new version, new "linked" state).
+const formsKey = ref(0);
+function moved() {
+  formsKey.value += 1;
+  emit('saved');
+}
+
+function textSaved(version: number) {
+  if (links.value) links.value = { ...links.value, version };
+  emit('saved');
+}
 
 const failureText = (failure: ApiFailure) => (failure.code === 'Conflict.Concurrency' ? t('error.Conflict.Concurrency') : t(errorMessageKey(failure)));
 
@@ -74,7 +88,7 @@ async function save() {
     if (outcome.view) {
       links.value = outcome.view;
       message.value = t('questionnaire.links.partial', { message: message.value });
-      emit('saved');
+      moved();
     }
 
     return;
@@ -82,7 +96,7 @@ async function save() {
 
   if (changes.value.length) {
     saved.push(t('questionnaire.links.saved'));
-    emit('saved');
+    moved();
   }
 
   if (generalDirty.value) {
@@ -98,7 +112,7 @@ async function save() {
     state.value = result.data;
     chosen.value = result.data.questionnaireId;
     saved.push(t('admin.community.gf.saved'));
-    emit('saved');
+    moved();
   }
 
   const fresh = await getQuestionnaireLinks('communities', props.communityId);
@@ -135,6 +149,7 @@ onMounted(load);
       @save="save" @cancel="cancel"
     />
   </form>
+  <div class="panel"><CommunityFormsList :key="formsKey" :community-id="communityId" @saved="textSaved" /></div>
 </template>
 
 <style scoped>

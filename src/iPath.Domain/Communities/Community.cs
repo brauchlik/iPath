@@ -154,6 +154,12 @@ public sealed class Community : AuditableEntity
         Version++;
     }
 
+    public void RecordQuestionnaireText(Guid questionnaireId, CommunityTextOverride text, DateTimeOffset occurredOn)
+    {
+        Raise(new CommunityQuestionnaireTextChanged(Id, questionnaireId, text.TextMode, (text.Templates ?? []).Select(t => t.Language).ToList(), occurredOn));
+        Version++;
+    }
+
     public bool? CommentTypeActive(CommentType type) => Settings.ActiveOf(type);
 
     // K1a: null returns the community to the default (Comment on, the other two off). The caller has checked IsConfigurable.

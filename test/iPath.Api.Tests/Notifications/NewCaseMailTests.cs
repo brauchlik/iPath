@@ -685,6 +685,28 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         text.Should().Contain("Sender's comment\nFree text " + Marker + "-FREE");
     }
 
+    // QCOMM1: the mail reads the form with the community's own text mode and template (here a template the global setting does not have).
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task NewCase_Content_UsesTheCommunitysOwnTemplate()
+    {
+        var s = await SceneAsync("qcomm-mail");
+        var a = await MemberAsync(s, "qcomm-mail-a");
+        var form = await TestQuestionnaires.SeedAsync(_factory, TestQuestionnaires.NewId("qcomm"), Ct);
+        await TestQuestionnaires.LinkToCommunityAsync(_factory, s.Community, form, Domain.Questionnaires.QuestionnaireUsage.CaseDescription, Ct);
+        await _factory.SaveAsync(
+            db => db.CommunityQuestionnaireLinks.Single(l => l.CommunityId == s.Community && l.QuestionnaireId == form)
+                .SetText(Domain.Questionnaires.CommunityTextOverride.Check("Template", [new("en", "Community reads: {g0.q}")]).Value),
+            Ct);
+        var version = await _factory.WithDbContextAsync(db => db.QuestionnaireVersions.AsNoTracking().Where(v => v.QuestionnaireId == form).Select(v => v.Id).SingleAsync(Ct));
+
+        await PublishAsync(
+            s, caseType: "biopsy", site: "C92.0", title: Marker + "-QCOMM", description: "Free " + Marker + "-FREE",
+            beforePublish: caseId => _factory.SaveAsync(db => db.QuestionnaireResponses.Add(QuestionnaireResponse.Create(Guid.CreateVersion7(), caseId, form, version, ResponseJson("own answer"))), Ct));
+
+        var m = await MessageMatchingAsync(a, x => x.Contains(Marker + "-QCOMM", StringComparison.Ordinal), "the case's mail");
+        m.Text.ReplaceLineEndings("\n").Should().Contain("Community reads: own answer").And.NotContain("Question 0:");
+    }
+
     // Community off overrides the user's on; user off with the community on is the short mail; the user's own choice per group beats the profile default; a community that
     // switches content off keeps the user's option (ignored, not deleted) and it counts again when the community switches it on.
     [Fact(Timeout = TestTimeouts.Flow)]

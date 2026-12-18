@@ -2489,6 +2489,13 @@ namespace iPath.Migrations.Sqlite.Migrations
                     b.Property<Guid>("QuestionnaireId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TemplatesJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TextMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Usage")
                         .IsRequired()
                         .HasMaxLength(30)

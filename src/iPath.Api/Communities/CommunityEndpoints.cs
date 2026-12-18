@@ -7,6 +7,7 @@ using iPath.Application.Communities;
 using iPath.Application.TaskAssignments;
 using iPath.Application.Questionnaires;
 using iPath.Domain.Common;
+using iPath.Domain.Questionnaires;
 using Microsoft.AspNetCore.Identity;
 using Wolverine;
 
@@ -18,6 +19,9 @@ public sealed record GeneralFormRequest(Guid? QuestionnaireId);
 
 // QL1: the whole new list of one usage, in offer order, and the settings version the editor loaded.
 public sealed record QuestionnaireLinksRequest(int? Version, string? Usage, IReadOnlyList<QuestionnaireLinkInput>? Links);
+
+// QCOMM1: the community's own text mode and templates of one linked questionnaire (blank mode, empty templates: the global setting).
+public sealed record CommunityQuestionnaireTextRequest(int? Version, string? TextMode, IReadOnlyList<QuestionnaireTemplateInput>? Templates);
 
 public sealed record EditCommunityRequest
 {
@@ -150,6 +154,31 @@ public static class CommunityEndpoints
                     .ToHttpResult(TypedResults.Ok))
             .AllowedForTokens(ApiScopes.CommunityQuestionnairesWrite)
             .Produces<QuestionnaireLinksDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        // QCOMM1: every active questionnaire for the community's admins (read only), the preview of one, and the community's own text of a linked one.
+        group.MapGet("/{id:guid}/questionnaires", async (Guid id, IMessageBus bus, CancellationToken ct) =>
+                (await bus.InvokeAsync<Result<CommunityQuestionnairesDto, Error>>(new ListCommunityQuestionnaires(id), ct)).ToHttpResult(TypedResults.Ok))
+            .AllowedForTokens(ApiScopes.CommunityQuestionnairesRead)
+            .Produces<CommunityQuestionnairesDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id:guid}/questionnaires/{questionnaireId:guid}", async (Guid id, Guid questionnaireId, IMessageBus bus, CancellationToken ct) =>
+                (await bus.InvokeAsync<Result<CommunityQuestionnaireDto, Error>>(new GetCommunityQuestionnaire(id, questionnaireId), ct)).ToHttpResult(TypedResults.Ok))
+            .AllowedForTokens(ApiScopes.CommunityQuestionnairesRead)
+            .Produces<CommunityQuestionnaireDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id:guid}/questionnaire-links/{questionnaireId:guid}/text", async (Guid id, Guid questionnaireId, CommunityQuestionnaireTextRequest request, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
+                (await gate.RunAsync(CommunityKey(id), () => bus.InvokeAsync<Result<CommunityQuestionnaireDto, Error>>(new SetCommunityQuestionnaireText(id, questionnaireId, request.Version, request.TextMode, request.Templates), ct), ct))
+                    .ToHttpResult(TypedResults.Ok))
+            .AllowedForTokens(ApiScopes.CommunityQuestionnairesWrite)
+            .Produces<CommunityQuestionnaireDto>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

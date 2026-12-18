@@ -12,7 +12,7 @@ internal sealed class AssistFormSource(IAppDbContext db, Group group) : IAssistF
     public async Task<IReadOnlyList<FormCandidate>> ForSiteAsync(string? site, CancellationToken ct)
     {
         var match = await FormMatching.ForSiteAsync(db, group.Id, site, QuestionnaireUsage.CaseDescription, ct);
-        var offers = await FormMatching.OffersAsync(db, match, ct);
+        var offers = await FormMatching.OffersAsync(db, group.Id, match, ct);
         var sites = match.Forms.ToDictionary(f => f.Questionnaire.Id, f => f.Questionnaire.Settings.BodySites);
         if (offers.Count == 0)
         {
