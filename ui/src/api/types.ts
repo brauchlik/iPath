@@ -120,6 +120,10 @@ export interface GroupDetails extends GroupSummary {
   caseAssistSetting?: { on: boolean; model: string | null };
   // WSI1 (api-for-ui.md section 7y): Slide Scan upload: the group's own value (null: as the community) and the value that counts.
   slideScan?: { own: boolean | null; effective: boolean; community: boolean };
+  // CFIELD1 (api-for-ui.md section 7y2): whether the wizard and case edit offer a case type / a subtitle (effective values, already resolved; absent = shown), and the group's own switches for the settings page.
+  showCaseType?: boolean;
+  showSubtitle?: boolean;
+  caseFields?: { showCaseType: { own: boolean | null; effective: boolean; community: boolean }; showSubtitle: { own: boolean | null; effective: boolean; community: boolean } };
   // X12: the version this page was loaded with; the next save carries it (409 Conflict.Concurrency when someone saved in between).
   version: number;
 }
@@ -241,7 +245,7 @@ export interface ValueSetChoice {
 }
 
 // What the group's settings panel saves (and hands back to the page that shows it).
-export type GroupSettingsValues = Pick<GroupDetails, 'name' | 'description' | 'blindOpinions' | 'caseTemplate' | 'caseTypes' | 'commentTypes' | 'valueSets' | 'tasks' | 'caseAssistSetting' | 'slideScan' | 'version'>;
+export type GroupSettingsValues = Pick<GroupDetails, 'name' | 'description' | 'blindOpinions' | 'caseTemplate' | 'caseTypes' | 'commentTypes' | 'valueSets' | 'tasks' | 'caseAssistSetting' | 'slideScan' | 'caseFields' | 'version'>;
 
 // api-for-ui.md §7.11: a business card only. Profile fields the person left empty are null.
 export interface PersonCard {
@@ -552,6 +556,9 @@ export interface CaseDetails {
   groupBlindOpinions: BlindOpinionsMode;
   // TASK1a: the task state of a published case (absent in the phone's sync).
   tasks?: CaseTasks;
+  // CFIELD1: whether the group offers a case type / a subtitle in the wizard and case edit (absent = shown). A saved value is shown in the case view either way.
+  showCaseType?: boolean;
+  showSubtitle?: boolean;
 }
 
 // What the caller may do with the case (api-for-ui.md §7.9); the server checks every call anyway.

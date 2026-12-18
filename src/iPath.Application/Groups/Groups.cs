@@ -41,6 +41,7 @@ public sealed record GroupListItemDto(
 // short text of the group's block. BlindOpinions: Never, Optional or Default (what the wizard offers and pre-fills). CaseTemplate: W1, the
 // group's template for the free text (null: none). HasGeneralForm: the home community links a General form (the form itself: GET .../general-form).
 // CaseTypes (W2): the case-type chips of the wizard (empty: none).
+// ShowCaseType, ShowSubtitle (CFIELD1): the effective values (group override, else community) the wizard and the mobile app go by; CaseFields: the group's own values for the settings page.
 public sealed record GroupDto(
     Guid Id,
     string Name,
@@ -63,7 +64,10 @@ public sealed record GroupDto(
     TaskSettingsDto? Tasks = null,
     bool CaseAssist = false,
     CaseAssistSettingDto? CaseAssistSetting = null,
-    SlideScanSettingDto? SlideScan = null);
+    SlideScanSettingDto? SlideScan = null,
+    bool ShowCaseType = true,
+    bool ShowSubtitle = true,
+    CaseFieldSettingsDto? CaseFields = null);
 
 // AI1a: the group's own case assist settings (a null Model takes the system's choice). CaseAssist on GroupDto is what counts for the wizard.
 public sealed record CaseAssistSettingDto(bool On, string? Model);
@@ -265,7 +269,10 @@ internal static class GroupDetails
             TaskSettingsDto.Of(group, community),
             caseAssist,
             new CaseAssistSettingDto(group.CaseAssist, group.CaseAssistModel),
-            SlideScanSettingDto.Of(group, community));
+            SlideScanSettingDto.Of(group, community),
+            CaseFieldSetting.ShowCaseType(group, community),
+            CaseFieldSetting.ShowSubtitle(group, community),
+            CaseFieldSettingsDto.Of(group, community));
     }
 
     private static Task<int> MemberCountAsync(IAppDbContext db, Group group, CancellationToken ct) => EffectiveMembers.MemberCountAsync(db, group.Id, ct);

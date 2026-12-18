@@ -266,6 +266,35 @@ public sealed class Community : AuditableEntity
         Version++;
     }
 
+    // CFIELD1: whether the case wizard and case edit offer a case type and a subtitle; default ON (an absent property reads as on). A group may override each (null = as the community).
+    public bool ShowCaseType => Settings.ShowCaseType ?? true;
+
+    public bool ShowSubtitle => Settings.ShowSubtitle ?? true;
+
+    public void SetShowCaseType(bool on, DateTimeOffset occurredOn)
+    {
+        if (on == ShowCaseType)
+        {
+            return;
+        }
+
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(ShowCaseType), ShowCaseType ? "On" : "Off", on ? "On" : "Off")], occurredOn));
+        Settings = Settings with { ShowCaseType = on };
+        Version++;
+    }
+
+    public void SetShowSubtitle(bool on, DateTimeOffset occurredOn)
+    {
+        if (on == ShowSubtitle)
+        {
+            return;
+        }
+
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(ShowSubtitle), ShowSubtitle ? "On" : "Off", on ? "On" : "Off")], occurredOn));
+        Settings = Settings with { ShowSubtitle = on };
+        Version++;
+    }
+
     // NOTIF2: whether the new-case mail's subject names the body site and the case type; default ON (an absent property reads as on), OFF gives "New case in <group>".
     public bool CaseDetailsInMailSubject => Settings.CaseDetailsInMailSubject ?? true;
 
@@ -509,6 +538,11 @@ public sealed record CommunitySettingsData
 
     // WSI1: whether Slide Scan files (kind Wsi) may be uploaded into the community's groups; a group may override it. An absent property (every row stored before) reads as off.
     public bool SlideScanUpload { get; init; }
+
+    // CFIELD1: null (absent, every row stored before) and true: the wizard and case edit show the case type (the subtitle); false: they do not. Saved values stay and stay visible in the case view.
+    public bool? ShowCaseType { get; init; }
+
+    public bool? ShowSubtitle { get; init; }
 
     // NOTIF2: null (absent, every row stored before) and true: the new-case mail's subject names body site and case type; false: it does not.
     public bool? CaseDetailsInMailSubject { get; init; }

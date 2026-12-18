@@ -383,5 +383,7 @@ public static class SettingsErrors
 
     public static readonly Error SlideScanInvalid = Error.Validation("Settings.SlideScanInvalid", "slideScan", "Slide Scan upload is inherit, on or off.");
 
+    public static readonly Error CaseFieldInvalid = Error.Validation("Settings.CaseFieldInvalid", "caseFields", "Show case type and show subtitle are inherit, on or off.");
+
     public static readonly Error Languages = Error.Validation("Settings.Languages", "activeLanguages", "Active languages are language codes such as de or fr (at most 20).");
 }

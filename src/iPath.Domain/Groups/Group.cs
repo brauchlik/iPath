@@ -385,6 +385,35 @@ public sealed class Group : AuditableEntity
         Version++;
     }
 
+    // CFIELD1: the group's own "show case type" / "show subtitle"; null returns the group to its community's value.
+    public bool? ShowCaseType => Settings.ShowCaseType;
+
+    public bool? ShowSubtitle => Settings.ShowSubtitle;
+
+    public void SetShowCaseType(bool? value, DateTimeOffset occurredOn)
+    {
+        if (value == ShowCaseType)
+        {
+            return;
+        }
+
+        Raise(new GroupCaseFieldChanged(Id, nameof(ShowCaseType), ShowCaseType, value, occurredOn));
+        Settings = Settings with { ShowCaseType = value };
+        Version++;
+    }
+
+    public void SetShowSubtitle(bool? value, DateTimeOffset occurredOn)
+    {
+        if (value == ShowSubtitle)
+        {
+            return;
+        }
+
+        Raise(new GroupCaseFieldChanged(Id, nameof(ShowSubtitle), ShowSubtitle, value, occurredOn));
+        Settings = Settings with { ShowSubtitle = value };
+        Version++;
+    }
+
     // AI1a: case assist is on only where a system admin switched it on for the group; the model is a configured provider's name (null: the system's choice).
     public bool CaseAssist => Settings.CaseAssist;
 
@@ -784,6 +813,11 @@ public sealed record GroupSettingsData
 
     // WSI1: the group's own Slide Scan upload switch; null = as the community (an absent property, every row stored before).
     public bool? SlideScanUpload { get; init; }
+
+    // CFIELD1: the group's own switches; null = as the community (an absent property, every row stored before).
+    public bool? ShowCaseType { get; init; }
+
+    public bool? ShowSubtitle { get; init; }
 
     // AI1a: absent (a row stored before) = off; a null model takes the system's choice.
     public bool CaseAssist { get; init; }

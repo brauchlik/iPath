@@ -103,6 +103,20 @@ const slideScanOptions = computed(() => {
   return mayInherit ? offered : offered.filter((option) => option.value !== 'inherit');
 });
 
+// CFIELD1: show case type / show subtitle of the group: as the community (with what that comes to now), on or off.
+const caseFieldLabelKeys = { showCaseType: 'shell.settings.showCaseType.label', showSubtitle: 'shell.settings.showSubtitle.label' } as const;
+const caseFieldSetting = (field: 'showCaseType' | 'showSubtitle', editable: boolean): SettingDescriptor => {
+  const entry = props.group.caseFields?.[field];
+  return {
+    key: field, label: t(caseFieldLabelKeys[field]), explanation: t('shell.settings.caseField.explain'), control: 'options', value: switchOf(entry?.own), message: messages.value[field], editable, section: 'cases',
+    options: [
+      { value: 'inherit', label: t('shell.settings.caseField.inherit'), explanation: t(entry?.community === false ? 'shell.settings.caseField.hint.inheritOff' : 'shell.settings.caseField.hint.inheritOn') },
+      { value: 'on', label: t('shell.settings.caseField.on'), explanation: t('shell.settings.caseField.hint.on') },
+      { value: 'off', label: t('shell.settings.caseField.off'), explanation: t('shell.settings.caseField.hint.off') },
+    ],
+  };
+};
+
 const optionKeys = {
   Never: ['shell.settings.blind.Never', 'shell.settings.blind.hint.Never'],
   Optional: ['shell.settings.blind.Optional', 'shell.settings.blind.hint.Optional'],
@@ -159,6 +173,8 @@ const settings = computed<SettingDescriptor[]>(() => {
       value: switchOf(props.group.slideScan?.own), message: messages.value.slideScan, editable, section: 'cases',
       options: slideScanOptions.value,
     },
+    caseFieldSetting('showCaseType', editable),
+    caseFieldSetting('showSubtitle', editable),
     valueSetSetting('morphology', editable),
     valueSetSetting('topography', editable),
     ...caseCommentTypes.map((type) => ({
@@ -215,6 +231,8 @@ function requestOf(changes: Record<string, string>): GroupSettingsChanges {
   if (changes.caseAssist !== undefined) body.caseAssist = changes.caseAssist === 'on';
   if (changes.caseAssistModel !== undefined) body.caseAssistModel = changes.caseAssistModel;
   if (changes.slideScan !== undefined) body.slideScan = changes.slideScan as 'inherit' | 'on' | 'off';
+  if (changes.showCaseType !== undefined) body.showCaseType = changes.showCaseType as 'inherit' | 'on' | 'off';
+  if (changes.showSubtitle !== undefined) body.showSubtitle = changes.showSubtitle as 'inherit' | 'on' | 'off';
 
   return body;
 }
