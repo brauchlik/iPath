@@ -511,10 +511,11 @@ internal sealed class RecipientSettings(
         GroupSubscription.EffectiveNewCaseMail(rows.TryGetValue(userId, out var row) ? row.Sources : null, profileNewCaseMail.Contains(userId)).On;
 
     // The e-mail channel of the same event: its own source, the same two filters as the bell (one filter per person and group, shared by both channels).
-    public bool GetsNewCaseMail(Guid userId, string? caseBodySite, string? caseType) =>
+    // CFIELD1: caseTypeShown false (the group hides the case type): there is no case type to filter on, so every case passes the case-type filter.
+    public bool GetsNewCaseMail(Guid userId, string? caseBodySite, string? caseType, bool caseTypeShown = true) =>
         WantsNewCaseMail(userId)
         && BodySiteFilter.Passes(FilterOf(userId), caseBodySite)
-        && CaseTypeFilter.Passes(CaseTypesOf(userId), caseType);
+        && (!caseTypeShown || CaseTypeFilter.Passes(CaseTypesOf(userId), caseType));
 
     // NOTIF4: the person's wish for the description in the mail (the row's own choice, else the profile default, else MailContentDefaults). Only the person's side: the mailer
     // also needs the community's switch, and only ever asks for a person who gets the mail.
@@ -524,10 +525,11 @@ internal sealed class RecipientSettings(
     public string MailLanguageOf(Guid userId) => mailLanguages.GetValueOrDefault(userId) ?? MailLanguages.English;
 
     // F1. NOTIF2: the case-type filter narrows the same event, with the body-site filter.
-    public bool GetsNewCase(Guid userId, string? caseBodySite, string? caseType) =>
+    // CFIELD1: caseTypeShown false (the group hides the case type): the case-type filter lets every case pass.
+    public bool GetsNewCase(Guid userId, string? caseBodySite, string? caseType, bool caseTypeShown = true) =>
         SourcesOf(userId).HasFlag(NotificationSources.NewCase)
         && BodySiteFilter.Passes(FilterOf(userId), caseBodySite)
-        && CaseTypeFilter.Passes(CaseTypesOf(userId), caseType);
+        && (!caseTypeShown || CaseTypeFilter.Passes(CaseTypesOf(userId), caseType));
 
     // F2, F3. The owner's own source is not filtered (deviation 1 of the report): the filter narrows what a person is told about other
     // people's cases, not about their own. The case-type filter does not apply to comments (NOTIF2: comment events stay as they were).

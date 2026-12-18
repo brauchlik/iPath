@@ -134,6 +134,7 @@ public static class DomainEventMappings
         GroupBlindOpinionsChanged e => [Audit(userId, e.OccurredOn, "BlindOpinionsChanged", GroupObjectType, e.GroupId, new { Old = e.Old.ToString(), New = e.New.ToString() })],
         GroupCaseAssistChanged e => [Audit(userId, e.OccurredOn, "CaseAssistChanged", GroupObjectType, e.GroupId, new { e.On, e.Model })],
         CommunitySlideScanSwitchedOn e => [Audit(userId, e.OccurredOn, "SlideScanSwitchedOn", CommunityObjectType, e.CommunityId, new { e.Via, e.Operator })],
+        GroupCaseFieldChanged e => [Audit(userId, e.OccurredOn, "CaseFieldChanged", GroupObjectType, e.GroupId, new { e.Field, e.Old, e.New })],
         GroupSlideScanChanged e => [Audit(userId, e.OccurredOn, "SlideScanChanged", GroupObjectType, e.GroupId, new { e.Old, e.New })],
         GroupTaskSettingsChanged e => [Audit(userId, e.OccurredOn, "TaskSettingsChanged", GroupObjectType, e.GroupId, new { Strategy = e.Strategy?.ToString(), e.TimeoutHours, e.MaxAttempts })],
         CommunityTaskSettingsChanged e => [Audit(userId, e.OccurredOn, "TaskSettingsChanged", CommunityObjectType, e.CommunityId, new { Strategy = e.Strategy?.ToString(), e.TimeoutHours, e.MaxAttempts })],

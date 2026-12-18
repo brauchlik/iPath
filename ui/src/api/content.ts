@@ -152,6 +152,9 @@ export interface GroupSettingsChanges {
   caseAssistModel?: string;
   // WSI1: Slide Scan upload of the group: inherit (as the community), on or off. A moderator may only take it away (inherit or off); on is for the community's admins and system admins.
   slideScan?: 'inherit' | 'on' | 'off';
+  // CFIELD1: show case type / show subtitle of the group: inherit (as the community), on or off.
+  showCaseType?: 'inherit' | 'on' | 'off';
+  showSubtitle?: 'inherit' | 'on' | 'off';
 }
 
 // The server answers the group's own switch as `caseAssist`; GroupDetails keeps that name for the effective flag, so it is renamed here.

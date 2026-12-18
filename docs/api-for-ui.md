@@ -1945,6 +1945,24 @@ Existing slides stay viewable, downloadable, deletable, and keep their tiles. No
 
 **One-time update.** The migration `WSI1SlideScanSettings` (Sqlite and Postgres, one set-based statement) switches the setting **on for every community that already holds at least one stored `Wsi` file in a live case of one of its groups** (a case that is not removed and not in the trash; a `Wsi` document with its file row), and moves the version of those communities' settings. It touches **only a community whose property is still absent**: a value an administrator already set (for example on a database that ran this branch earlier) is never overwritten. Every other existing community, and every new one, starts off. After the update an administrator switches it on for any community that uses slides but held none yet.
 
+## 7y2. Show case type and show subtitle, per community with a group override (built: CFIELD1)
+
+Two switches decide whether the case wizard and the case edit form offer a **case type** and a **subtitle**. Default: on. When one is off the field is not shown when creating or editing a case; the value a case already has stays and is shown in the case view. Only the forms change, not the server: a client that sends a case type or a subtitle anyway (the mobile app, an API client) is not refused and nothing is ignored, cleared or rewritten, and a case created without a case type simply has none (case type was never required). Stored in the settings JSON (no column, no migration; an absent property reads as on / inherit).
+
+**The setting.** Community: on or off. Group: `inherit` (default), `on` or `off`. The group's own value counts, else the community's.
+
+| Where | Call | Notes |
+|---|---|---|
+| Community, read | `GET /api/communities/{id}` | `showCaseType`, `showSubtitle` (`true`/`false`), only for those who may edit the community; `null` for others |
+| Community, write | `PUT /api/communities/{id}` with `showCaseType` and/or `showSubtitle` (`true`/`false`) | the community's one settings request (version rule as everywhere: `409 Conflict.Concurrency`); a field left out is not touched |
+| Group, read (wizard, mobile app) | `GET /api/groups/{id}` | **`showCaseType`, `showSubtitle`: the effective values, already resolved** (booleans, always present); clients do not resolve the inheritance. `caseFields: {showCaseType: {own, effective, community}, showSubtitle: {...}}` is the same for the settings page (`own`: the group's value, `null` inherits; `community`: what inherit comes to) |
+| Group, write | `PUT /api/groups/{id}/settings` with `showCaseType` and/or `showSubtitle`: `"inherit"`, `"on"` or `"off"` | any other text `400 Settings.CaseFieldInvalid` (nothing of the request is saved). Same version rule. Whoever may edit the group settings (moderators included) may set both. The answer carries `caseFields` |
+| Case, read | `GET /api/cases/{id}` | `showCaseType`, `showSubtitle`: the effective values of the case's group, so the edit form needs no second request |
+
+Audit: the community change is an `Edited` entry with the field `ShowCaseType` / `ShowSubtitle` (`On`/`Off`); the group's is `CaseFieldChanged` (field, old, new).
+
+**Notifications.** In a group where the case type is hidden, a person's case-type ("method") filter lets every case pass (there is no case type to filter on); the body-site filter is unchanged. The AI assist input and the mail subjects keep their own rules (a hidden field is just empty).
+
 ## 7z. Developer > Errors: the server's error log (built: ERRLOG1)
 
 The web host stores its **Error and Fatal** log events (and unhandled exceptions of the request pipeline) in the table `ErrorLogEntries`. The page `/dev/errors` ("Developer > Errors" in the sidebar) is for the **Developer role only** (an administrator is not one by being one; the route answers "not found" to everyone else, the endpoints `403` / `401`). Desktop only.

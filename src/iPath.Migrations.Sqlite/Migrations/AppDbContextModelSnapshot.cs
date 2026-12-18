@@ -1236,6 +1236,10 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("PortalText");
 
+                            b1.Property<bool?>("ShowCaseType");
+
+                            b1.Property<bool?>("ShowSubtitle");
+
                             b1.Property<bool>("SlideScanUpload");
 
                             b1.Property<string>("StorageProfile");
@@ -1934,6 +1938,10 @@ namespace iPath.Migrations.Sqlite.Migrations
                             b1.Property<bool?>("FollowUpMorphologyOn");
 
                             b1.Property<string>("MorphologyValueSet");
+
+                            b1.Property<bool?>("ShowCaseType");
+
+                            b1.Property<bool?>("ShowSubtitle");
 
                             b1.Property<bool?>("SlideScanUpload");
 

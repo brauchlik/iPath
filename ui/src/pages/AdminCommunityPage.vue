@@ -31,7 +31,7 @@ const status = ref<'loading' | 'ready' | 'notFound'>('loading');
 const community = ref<CommunityDetails | null>(null);
 const form = ref({
   name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', caseDetailsInSubject: true, caseTitleInSubject: true, caseContentInMails: true, graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
-  slideScan: false, morphologyValueSet: '', topographyValueSet: '', morphology: { Comment: 'inherit', FinalAssessment: 'inherit', FollowUp: 'inherit' } as Record<string, Switch>,
+  slideScan: false, showCaseType: true, showSubtitle: true, morphologyValueSet: '', topographyValueSet: '', morphology: { Comment: 'inherit', FinalAssessment: 'inherit', FollowUp: 'inherit' } as Record<string, Switch>,
 });
 // K1c: the value sets the server loaded (none: no folder configured; the selects are then read-only).
 const valueSets = ref<ValueSetInfo[]>([]);
@@ -68,6 +68,8 @@ const formOf = (c: CommunityDetails) => ({
   ...graceOf(c.commentGraceMinutes),
   storageProfile: c.storageProfile ?? '',
   slideScan: c.slideScanUpload ?? false,
+  showCaseType: c.showCaseType ?? true,
+  showSubtitle: c.showSubtitle ?? true,
   morphologyValueSet: c.valueSets?.morphology ?? '',
   topographyValueSet: c.valueSets?.topography ?? '',
   morphology: Object.fromEntries(caseCommentTypes.map((type) => [type, switchOf(c.commentTypes?.find((entry) => entry.type === type)?.ownMorphology)])) as Record<string, Switch>,
@@ -160,6 +162,8 @@ async function save() {
     morphologyValueSet: form.value.morphologyValueSet,
     topographyValueSet: form.value.topographyValueSet,
     slideScanUpload: form.value.slideScan,
+    showCaseType: form.value.showCaseType,
+    showSubtitle: form.value.showSubtitle,
   };
   saveNote.value = '';
   saving.value = true;
@@ -271,7 +275,7 @@ onMounted(load);
                 <div class="sctl"><SwitchControl id="c-case-content" v-model="form.caseContentInMails" :label="t('admin.community.caseContent')" testid="community-case-content" /></div>
               </div>
             </FoldPanel>
-            <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan')">
+            <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan', 'showCaseType', 'showSubtitle')">
               <div class="fld srow swrow">
                 <div class="slab">
                   <label for="c-slide-scan">{{ t('shell.settings.slideScan.label') }}</label>
@@ -282,6 +286,24 @@ onMounted(load);
                     id="c-slide-scan" v-model="form.slideScan" :label="t('shell.settings.slideScan.label')" :on-text="t('shell.settings.slideScan.on')" :off-text="t('shell.settings.slideScan.off')"
                     testid="community-slide-scan"
                   />
+                </div>
+              </div>
+              <div class="fld srow swrow">
+                <div class="slab">
+                  <label for="c-show-case-type">{{ t('admin.community.showCaseType') }}</label>
+                  <p class="hint">{{ t('admin.community.showCaseTypeHint') }}</p>
+                </div>
+                <div class="sctl">
+                  <SwitchControl id="c-show-case-type" v-model="form.showCaseType" :label="t('admin.community.showCaseType')" testid="community-show-case-type" />
+                </div>
+              </div>
+              <div class="fld srow swrow">
+                <div class="slab">
+                  <label for="c-show-subtitle">{{ t('admin.community.showSubtitle') }}</label>
+                  <p class="hint">{{ t('admin.community.showSubtitleHint') }}</p>
+                </div>
+                <div class="sctl">
+                  <SwitchControl id="c-show-subtitle" v-model="form.showSubtitle" :label="t('admin.community.showSubtitle')" testid="community-show-subtitle" />
                 </div>
               </div>
               <div v-if="sysAdmin && (community.storageProfiles.length > 1 || storageNotConfigured)" class="fld srow">

@@ -477,13 +477,15 @@ internal static class CaseNotifications
             .Select(u => u.Id)
             .ToListAsync(ct);
         var settings = await RecipientSettings.LoadAsync(db, @case.GroupId, recipients, ct);
-        var told = recipients.Where(id => settings.GetsNewCase(id, @case.BodySiteCode, @case.CaseType)).ToList();
+        // CFIELD1: in a group that hides the case type the person's case-type filter has nothing to filter on, so it lets every case pass.
+        var caseTypeShown = await CaseFieldSetting.ShowCaseTypeAsync(db, @case.GroupId, ct);
+        var told = recipients.Where(id => settings.GetsNewCase(id, @case.BodySiteCode, @case.CaseType, caseTypeShown)).ToList();
         foreach (var recipient in told)
         {
             db.Notifications.Add(Notification.CaseNew(Guid.CreateVersion7(now), recipient, actorId, @case.Id, now));
         }
 
-        var mailed = recipients.Where(id => settings.GetsNewCaseMail(id, @case.BodySiteCode, @case.CaseType)).ToList();
+        var mailed = recipients.Where(id => settings.GetsNewCaseMail(id, @case.BodySiteCode, @case.CaseType, caseTypeShown)).ToList();
         await mailer.QueueAsync(db, users, settings, @case, mailed, told.ToHashSet(), now, ct);
     }
 

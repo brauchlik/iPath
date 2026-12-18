@@ -2,7 +2,8 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps<{ titleErrorKey: string; subtitleErrorKey?: string }>();
+// CFIELD1: showSubtitle false (the group hides it): no subtitle field; the stored subtitle stays in the model and is sent back unchanged.
+withDefaults(defineProps<{ titleErrorKey: string; subtitleErrorKey?: string; showSubtitle?: boolean }>(), { subtitleErrorKey: undefined, showSubtitle: true });
 const title = defineModel<string>('title', { required: true });
 const subtitle = defineModel<string>('subtitle', { default: '' });
 const accessionNo = defineModel<string>('accessionNo', { required: true });
@@ -28,7 +29,7 @@ defineExpose({ focusTitle: () => titleInput.value?.focus(), focusSubtitle: () =>
       <small v-if="titleErrorKey" id="edit-title-err" class="err">{{ t(titleErrorKey) }}</small>
     </div>
     <div class="eh-site"><slot /></div>
-    <div class="field eh-sub">
+    <div v-if="showSubtitle" class="field eh-sub">
       <label class="lbl" for="edit-subtitle">{{ t('shell.wizard.subtitle') }}</label>
       <input id="edit-subtitle" ref="subtitleInput" v-model="subtitle" class="inp" maxlength="300" data-testid="edit-subtitle"
              :aria-invalid="subtitleErrorKey ? 'true' : undefined" :aria-describedby="subtitleErrorKey ? 'edit-subtitle-err' : undefined"
