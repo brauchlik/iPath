@@ -57,3 +57,6 @@ public sealed record GroupTaskSettingsChanged(Guid GroupId, AssignmentStrategy? 
 
 // WSI1: the group's own Slide Scan upload switch (null = as the community).
 public sealed record GroupSlideScanChanged(Guid GroupId, bool? Old, bool? New, DateTimeOffset OccurredOn) : IDomainEvent;
+
+// CFIELD1: the group's own "show case type" / "show subtitle" switch (Field names it; null = as the community).
+public sealed record GroupCaseFieldChanged(Guid GroupId, string Field, bool? Old, bool? New, DateTimeOffset OccurredOn) : IDomainEvent;

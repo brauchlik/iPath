@@ -731,9 +731,9 @@ watch(
     <section v-if="current === 'case'" class="wz-card" data-testid="wizard-case">
       <WizardAdminRow
         ref="adminRow" v-model:accession-no="accessionNo" v-model:title="title" v-model:subtitle="subtitle" :title-error-key="titleErrorKey"
-        show-subtitle :subtitle-error-key="subtitleErrorKey"
+        :show-subtitle="group.showSubtitle !== false" :subtitle-error-key="subtitleErrorKey"
       />
-      <WizardCaseTypeChips v-model="chips" :options="chipOptions" />
+      <WizardCaseTypeChips v-if="group.showCaseType !== false" v-model="chips" :options="chipOptions" />
       <div class="field">
         <label class="lbl" for="wz-text">{{ t('shell.wizard.text') }} <em class="hint">{{ t('shell.wizard.optional') }}</em></label>
         <textarea id="wz-text" v-model="description" class="inp" rows="8" data-testid="wizard-text" />

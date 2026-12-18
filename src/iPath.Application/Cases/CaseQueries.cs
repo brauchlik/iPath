@@ -138,7 +138,9 @@ public sealed record CaseDto(
     IReadOnlyList<CommentType>? CommentMorphology = null,
     IReadOnlyList<CommentFormVersionDto>? CommentForms = null,
     ValueSetChoiceDto? ValueSets = null,
-    CaseTasksDto? Tasks = null);
+    CaseTasksDto? Tasks = null,
+    bool ShowCaseType = true,
+    bool ShowSubtitle = true);
 
 // Every address handed out is built from App:PublicBaseUrl, never from the request.
 public static class ContentLinks
@@ -307,7 +309,9 @@ internal static class CaseReader
             forSync ? null : CommentTypes.MorphologyTypes(found.Group, found.Community, writable),
             forSync ? null : await CommentForms.VersionsAsync(db, responses.Values, ct),
             forSync ? null : ValueSetChoiceDto.Of(found.Group, found.Community),
-            forSync ? null : await TaskViews.OfCaseAsync(db, users, actor, c, EffectiveTaskSettings.Of(found.Group, found.Community), inGroup, ct));
+            forSync ? null : await TaskViews.OfCaseAsync(db, users, actor, c, EffectiveTaskSettings.Of(found.Group, found.Community), inGroup, ct),
+            CaseFieldSetting.ShowCaseType(found.Group, found.Community),
+            CaseFieldSetting.ShowSubtitle(found.Group, found.Community));
     }
 
     private static CaseImageDto ImageDto(CaseImage image, int position, AccountSettings settings) =>

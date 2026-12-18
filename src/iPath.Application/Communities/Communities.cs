@@ -32,10 +32,12 @@ public sealed record CommunityDto(
     string? ApplicationAlertAddress = null,
     bool? CaseDetailsInMailSubject = null,
     bool? CaseTitleInMailSubject = null,
-    bool? CaseContentInMails = null)
+    bool? CaseContentInMails = null,
+    bool? ShowCaseType = null,
+    bool? ShowSubtitle = null)
 {
     // Who created or changed a community is for those who may edit it; everyone else sees when, not who.
-    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null, CaseDetailsInMailSubject = null, CaseTitleInMailSubject = null, CaseContentInMails = null };
+    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null, CaseDetailsInMailSubject = null, CaseTitleInMailSubject = null, CaseContentInMails = null, ShowCaseType = null, ShowSubtitle = null };
 
     public static CommunityDto From(Community community, IReadOnlyList<string>? storageProfiles = null) => new(
         community.Id,
@@ -59,7 +61,9 @@ public sealed record CommunityDto(
         community.ApplicationAlertAddress,
         community.CaseDetailsInMailSubject,
         community.CaseTitleInMailSubject,
-        community.CaseContentInMails);
+        community.CaseContentInMails,
+        community.ShowCaseType,
+        community.ShowSubtitle);
 
     // For an entity whose changes are not saved yet: the audit values it will get on save come from the same operation
     // clock and current user, so the response equals what a later read returns.
@@ -85,7 +89,9 @@ public sealed record CommunityDto(
         community.ApplicationAlertAddress,
         community.CaseDetailsInMailSubject,
         community.CaseTitleInMailSubject,
-        community.CaseContentInMails);
+        community.CaseContentInMails,
+        community.ShowCaseType,
+        community.ShowSubtitle);
 }
 
 // System admin only (21 §5): name, description, slug, portal text, accepts registrations.
@@ -163,7 +169,9 @@ public sealed record EditCommunity(
     string? ApplicationAlertAddress = null,
     bool? CaseDetailsInMailSubject = null,
     bool? CaseTitleInMailSubject = null,
-    bool? CaseContentInMails = null);
+    bool? CaseContentInMails = null,
+    bool? ShowCaseType = null,
+    bool? ShowSubtitle = null);
 
 public static class EditCommunityHandler
 {
@@ -279,6 +287,16 @@ public static class EditCommunityHandler
         if (command.CaseContentInMails is { } caseContent)
         {
             community.SetCaseContentInMails(caseContent, clock.UtcNow);
+        }
+
+        if (command.ShowCaseType is { } showCaseType)
+        {
+            community.SetShowCaseType(showCaseType, clock.UtcNow);
+        }
+
+        if (command.ShowSubtitle is { } showSubtitle)
+        {
+            community.SetShowSubtitle(showSubtitle, clock.UtcNow);
         }
 
         var profiles = actor.Value.IsSystemAdmin ? blobs.ProfileIds.ToList() : [];

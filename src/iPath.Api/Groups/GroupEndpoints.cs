@@ -42,7 +42,9 @@ public sealed record GroupSettingsRequest(
     TaskSettingsInput? Tasks = null,
     bool? CaseAssist = null,
     string? CaseAssistModel = null,
-    string? SlideScan = null);
+    string? SlideScan = null,
+    string? ShowCaseType = null,
+    string? ShowSubtitle = null);
 
 // Endpoints only require a login; the handlers decide. Reads of groups answer 404 for a group the caller may not see;
 // the management commands answer 403 for a caller without the right before the group is looked at (A5's rule). Changes
@@ -140,7 +142,7 @@ public static class GroupEndpoints
 
         group.MapPut("/{id:guid}/settings", async (Guid id, GroupSettingsRequest r, IMessageBus bus, CancellationToken ct) =>
                 (await bus.InvokeAsync<Result<GroupSettingsDto, Error>>(
-                    new UpdateGroupSettings(id, r.Version, r.Name, r.Description, r.BlindOpinions, r.CaseTemplate, r.CaseTypes, r.CommentTypes, r.MorphologyField, r.MorphologyValueSet, r.TopographyValueSet, r.Tasks, r.CaseAssist, r.CaseAssistModel, r.SlideScan), ct))
+                    new UpdateGroupSettings(id, r.Version, r.Name, r.Description, r.BlindOpinions, r.CaseTemplate, r.CaseTypes, r.CommentTypes, r.MorphologyField, r.MorphologyValueSet, r.TopographyValueSet, r.Tasks, r.CaseAssist, r.CaseAssistModel, r.SlideScan, r.ShowCaseType, r.ShowSubtitle), ct))
                     .ToHttpResult(TypedResults.Ok))
             .Produces<GroupSettingsDto>()
             .ProducesValidationProblem()

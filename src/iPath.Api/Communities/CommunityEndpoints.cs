@@ -58,6 +58,11 @@ public sealed record EditCommunityRequest
 
     // NOTIF4: the new-case mail may carry the case description (default on, MailContentDefaults); null = untouched. Community admins and system admins.
     public bool? CaseContentInMails { get; init; }
+
+    // CFIELD1: the wizard and case edit offer a case type / a subtitle (default on); null = untouched. A group may override each. Community admins and system admins.
+    public bool? ShowCaseType { get; init; }
+
+    public bool? ShowSubtitle { get; init; }
 }
 
 // TOKEN1: only the two value sets; the community version of the read. null = unchanged, "" = back to the default.
@@ -107,7 +112,7 @@ public static class CommunityEndpoints
 
         group.MapPut("/{id:guid}", async (Guid id, EditCommunityRequest request, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
             {
-                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject, request.CaseTitleInMailSubject, request.CaseContentInMails);
+                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject, request.CaseTitleInMailSubject, request.CaseContentInMails, request.ShowCaseType, request.ShowSubtitle);
                 var result = await gate.RunAsync(CommunityKey(id), () => bus.InvokeAsync<Result<CommunityDto, Error>>(command, ct), ct);
                 return result.ToHttpResult(TypedResults.Ok);
             })

@@ -810,7 +810,7 @@ onBeforeUnmount(() => {
             <h2 id="edit-heading" class="sec-h">{{ t('shell.caseActions.edit') }}</h2>
             <p v-if="details.state === 'Draft'" class="sub"><RouterLink class="link" :to="`/cases/${details.id}/wizard`" data-testid="edit-continue-wizard">{{ t('shell.caseEdit.continueWizard') }}</RouterLink></p>
             <form @submit.prevent="saveEdit">
-              <CaseEditHead ref="editHead" v-model:title="editTitle" v-model:subtitle="editSubtitle" v-model:accession-no="editAccessionNo" :title-error-key="editTitleError" :subtitle-error-key="editSubtitleError">
+              <CaseEditHead ref="editHead" v-model:title="editTitle" v-model:subtitle="editSubtitle" v-model:accession-no="editAccessionNo" :title-error-key="editTitleError" :subtitle-error-key="editSubtitleError" :show-subtitle="details.showSubtitle !== false">
                 <BodySiteSelect ref="siteField" v-model="editSite" :value-set="details.valueSets?.effectiveTopography" :error-key="editSiteError" :read-only="!details.can.edit" />
               </CaseEditHead>
               <div class="field">

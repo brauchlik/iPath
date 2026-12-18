@@ -314,7 +314,9 @@ public sealed record UpdateGroupSettings(
     TaskSettingsInput? Tasks = null,
     bool? CaseAssist = null,
     string? CaseAssistModel = null,
-    string? SlideScan = null);
+    string? SlideScan = null,
+    string? ShowCaseType = null,
+    string? ShowSubtitle = null);
 
 public sealed record GroupSettingsDto(
     int Version,
@@ -327,7 +329,8 @@ public sealed record GroupSettingsDto(
     ValueSetChoiceDto ValueSets,
     TaskSettingsDto Tasks,
     CaseAssistSettingDto CaseAssist,
-    SlideScanSettingDto SlideScan);
+    SlideScanSettingDto SlideScan,
+    CaseFieldSettingsDto CaseFields);
 
 public static class UpdateGroupSettingsHandler
 {
@@ -382,6 +385,13 @@ public static class UpdateGroupSettingsHandler
             }
         }
 
+        // CFIELD1: inherit, on or off for each; no further rule (the group's moderators may set both).
+        if ((command.ShowCaseType is not null && !CaseFieldSettingsDto.TryParse(command.ShowCaseType, out _))
+            || (command.ShowSubtitle is not null && !CaseFieldSettingsDto.TryParse(command.ShowSubtitle, out _)))
+        {
+            return SettingsErrors.CaseFieldInvalid;
+        }
+
         if (command.Version is null)
         {
             return ConcurrencyErrors.VersionRequired;
@@ -409,7 +419,8 @@ public static class UpdateGroupSettingsHandler
             ValueSetChoiceDto.Of(group, community),
             TaskSettingsDto.Of(group, community),
             new CaseAssistSettingDto(group.CaseAssist, group.CaseAssistModel),
-            SlideScanSettingDto.Of(group, community));
+            SlideScanSettingDto.Of(group, community),
+            CaseFieldSettingsDto.Of(group, community));
     }
 
     // Everything that can refuse is checked before the first change, so a refusal leaves the group as it was.
@@ -561,6 +572,16 @@ public static class UpdateGroupSettingsHandler
         if (command.SlideScan is not null && slideScanSet)
         {
             group.SetSlideScanUpload(slideScanOwn, now);
+        }
+
+        if (CaseFieldSettingsDto.TryParse(command.ShowCaseType, out var showCaseType) && command.ShowCaseType is not null)
+        {
+            group.SetShowCaseType(showCaseType, now);
+        }
+
+        if (CaseFieldSettingsDto.TryParse(command.ShowSubtitle, out var showSubtitle) && command.ShowSubtitle is not null)
+        {
+            group.SetShowSubtitle(showSubtitle, now);
         }
 
         if (taskSettings is { } values)
