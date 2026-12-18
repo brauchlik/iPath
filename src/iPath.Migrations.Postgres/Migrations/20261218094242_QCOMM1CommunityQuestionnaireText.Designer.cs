@@ -13,7 +13,7 @@ using iPath.Infrastructure.Persistence;
 namespace iPath.Migrations.Postgres.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261218084653_QCOMM1CommunityQuestionnaireText")]
+    [Migration("20261218094242_QCOMM1CommunityQuestionnaireText")]
     partial class QCOMM1CommunityQuestionnaireText
     {
         /// <inheritdoc />
@@ -1529,6 +1529,10 @@ namespace iPath.Migrations.Postgres.Migrations
 
                             b1.Property<string>("PortalText");
 
+                            b1.Property<bool?>("ShowCaseType");
+
+                            b1.Property<bool?>("ShowSubtitle");
+
                             b1.Property<bool>("SlideScanUpload");
 
                             b1.Property<string>("StorageProfile");
@@ -2374,6 +2378,10 @@ namespace iPath.Migrations.Postgres.Migrations
                             b1.Property<bool?>("FollowUpMorphologyOn");
 
                             b1.Property<string>("MorphologyValueSet");
+
+                            b1.Property<bool?>("ShowCaseType");
+
+                            b1.Property<bool?>("ShowSubtitle");
 
                             b1.Property<bool?>("SlideScanUpload");
 

@@ -1595,7 +1595,7 @@ public sealed class SqliteMigrationTests(SqliteApiFactory factory) : MigrationTe
 
     protected override string BeforeQprev2 => "20261203211727_UPLINK1UploadLinks";
 
-    protected override string BeforeQcomm1 => "20261218075716_QROLE1QuestionnaireAdminRole";
+    protected override string BeforeQcomm1 => "20261218093432_CFIELD1ShowCaseFields";
 
     protected override string InsertQcomm1Community(Guid id) =>
         "INSERT INTO \"Communities\" (\"Id\", \"Name\", \"NormalizedName\", \"Slug\", \"Settings\", \"Version\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
@@ -1826,7 +1826,7 @@ public sealed class PostgresMigrationTests(PostgresApiFactory factory) : Migrati
 
     protected override string BeforeQprev2 => "20261203211732_UPLINK1UploadLinks";
 
-    protected override string BeforeQcomm1 => "20261218075720_QROLE1QuestionnaireAdminRole";
+    protected override string BeforeQcomm1 => "20261218093421_CFIELD1ShowCaseFields";
 
     protected override string InsertQcomm1Community(Guid id) =>
         "INSERT INTO communities (id, name, normalized_name, slug, settings, version, created_on, created_by, modified_on, modified_by) " +
