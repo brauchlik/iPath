@@ -195,8 +195,8 @@ details.terms summary small { margin-left: auto; color: var(--text-3); font-weig
 .shell-body.drawer .side-env { display: block; }
 .shell-body.drawer .shell-env { visibility: hidden; }
 @media (min-width: 961px) {
-  .shell:not(.rail) .side-env { display: block; }
-  .shell:not(.rail) .shell-env { display: none; }
+  .shell:not(.folded) .side-env { display: block; }
+  .shell:not(.folded) .shell-env { display: none; }
 }
 /* The sidebar's background runs the full height of the page; its content stays in view with a scroll of its own. */
 .side { width: 264px; flex: none; background: var(--surface); border-right: 1px solid var(--line); }
@@ -826,20 +826,17 @@ a.comm-row .pill { margin-left: auto; }
   .shell-body.drawer .scrim { display: block; position: fixed; inset: 56px 0 0 0; background: rgba(0, 0, 0, .35); z-index: 15; }
 }
 
-/* Case pages on the desktop (AppShell rail): the same rail and drawer as on the tablet. Keep in step with the block above. */
+/* NAVRAIL1: over 960 px ☰ in the app bar folds the sidebar to the same 60 px rail as on the tablet (.shell.folded, set by AppShell; no drawer over the page here). Keep in step with the block above. */
 @media (min-width: 961px) {
-  .shell.rail .hamb { display: grid; }
-  .shell.rail .side { position: fixed; top: 56px; bottom: 0; left: 0; width: 60px; height: auto; z-index: 20; }
-  .shell.rail .side-in { position: static; max-height: none; height: 100%; }
-  .shell.rail .shell-content { margin-left: 60px; }
-  .shell.rail .shell-body:not(.drawer) .side .lab, .shell.rail .shell-body:not(.drawer) .side .sec, .shell.rail .shell-body:not(.drawer) .side .side-note {
+  .hamb { display: grid; }
+  .shell.folded .side { position: fixed; top: 56px; bottom: 0; left: 0; width: 60px; height: auto; z-index: 20; }
+  .shell.folded .side-in { position: static; max-height: none; height: 100%; }
+  .shell.folded .shell-content { margin-left: 60px; }
+  .shell.folded .side .lab, .shell.folded .side .sec, .shell.folded .side .side-note {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .shell.rail .shell-body:not(.drawer) .side .nav { justify-content: center; padding: 0; }
-  .shell.rail .shell-body:not(.drawer) .side .nav { position: relative; }
-  .shell.rail .shell-body:not(.drawer) .side .nav .n { position: absolute; top: 1px; right: 0; font-size: 10px; padding: 0 4px; line-height: 15px; }
-  .shell.rail .shell-body:not(.drawer) .side .gsep { display: block; }
-  .shell.rail .shell-body.drawer .side { width: 290px; box-shadow: 0 0 30px rgba(0, 0, 0, .25); }
-  .shell.rail .shell-body.drawer .scrim { display: block; position: fixed; inset: 56px 0 0 0; background: rgba(0, 0, 0, .35); z-index: 15; }
+  .shell.folded .side .nav { justify-content: center; padding: 0; position: relative; }
+  .shell.folded .side .nav .n { position: absolute; top: 1px; right: 0; font-size: 10px; padding: 0 4px; line-height: 15px; }
+  .shell.folded .side .gsep { display: block; }
 }
 
 /* ---------- phone: one scrolling page, headline and sign-in above the fold, news below ---------- */

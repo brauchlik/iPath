@@ -327,13 +327,12 @@ test('folders: an unknown folder in the address falls back to the case root', as
   await expect(page.getByTestId('gallery').locator('.gtiles [data-tile]')).toHaveCount(details.documents.length);
 });
 
-test('case pages on the desktop: the sidebar is the rail, ☰ opens it over the page; the case list keeps it open', async ({ page }) => {
+test('case pages on the desktop: the sidebar is expanded like elsewhere; ☰ folds it to the rail and back, the choice survives a reload', async ({ page }) => {
   await signIn(page, seededAdmin());
   const { group, item } = await findCaseWithImages(page);
   const sidebar = page.getByTestId('sidebar');
 
   await page.goto(`/groups/${group.id}`);
-  await expect(page.getByRole('button', { name: 'Navigation' })).toBeHidden();
   expect((await sidebar.boundingBox())?.width).toBe(264);
 
   // On a page taller than the window, the sidebar runs the full height and its content stays in view.
@@ -353,7 +352,7 @@ test('case pages on the desktop: the sidebar is the rail, ☰ opens it over the 
 
   await page.goto(`/cases/${item.id}`);
   await expect(page.getByRole('heading', { level: 1, name: item.title })).toBeVisible();
-  expect((await sidebar.boundingBox())?.width).toBe(60);
+  expect((await sidebar.boundingBox())?.width).toBe(264);
   // The four blocks of the case page share one left edge.
   const edges = await Promise.all(
     [page.getByTestId('case-header'), page.getByTestId('case-clinical'), page.getByTestId('gallery'), page.getByTestId('discussion')]
@@ -361,11 +360,20 @@ test('case pages on the desktop: the sidebar is the rail, ☰ opens it over the 
   );
   expect(new Set(edges).size, `left edges ${edges.join(', ')}`).toBe(1);
 
-  await page.getByRole('button', { name: 'Navigation' }).click();
-  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(290);
-  await expect(sidebar.getByRole('link', { name: 'My groups', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  // ☰ folds the sidebar to the 60 px rail and back; the choice is kept for every page and survives a reload.
+  const toggle = page.getByRole('button', { name: 'Navigation' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
   await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(60);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: item.title })).toBeVisible();
+  expect((await sidebar.boundingBox())?.width).toBe(60);
+  await page.goto(`/groups/${group.id}`);
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(60);
+  await toggle.click();
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(264);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 });
 
 // "3 images", "2 images · 1 folder", as the gallery counts a folder's contents.

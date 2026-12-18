@@ -750,7 +750,7 @@ onBeforeUnmount(() => {
 
 <template>
   <NotFoundPage v-if="status === 'notFound'" />
-  <AppShell v-else rail>
+  <AppShell v-else>
     <main ref="pageEl" class="casepage">
       <p v-if="status === 'loading'" class="sub page-wide" aria-busy="true">{{ t('common.loading') }}</p>
       <div v-else-if="status === 'error'" class="page-wide">
