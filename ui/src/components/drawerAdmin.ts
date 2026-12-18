@@ -7,6 +7,10 @@ export const narrowQuery = '(max-width: 760px)';
 // Keep in step with the phone block of main.css (.side is translated away and hidden at max-width: 560px).
 export const phoneQuery = '(max-width: 560px)';
 
+// NAVRAIL1: over this width the sidebar is the full 264 px one; ☰ then folds it to the 60 px icon rail and back (the same rail the tablet has). Keep in step with the tablet block of main.css (max-width: 960px).
+export const wideQuery = '(min-width: 961px)';
+export const foldStorageKey = 'ipath.nav.folded';
+
 export const isAdminPath = (path: string): boolean => path === '/admin' || path.startsWith('/admin/');
 
 // Storage can be missing or throw (private mode, blocked storage): the section then simply starts closed.
@@ -34,3 +38,20 @@ export const adminSectionOpen = (narrow: boolean, onAdminPage: boolean, stored: 
 // The section only folds where the sidebar really is the full drawer: narrow, and either on a phone (where the sidebar is a drawer, open or not) or with the drawer open
 // (between a phone and 760 px the closed sidebar is the icon rail: no toggle there, the entries show as icons). Wide: never.
 export const adminFoldable = (narrow: boolean, phone: boolean, drawerOpen: boolean): boolean => narrow && (phone || drawerOpen);
+
+// NAVRAIL1: the wide sidebar is expanded unless the user folded it; the choice applies to every page and is kept in the browser.
+export function readFolded(storage: () => Storage | undefined): boolean {
+  try {
+    return storage()?.getItem(foldStorageKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function storeFolded(storage: () => Storage | undefined, folded: boolean): void {
+  try {
+    storage()?.setItem(foldStorageKey, folded ? '1' : '0');
+  } catch {
+    // Not kept; the choice lasts until the page is reloaded.
+  }
+}

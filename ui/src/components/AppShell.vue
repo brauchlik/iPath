@@ -11,7 +11,7 @@ import { adminNav, seesFeedback } from '../session/adminRoles';
 import { isDeveloper } from '../session/roles';
 import { useSession } from '../session/useSession';
 import { useSystemStatus } from '../session/useSystemStatus';
-import { adminFoldable, adminSectionOpen, isAdminPath, narrowQuery, phoneQuery, readAdminOpen, storeAdminOpen } from './drawerAdmin';
+import { adminFoldable, adminSectionOpen, isAdminPath, narrowQuery, phoneQuery, readAdminOpen, readFolded, storeAdminOpen, storeFolded, wideQuery } from './drawerAdmin';
 import BrandWordmark from './BrandWordmark.vue';
 import EnvLine from './EnvLine.vue';
 import FeedbackDialog from './FeedbackDialog.vue';
@@ -21,8 +21,6 @@ import NoticeBox from './NoticeBox.vue';
 import NotificationBell from './NotificationBell.vue';
 import PersonCardDialog from './PersonCardDialog.vue';
 
-// rail: the sidebar starts folded to the icon rail at every width (case pages, where the images need the room).
-defineProps<{ rail?: boolean }>();
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -67,10 +65,19 @@ const storage = () => (typeof localStorage === 'undefined' ? undefined : localSt
 const media = (query: string) => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
 const narrowMedia = media(narrowQuery);
 const phoneMedia = media(phoneQuery);
+const wideMedia = media(wideQuery);
 const narrow = ref(narrowMedia?.matches ?? false);
 const phone = ref(phoneMedia?.matches ?? false);
 const onNarrowChange = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
 const onPhoneChange = (event: MediaQueryListEvent) => { phone.value = event.matches; };
+// NAVRAIL1: over 960 px ☰ folds the sidebar to the icon rail and back (kept in the browser, every page); at 960 px and below it opens the drawer as before.
+const wide = ref(wideMedia?.matches ?? true);
+const folded = ref(readFolded(storage));
+const onWideChange = (event: MediaQueryListEvent) => {
+  wide.value = event.matches;
+  if (event.matches) drawerOpen.value = false;
+};
+const navExpanded = computed(() => (wide.value ? !folded.value : drawerOpen.value));
 // The heading is a toggle only where the sidebar is the full drawer (not in the icon rail between a phone and 760 px).
 const foldable = computed(() => adminFoldable(narrow.value, phone.value, drawerOpen.value));
 // The state is the phone's: wide, the section is open whatever it holds (the template).
@@ -81,6 +88,15 @@ watch(() => route.path, (path) => {
 function toggleAdmin() {
   adminOpen.value = !adminOpen.value;
   storeAdminOpen(storage, adminOpen.value);
+}
+
+async function toggleNav() {
+  if (wide.value) {
+    folded.value = !folded.value;
+    storeFolded(storage, folded.value);
+    return;
+  }
+  await toggleDrawer();
 }
 
 async function toggleDrawer() {
@@ -162,21 +178,23 @@ onMounted(() => {
   document.addEventListener('keydown', closeOnEscape);
   narrowMedia?.addEventListener('change', onNarrowChange);
   phoneMedia?.addEventListener('change', onPhoneChange);
+  wideMedia?.addEventListener('change', onWideChange);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', closeOnOutside);
   document.removeEventListener('keydown', closeOnEscape);
   narrowMedia?.removeEventListener('change', onNarrowChange);
   phoneMedia?.removeEventListener('change', onPhoneChange);
+  wideMedia?.removeEventListener('change', onWideChange);
 });
 </script>
 
 <template>
-  <div v-if="me" class="shell" :class="{ rail }">
+  <div v-if="me" class="shell" :class="{ folded: wide && folded }">
     <header class="appbar">
       <button
-        ref="drawerButton" type="button" class="ib hamb" :aria-expanded="drawerOpen ? 'true' : 'false'"
-        aria-controls="shell-nav" :aria-label="t('shell.nav.toggle')" @click="toggleDrawer"
+        ref="drawerButton" type="button" class="ib hamb" :aria-expanded="navExpanded ? 'true' : 'false'"
+        aria-controls="shell-nav" :aria-label="t('shell.nav.toggle')" @click="toggleNav"
       >
         <Icon name="menu" />
       </button>

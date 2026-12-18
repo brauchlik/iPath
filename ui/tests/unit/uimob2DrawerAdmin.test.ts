@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminSectionOpen, adminStorageKey, isAdminPath, readAdminOpen, storeAdminOpen } from '../../src/components/drawerAdmin';
+import { adminSectionOpen, adminStorageKey, foldStorageKey, isAdminPath, readAdminOpen, readFolded, storeAdminOpen, storeFolded } from '../../src/components/drawerAdmin';
 
 const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };
@@ -57,5 +57,24 @@ describe('the stored state', () => {
     const blocked = () => { throw new Error('blocked'); };
     expect(readAdminOpen(blocked)).toBeNull();
     expect(() => storeAdminOpen(blocked, true)).not.toThrow();
+  });
+});
+
+describe('NAVRAIL1: the wide sidebar fold', () => {
+  it('readFolded_NothingStored_Expanded', () => {
+    expect(readFolded(() => memory())).toBe(false);
+    expect(readFolded(() => undefined)).toBe(false);
+  });
+
+  it('storeFolded_RoundTrips_AndStorageErrorsAreSwallowed', () => {
+    const store = memory();
+    storeFolded(() => store, true);
+    expect(store.data[foldStorageKey]).toBe('1');
+    expect(readFolded(() => store)).toBe(true);
+    storeFolded(() => store, false);
+    expect(readFolded(() => store)).toBe(false);
+    const broken = () => { throw new Error('blocked'); };
+    expect(() => storeFolded(broken, true)).not.toThrow();
+    expect(readFolded(broken)).toBe(false);
   });
 });
