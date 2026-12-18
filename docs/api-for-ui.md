@@ -909,6 +909,7 @@ uploaded as `.json`. One row per FHIR id; **settings are not versioned**; **only
   starts with `Summary`. The server only keeps the choice: all three texts are made by the UI from the stored response, the same text for the
   group and the sender. A client that does not know `Summary` (an older UI or app) shows the answer list for it. `Questionnaire.UnknownTextMode`
   now says "AnswerList, Template or Summary".
+- **Per community (QCOMM1):** a community's admins may give a linked questionnaire their own text mode and templates (same rules); empty is this global setting, field by field. See §7l-2.
 
   | Write | Who may | Everyone else |
   |---|---|---|
@@ -1433,6 +1434,33 @@ that overrides a usage has no filters, so it leaves the community's filters behi
   four usages. Counted in grouped queries for the whole page.
 - **Creating a questionnaire (R37):** `POST /api/admin/questionnaires?usage=` reads the usage by name; when it is **missing the server stores `CaseDescription`**. The UI always sends it.
 
+### 7l-2. Community questionnaires: list, preview and the community's own text (built: QCOMM1)
+
+A community's admins see **every active questionnaire** (read only) and preview it with sample answers; for a questionnaire the community **links** they set
+how its text reads in this community. They never upload, add versions, switch a questionnaire on or off or change its global settings (`Permission.ManageQuestionnaires`, §7b).
+
+**The rule (one function, `QuestionnaireText.EffectiveText(questionnaire, communityLink?)`):** the community's own `textMode` where it has one, else the global one; the community's
+own `templates` where it has them, else the global ones; each field falls back **on its own**. The deciding community is the **home community of the case's group**, also for a form
+the group links itself (there is no override per group). The values sit on the community's link rows (`CommunityQuestionnaireLink.TextMode`, `TemplatesJson`; `null` = global, so
+rows from before QCOMM1 are unchanged); all rows of one (community, questionnaire) pair carry the same values (a write sets all of them, a row added later for another usage copies them).
+A questionnaire the community does **not** link reads with its global setting. Every place that sends or makes the readable text uses the effective values, in the **same fields as
+before** (`textMode`, `templates`): `GET /api/cases/{id}/responses`, the case's `commentForms`, `GET /api/groups/{id}/forms`, `GET /api/cases/{id}/comment-forms`,
+`GET /api/groups/{id}/general-form`, and the new-case mail (NOTIF4 rules unchanged, see "Notification filters and sources per group"). The template language rule (TPLLANG1) is unchanged.
+
+- `GET /api/communities/{id}/questionnaires` → `{ version, items: [ { id, name, usage, alsoUsages, currentVersion, language, bodySites, textMode, templates, ownTextMode, ownTemplates,
+  effectiveTextMode, linkedFor } ] }`, every active questionnaire by name. `textMode`/`templates` are the global ones, `ownTextMode`/`ownTemplates` the community's (`null`: none),
+  `linkedFor` the usages the community links it for (empty: not linked, its text cannot be set here). `language` is the active version's FHIR `language` (or `null`). `version` is the community's settings version.
+- `GET /api/communities/{id}/questionnaires/{questionnaireId}` → `{ version, questionnaire: <row as above>, effectiveTemplates, fhir }`: the preview. `fhir` is the active version's
+  Questionnaire as JSON text; the page renders it with sample answers and makes the text with the effective values (nothing is stored). An inactive or unknown questionnaire: `404 Questionnaire.NotFound`.
+- `PUT /api/communities/{id}/questionnaire-links/{questionnaireId}/text` `{ version, textMode, templates }` → `200` with the preview shape (new `version`). `textMode` blank or `null`
+  and `templates` empty go back to the global setting. Templates follow the global rules (§7b Readable text): `400 Questionnaire.UnknownTextMode | TemplateLanguageInvalid |
+  TemplateLanguageTwice | TemplateLength | TemplateInvalid`. Unknown placeholders are allowed (the UI warns; their line drops when the text is made). Order of checks: access, `version`
+  (`400 Settings.VersionRequired`, `409 Conflict.Concurrency`), active questionnaire (`404 Questionnaire.NotFound`), values, link (`409 QuestionnaireLink.NotLinked`). It moves the
+  community's `version` like a link `PUT` (send the link `PUT`s and this one with the version the previous answer returned).
+- **Who:** the community's admins and system admins (`Permission.EditCommunity` of **that** community; `403` before anything is looked up). A questionnaire admin without a community right
+  gets `403`. Authorization matrix rows: `communities.questionnaires.list|get`, `communities.questionnaire-links.text`.
+- **Audit:** `QuestionnaireTextChanged {questionnaireId, textMode, templateLanguages}` on the community; never the template texts.
+
 ## 7m. Devices and sign-in with a device token (built: MOB1)
 
 A phone is paired with an account on the web page "My devices" and then signs in with a **device token**: `Authorization: Bearer <token>`. Decision and
@@ -1525,8 +1553,8 @@ when the marked set differs. The rights are the **intersection**: the token must
 |---|---|
 | `questionnaires:read` | `GET /api/admin/questionnaires`, `/{id}`, `/{id}/versions`, `/{id}/download` |
 | `questionnaires:write` | `POST /api/admin/questionnaires`, `POST /{id}/versions`, `PUT /{id}/settings`, `PUT /{id}/active` |
-| `community-questionnaires:read` | `GET /api/communities/{id}/questionnaire-links`, `GET /api/communities/{id}/general-form` |
-| `community-questionnaires:write` | `PUT /api/communities/{id}/questionnaire-links`, `PUT /api/communities/{id}/general-form` |
+| `community-questionnaires:read` | `GET /api/communities/{id}/questionnaire-links`, `GET /api/communities/{id}/general-form`, `GET /api/communities/{id}/questionnaires`, `/{questionnaireId}` (QCOMM1) |
+| `community-questionnaires:write` | `PUT /api/communities/{id}/questionnaire-links`, `PUT /api/communities/{id}/general-form`, `PUT /api/communities/{id}/questionnaire-links/{questionnaireId}/text` (QCOMM1) |
 | `community-value-sets:read` | `GET /api/communities/{id}/value-sets` |
 | `community-value-sets:write` | `PUT /api/communities/{id}/value-sets` |
 | `cases:read` (TOKEN2) | `GET /api/cases/{id}`, `/{id}/responses`, `/{id}/comment-forms`; `GET /api/cases` (search over the caller's groups); `GET /api/groups`, `/{id}`, `/{id}/cases`, `/{id}/forms`, `/{id}/general-form`; `GET /api/images/{id}`, `/{id}/thumbnails/{size}`; `GET /api/files/{id}`, `/{id}/preview`, `/{id}/dzi`, `/{id}/dzi_files/{level}/{tile}`; `GET /api/value-sets`, `/{id}/codes`, `/{id}/titles` |

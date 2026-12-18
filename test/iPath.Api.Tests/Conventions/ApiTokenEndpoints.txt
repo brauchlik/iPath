@@ -10,6 +10,9 @@ GET /api/communities/{id:guid}/general-form community-questionnaires:read
 PUT /api/communities/{id:guid}/general-form community-questionnaires:write
 GET /api/communities/{id:guid}/questionnaire-links community-questionnaires:read
 PUT /api/communities/{id:guid}/questionnaire-links community-questionnaires:write
+PUT /api/communities/{id:guid}/questionnaire-links/{questionnaireId:guid}/text community-questionnaires:write
+GET /api/communities/{id:guid}/questionnaires community-questionnaires:read
+GET /api/communities/{id:guid}/questionnaires/{questionnaireId:guid} community-questionnaires:read
 GET /api/communities/{id:guid}/value-sets community-value-sets:read
 PUT /api/communities/{id:guid}/value-sets community-value-sets:write
 GET /api/cases cases:read

@@ -1438,6 +1438,44 @@ public abstract class MigrationTests(ApiFactory factory)
         await db.Database.EnsureDeletedAsync(Ct);
     }
 
+    // QCOMM1 adds two nullable columns to the community links (the community's own text mode and templates). A link stored before reads as null (the
+    // global setting applies, so the effective text is the questionnaire's); Down drops the columns and keeps the row.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task MigrateToQcomm1_OldCommunityLink_ReadsWithoutOwnText_AndDownKeepsTheRow()
+    {
+        factory.SkipIfUnavailable();
+        var connectionString = await NewDatabaseAsync();
+        var builder = new DbContextOptionsBuilder<AppDbContext>();
+        builder.UseIPathDatabase(factory.Backend.Database.Provider, connectionString);
+        await using var db = new AppDbContext(builder.Options, new OperationClock(TimeProvider.System), new SystemCurrentUser(), new ProvenAccount(), JobWakeUp.None);
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(BeforeQcomm1, cancellationToken: Ct);
+        var (community, questionnaire, link) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.Database.ExecuteSqlRawAsync(InsertQcomm1Community(community), Ct);
+        await db.Database.ExecuteSqlRawAsync(InsertQ1Questionnaire(questionnaire, "Summary"), Ct);
+        await db.Database.ExecuteSqlRawAsync(InsertCommunityLinkRow(link, community, questionnaire), Ct);
+
+        await migrator.MigrateAsync(cancellationToken: Ct);
+
+        var row = await db.CommunityQuestionnaireLinks.AsNoTracking().SingleAsync(l => l.Id == link, Ct);
+        row.TextMode.Should().BeNull();
+        row.Templates.Should().BeNull();
+        var form = await db.Questionnaires.AsNoTracking().SingleAsync(q => q.Id == questionnaire, Ct);
+        QuestionnaireText.EffectiveText(form, row).TextMode.Should().Be(QuestionnaireTextMode.Summary);
+
+        await migrator.MigrateAsync(BeforeQcomm1, cancellationToken: Ct);
+
+        (await ReadAsync(db, CountRowsSql("CommunityQuestionnaireLinks", "community_questionnaire_links"))).Should().Be("1");
+        await db.Database.EnsureDeletedAsync(Ct);
+    }
+
+    protected abstract string BeforeQcomm1 { get; }
+
+    protected abstract string InsertCommunityLinkRow(Guid id, Guid communityId, Guid questionnaireId);
+
+    // A community row as the schema just before QCOMM1 has it (settings in the JSON column).
+    protected abstract string InsertQcomm1Community(Guid id);
+
     protected abstract string BeforeNotif1 { get; }
 
     protected abstract string BeforeN1a { get; }
@@ -1556,6 +1594,16 @@ public sealed class SqliteMigrationTests(SqliteApiFactory factory) : MigrationTe
     protected override string BeforeUplink1 => "20261203155756_PUSH1DeviceFcmToken";
 
     protected override string BeforeQprev2 => "20261203211727_UPLINK1UploadLinks";
+
+    protected override string BeforeQcomm1 => "20261218075716_QROLE1QuestionnaireAdminRole";
+
+    protected override string InsertQcomm1Community(Guid id) =>
+        "INSERT INTO \"Communities\" (\"Id\", \"Name\", \"NormalizedName\", \"Slug\", \"Settings\", \"Version\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
+        $"VALUES ('{id.ToString().ToUpperInvariant()}', 'Old {id:N}', 'OLD {id:N}', 'old-{id:N}', '{{{{\"AcceptsRegistrations\":false,\"FoldersAllowed\":false,\"SlideScanUpload\":false}}}}', 0, 0, 'system', 0, 'system')";
+
+    protected override string InsertCommunityLinkRow(Guid id, Guid communityId, Guid questionnaireId) =>
+        "INSERT INTO \"CommunityQuestionnaireLinks\" (\"Id\", \"CommunityId\", \"QuestionnaireId\", \"Usage\", \"Priority\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
+        $"VALUES ('{id.ToString().ToUpperInvariant()}', '{communityId.ToString().ToUpperInvariant()}', '{questionnaireId.ToString().ToUpperInvariant()}', 'CaseDescription', 0, 0, 'system', 0, 'system')";
     protected override string BeforeWsi1 => "20261204074909_QPREV2ExistingQuestionnairesSummary";
 
     protected override string TokensActingAsTheirCreatorSql => "SELECT CAST(COUNT(*) AS TEXT) AS \"Value\" FROM \"ApiTokens\" WHERE \"CreatedById\" = \"AccountId\"";
@@ -1777,6 +1825,16 @@ public sealed class PostgresMigrationTests(PostgresApiFactory factory) : Migrati
     protected override string BeforeUplink1 => "20261203155800_PUSH1DeviceFcmToken";
 
     protected override string BeforeQprev2 => "20261203211732_UPLINK1UploadLinks";
+
+    protected override string BeforeQcomm1 => "20261218075720_QROLE1QuestionnaireAdminRole";
+
+    protected override string InsertQcomm1Community(Guid id) =>
+        "INSERT INTO communities (id, name, normalized_name, slug, settings, version, created_on, created_by, modified_on, modified_by) " +
+        $"VALUES ('{id}', 'Old {id:N}', 'OLD {id:N}', 'old-{id:N}', '{{{{\"AcceptsRegistrations\":false,\"FoldersAllowed\":false,\"SlideScanUpload\":false}}}}'::jsonb, 0, now(), 'system', now(), 'system')";
+
+    protected override string InsertCommunityLinkRow(Guid id, Guid communityId, Guid questionnaireId) =>
+        "INSERT INTO community_questionnaire_links (id, community_id, questionnaire_id, usage, priority, created_on, created_by, modified_on, modified_by) " +
+        $"VALUES ('{id}', '{communityId}', '{questionnaireId}', 'CaseDescription', 0, now(), 'system', now(), 'system')";
     protected override string BeforeWsi1 => "20261204074914_QPREV2ExistingQuestionnairesSummary";
 
     protected override string TokensActingAsTheirCreatorSql => "SELECT COUNT(*)::text AS \"Value\" FROM api_tokens WHERE created_by_id = account_id";

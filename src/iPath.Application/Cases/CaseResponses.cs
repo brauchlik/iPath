@@ -12,7 +12,7 @@ namespace iPath.Application.Cases;
 
 // W1: the answers a sender gave in a case's form. Rules R1 to R9 of the W1 report (project archive). Questionnaire and Response are JSON
 // text: the form of the version the answers were made on (a retired version stays readable) and the stored response, which is
-// untrusted and shown only through LhcForm and responseToText.
+// untrusted and shown only through LhcForm and responseToText. TextMode and Templates are the effective ones (QCOMM1: the home community's own, else global).
 public sealed record CaseResponseDto(
     Guid QuestionnaireId,
     string QuestionnaireName,
@@ -64,17 +64,25 @@ internal static class CaseResponseReader
             .OrderBy(x => x.Questionnaire.Name)
             .ThenBy(x => x.Response.Id)
             .ToListAsync(ct);
-        return rows.Select(x => new CaseResponseDto(
-            x.Questionnaire.Id,
-            x.Questionnaire.Name,
-            x.Version.Id,
-            x.Version.Number,
-            x.Version.Status,
-            x.Questionnaire.Settings.TextMode,
-            x.Questionnaire.Settings.Templates,
-            x.Version.Json,
-            x.Response.Json,
-            x.Response.ModifiedOn)).ToList();
+
+        // QCOMM1: the text mode and templates that apply in the case's group's home community.
+        var groupId = await db.Cases.AsNoTracking().Where(c => c.Id == caseId).Select(c => c.GroupId).SingleOrDefaultAsync(ct);
+        var texts = await CommunityTexts.OfGroupAsync(db, groupId, rows.Select(x => x.Questionnaire.Id).Distinct().ToList(), ct);
+        return rows.Select(x =>
+        {
+            var text = texts.For(x.Questionnaire);
+            return new CaseResponseDto(
+                x.Questionnaire.Id,
+                x.Questionnaire.Name,
+                x.Version.Id,
+                x.Version.Number,
+                x.Version.Status,
+                text.TextMode,
+                text.Templates,
+                x.Version.Json,
+                x.Response.Json,
+                x.Response.ModifiedOn);
+        }).ToList();
     }
 }
 

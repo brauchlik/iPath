@@ -60,6 +60,7 @@ public static class DomainEventMappings
         CommentRemoved e => [Audit(userId, e.OccurredOn, "CommentRemoved", CaseObjectType, e.CaseId, new { e.CommentId, RemovedBy = e.RemovedBy.ToString() })],
         CommunityGeneralFormChanged e => [Audit(userId, e.OccurredOn, "GeneralFormChanged", CommunityObjectType, e.CommunityId, new { e.Old, e.New })],
         CommunityQuestionnaireLinksChanged e => [Audit(userId, e.OccurredOn, "QuestionnaireLinksChanged", CommunityObjectType, e.CommunityId, new { Usage = e.Usage.ToString(), e.QuestionnaireIds })],
+        CommunityQuestionnaireTextChanged e => [Audit(userId, e.OccurredOn, "QuestionnaireTextChanged", CommunityObjectType, e.CommunityId, new { e.QuestionnaireId, TextMode = e.TextMode?.ToString(), e.TemplateLanguages })],
         GroupQuestionnaireLinksChanged e => [Audit(userId, e.OccurredOn, "QuestionnaireLinksChanged", GroupObjectType, e.GroupId, new { Usage = e.Usage.ToString(), e.QuestionnaireIds })],
         MemberAdded e => [Audit(userId, e.OccurredOn, "MemberAdded", CommunityObjectType, e.CommunityId, new { e.UserId, Role = e.Role.ToString() })],
         MemberLookupFailed e => [Audit(userId, e.OccurredOn, "MemberLookupFailed", CommunityObjectType, e.CommunityId, new { e.AddressHash })],

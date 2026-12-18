@@ -67,13 +67,15 @@ internal static class FormMatching
                 v => v.QuestionnaireId == form.Questionnaire.Id && v.Status == QuestionnaireVersionStatus.Active,
                 ct);
 
-    // The matched forms with their offered version (a questionnaire without one is left out).
-    public static async Task<IReadOnlyList<MatchedFormDto>> OffersAsync(IAppDbContext db, Match match, CancellationToken ct)
+    // The matched forms with their offered version (a questionnaire without one is left out). QCOMM1: with the text mode and templates of the
+    // group's home community (CommunityTexts), so the wizard, the comment forms and the AI step read the forms as the case page will.
+    public static async Task<IReadOnlyList<MatchedFormDto>> OffersAsync(IAppDbContext db, Guid groupId, Match match, CancellationToken ct)
     {
         var ids = match.Forms.Select(f => f.Questionnaire.Id).ToList();
         var versions = await db.QuestionnaireVersions.AsNoTracking()
             .Where(v => ids.Contains(v.QuestionnaireId))
             .ToListAsync(ct);
+        var texts = await CommunityTexts.OfGroupAsync(db, groupId, ids, ct);
         var offers = new List<MatchedFormDto>();
         foreach (var form in match.Forms)
         {
@@ -83,13 +85,14 @@ internal static class FormMatching
                 continue;
             }
 
+            var text = texts.For(form.Questionnaire);
             offers.Add(new MatchedFormDto(
                 form.Questionnaire.Id,
                 form.Questionnaire.Name,
                 version.Id,
                 version.Number,
-                form.Questionnaire.Settings.TextMode,
-                form.Questionnaire.Settings.Templates,
+                text.TextMode,
+                text.Templates,
                 version.Json));
         }
 
@@ -140,7 +143,7 @@ public static class GetGroupFormsHandler
         }
 
         var match = await FormMatching.ForSiteAsync(db, query.GroupId, site.Value, QuestionnaireUsage.CaseDescription, ct);
-        var forms = await FormMatching.OffersAsync(db, match, ct);
+        var forms = await FormMatching.OffersAsync(db, query.GroupId, match, ct);
         if (forms.Count > 0)
         {
             return new GroupFormsDto(site.Value, match.Level, forms);
@@ -159,6 +162,6 @@ public static class GetGroupFormsHandler
         }
 
         var form = await db.Questionnaires.AsNoTracking().SingleOrDefaultAsync(q => q.Id == formId && q.Active, ct);
-        return form is null ? [] : await FormMatching.OffersAsync(db, new FormMatching.Match(null, [new FormMatching.MatchedForm(form)]), ct);
+        return form is null ? [] : await FormMatching.OffersAsync(db, group.Id, new FormMatching.Match(null, [new FormMatching.MatchedForm(form)]), ct);
     }
 }

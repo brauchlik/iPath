@@ -76,6 +76,10 @@ public sealed record CommunityValueSetChanged(Guid CommunityId, ValueSetKind Kin
 public sealed record CommunityQuestionnaireLinksChanged(Guid CommunityId, QuestionnaireUsage Usage, IReadOnlyList<Guid> QuestionnaireIds, DateTimeOffset OccurredOn)
     : IDomainEvent;
 
+// QCOMM1: the community's own text for one questionnaire: the mode (null: global) and the languages that have a template of their own; never the texts.
+public sealed record CommunityQuestionnaireTextChanged(Guid CommunityId, Guid QuestionnaireId, QuestionnaireTextMode? TextMode, IReadOnlyList<string> TemplateLanguages, DateTimeOffset OccurredOn)
+    : IDomainEvent;
+
 // TASK1a: the strategy and the two numbers the community set (null: the default).
 public sealed record CommunityTaskSettingsChanged(Guid CommunityId, AssignmentStrategy? Strategy, int? TimeoutHours, int? MaxAttempts, DateTimeOffset OccurredOn) : IDomainEvent;
 

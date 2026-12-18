@@ -63,6 +63,12 @@ internal sealed class CommunityQuestionnaireLinkConfiguration : IEntityTypeConfi
         builder.Property(l => l.Usage).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.HasIndex(l => new { l.CommunityId, l.QuestionnaireId, l.Usage }).IsUnique();
         builder.HasIndex(l => new { l.CommunityId, l.Usage });
+
+        // QCOMM1: the community's own text; null columns are the global setting (rows saved before QCOMM1 read as null).
+        builder.Property(l => l.TextMode).HasConversion<string>().HasMaxLength(20);
+        builder.Property<string?>("TemplatesJson");
+        builder.Ignore(l => l.Templates);
+        builder.Ignore(l => l.Text);
         builder.HasIndex(l => l.QuestionnaireId);
         builder.HasOne<Community>().WithMany().HasForeignKey(l => l.CommunityId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Questionnaire>().WithMany().HasForeignKey(l => l.QuestionnaireId).OnDelete(DeleteBehavior.Restrict);

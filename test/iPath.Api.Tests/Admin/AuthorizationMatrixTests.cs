@@ -192,7 +192,13 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
         if (AuthorizationMatrix.Endpoints[endpoint].Route.Contains("{questionnaire}", StringComparison.Ordinal))
         {
             var fhirId = TestQuestionnaires.NewId("matrix");
-            return scene with { Questionnaire = await TestQuestionnaires.SeedAsync(_factory, fhirId, Ct), QuestionnaireFhirId = fhirId };
+            var questionnaire = await TestQuestionnaires.SeedAsync(_factory, fhirId, Ct);
+            if (endpoint.StartsWith("communities.", StringComparison.Ordinal))
+            {
+                await TestQuestionnaires.LinkToCommunityAsync(_factory, community.Id, questionnaire, Domain.Questionnaires.QuestionnaireUsage.CaseDescription, Ct);
+            }
+
+            return scene with { Questionnaire = questionnaire, QuestionnaireFhirId = fhirId };
         }
 
         if (endpoint == "feedback.export")
@@ -282,7 +288,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             .Replace("{form}", scene.Form.ToString(), StringComparison.Ordinal)
             .Replace("{caseversion}", scene.CaseVersion.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{questionnaire}", scene.Questionnaire.ToString(), StringComparison.Ordinal);
-        var communityVersion = endpoint.StartsWith("communities.edit", StringComparison.Ordinal) || endpoint is "communities.questionnaire-links.put" or "communities.value-sets.put"
+        var communityVersion = endpoint.StartsWith("communities.edit", StringComparison.Ordinal) || endpoint is "communities.questionnaire-links.put" or "communities.questionnaire-links.text" or "communities.value-sets.put"
             ? await _factory.WithDbContextAsync(db => db.Communities.Where(c => c.Id == scene.Community).Select(c => c.Version).SingleOrDefaultAsync(Ct))
             : 0;
         var groupVersion = endpoint is "groups.settings" or "groups.questionnaire-links.put"
@@ -353,6 +359,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             "cases.publish" => new { version = scene.CaseVersion },
             "communities.general-form.set" => new { questionnaireId = (Guid?)null },
             "communities.questionnaire-links.put" => new { version = communityVersion, usage = "Annotation", links = Array.Empty<object>() },
+            "communities.questionnaire-links.text" => new { version = communityVersion, textMode = "Template", templates = new[] { new { language = "en", text = "Matrix {q}" } } },
             "communities.value-sets.put" => new { version = communityVersion, morphology = (string?)null, topography = (string?)null },
             "groups.questionnaire-links.put" => new { version = groupVersion, usage = "Annotation", links = Array.Empty<object>() },
             "groups.case-template" => new { text = "Matrix template" },

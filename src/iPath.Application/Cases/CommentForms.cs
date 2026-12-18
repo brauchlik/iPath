@@ -67,8 +67,8 @@ internal static class CommentForms
     public static CommentFormDto? Dto(CommentResponse? response) =>
         response is null ? null : new CommentFormDto(response.QuestionnaireId, response.VersionId, response.Json);
 
-    // The forms (once per version) of the answers a reader is shown.
-    public static async Task<IReadOnlyList<CommentFormVersionDto>> VersionsAsync(IAppDbContext db, IEnumerable<CommentResponse> responses, CancellationToken ct)
+    // The forms (once per version) of the answers a reader is shown, with the text mode and templates of the case's group's home community (QCOMM1).
+    public static async Task<IReadOnlyList<CommentFormVersionDto>> VersionsAsync(IAppDbContext db, Guid groupId, IEnumerable<CommentResponse> responses, CancellationToken ct)
     {
         var versionIds = responses.Select(r => r.VersionId).Distinct().ToList();
         if (versionIds.Count == 0)
@@ -80,17 +80,15 @@ internal static class CommentForms
             .Where(v => versionIds.Contains(v.Id))
             .Join(db.Questionnaires, v => v.QuestionnaireId, q => q.Id, (v, q) => new { Version = v, Questionnaire = q })
             .ToListAsync(ct);
+        var texts = await CommunityTexts.OfGroupAsync(db, groupId, rows.Select(x => x.Questionnaire.Id).Distinct().ToList(), ct);
         return rows
             .OrderBy(x => x.Questionnaire.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Version.Number)
-            .Select(x => new CommentFormVersionDto(
-                x.Version.Id,
-                x.Questionnaire.Id,
-                x.Questionnaire.Name,
-                x.Version.Number,
-                x.Questionnaire.Settings.TextMode,
-                x.Questionnaire.Settings.Templates,
-                x.Version.Json))
+            .Select(x =>
+            {
+                var text = texts.For(x.Questionnaire);
+                return new CommentFormVersionDto(x.Version.Id, x.Questionnaire.Id, x.Questionnaire.Name, x.Version.Number, text.TextMode, text.Templates, x.Version.Json);
+            })
             .ToList();
     }
 }
@@ -131,7 +129,7 @@ public static class GetCaseCommentFormsHandler
         }
 
         var match = await FormMatching.ForSiteAsync(db, @case.GroupId, @case.BodySiteCode, usage, ct);
-        var forms = await FormMatching.OffersAsync(db, match, ct);
+        var forms = await FormMatching.OffersAsync(db, @case.GroupId, match, ct);
         return new GroupFormsDto(@case.BodySiteCode, forms.Count > 0 ? match.Level : null, forms);
     }
 }

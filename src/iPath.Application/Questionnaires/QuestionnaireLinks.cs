@@ -96,9 +96,24 @@ public static class SetCommunityQuestionnaireLinksHandler
         }
 
         var kept = existing.Select(l => l.QuestionnaireId).ToHashSet();
-        foreach (var link in checkedLinks.Value.Where(l => !kept.Contains(l.QuestionnaireId)))
+        var added = checkedLinks.Value.Where(l => !kept.Contains(l.QuestionnaireId)).ToList();
+
+        // QCOMM1: a new row of a questionnaire the community already links for another usage takes that pair's own text, so all rows of the pair agree.
+        var addedIds = added.Select(l => l.QuestionnaireId).ToList();
+        var siblings = addedIds.Count == 0
+            ? []
+            : await db.CommunityQuestionnaireLinks.AsNoTracking()
+                .Where(l => l.CommunityId == community.Id && l.Usage != usage.Value && addedIds.Contains(l.QuestionnaireId))
+                .ToListAsync(ct);
+        foreach (var link in added)
         {
-            db.CommunityQuestionnaireLinks.Add(CommunityQuestionnaireLink.Create(Guid.CreateVersion7(clock.UtcNow), community.Id, usage.Value, link));
+            var row = CommunityQuestionnaireLink.Create(Guid.CreateVersion7(clock.UtcNow), community.Id, usage.Value, link);
+            if (QuestionnaireText.LinkFor(siblings.Where(l => l.QuestionnaireId == link.QuestionnaireId)) is { } sibling)
+            {
+                row.SetText(sibling.Text);
+            }
+
+            db.CommunityQuestionnaireLinks.Add(row);
         }
 
         community.RecordQuestionnaireLinks(usage.Value, checkedLinks.Value.Select(l => l.QuestionnaireId).ToList(), clock.UtcNow);

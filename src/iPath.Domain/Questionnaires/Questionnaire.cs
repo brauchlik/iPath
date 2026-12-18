@@ -385,7 +385,8 @@ public sealed class Questionnaire : AuditableEntity
     }
 
     // In the order sent; an empty text drops its language. Markup is kept as written: the text is only ever shown as text.
-    private static Result<List<QuestionnaireTextTemplate>, Error> CleanTemplates(IReadOnlyList<QuestionnaireTemplateInput>? templates)
+    // QCOMM1: also the rule for a community's own templates (CommunityTextOverride.Check), so both are checked alike.
+    public static Result<List<QuestionnaireTextTemplate>, Error> CleanTemplates(IReadOnlyList<QuestionnaireTemplateInput>? templates)
     {
         var cleaned = new List<QuestionnaireTextTemplate>();
         foreach (var template in templates ?? [])

@@ -637,6 +637,6 @@ public static class RevealHiddenOpinionsHandler
             comments
                 .Select(m => CommentViews.Dto(m, People.Of(people, m.AuthorId), viewerId, true, true, published, now, responses.GetValueOrDefault(m.Id)))
                 .ToList(),
-            await CommentForms.VersionsAsync(db, responses.Values, ct));
+            await CommentForms.VersionsAsync(db, @case.GroupId, responses.Values, ct));
     }
 }

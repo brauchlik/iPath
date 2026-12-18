@@ -3062,6 +3062,15 @@ namespace iPath.Migrations.Postgres.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("questionnaire_id");
 
+                    b.Property<string>("TemplatesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("templates_json");
+
+                    b.Property<string>("TextMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("text_mode");
+
                     b.Property<string>("Usage")
                         .IsRequired()
                         .HasMaxLength(30)

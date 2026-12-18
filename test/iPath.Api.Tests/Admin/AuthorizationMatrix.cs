@@ -247,6 +247,11 @@ public static class AuthorizationMatrix
         // the group's other settings). A member sees the offers through the form endpoints only.
         ["communities.questionnaire-links.get"] = new("GET", "/api/communities/{community}/questionnaire-links", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
         ["communities.questionnaire-links.put"] = new("PUT", "/api/communities/{community}/questionnaire-links", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
+        // QCOMM1: every active questionnaire, the preview of one and the community's own text of a linked one: the community's admins and system admins, never
+        // the global questionnaire admin (no community right). {questionnaire}: an active one, linked to the scene's community.
+        ["communities.questionnaires.list"] = new("GET", "/api/communities/{community}/questionnaires", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
+        ["communities.questionnaires.get"] = new("GET", "/api/communities/{community}/questionnaires/{questionnaire}", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
+        ["communities.questionnaire-links.text"] = new("PUT", "/api/communities/{community}/questionnaire-links/{questionnaire}/text", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
         ["communities.value-sets.get"] = new("GET", "/api/communities/{community}/value-sets", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
         ["communities.value-sets.put"] = new("PUT", "/api/communities/{community}/value-sets", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK),
         ["groups.questionnaire-links.get"] = new("GET", "/api/groups/{group}/questionnaire-links", Allowed.ContentEditor, HttpStatusCode.OK),
@@ -514,6 +519,9 @@ public static class AuthorizationMatrix
         ["groups.general-form"] = "GET /api/groups/{id:guid}/general-form",
         ["communities.questionnaire-links.get"] = "GET /api/communities/{id:guid}/questionnaire-links",
         ["communities.questionnaire-links.put"] = "PUT /api/communities/{id:guid}/questionnaire-links",
+        ["communities.questionnaires.list"] = "GET /api/communities/{id:guid}/questionnaires",
+        ["communities.questionnaires.get"] = "GET /api/communities/{id:guid}/questionnaires/{questionnaireId:guid}",
+        ["communities.questionnaire-links.text"] = "PUT /api/communities/{id:guid}/questionnaire-links/{questionnaireId:guid}/text",
         ["communities.value-sets.get"] = "GET /api/communities/{id:guid}/value-sets",
         ["communities.value-sets.put"] = "PUT /api/communities/{id:guid}/value-sets",
         ["groups.questionnaire-links.get"] = "GET /api/groups/{id:guid}/questionnaire-links",
