@@ -95,6 +95,7 @@ async function insert(linkId: string) {
       ⚠ {{ t('questionnaire.text.unknown', { version: versionNumber, ids: warning }) }}
     </p>
     <p class="hint">{{ t('questionnaire.text.hint', { code: '{id}' }) }}</p>
+    <p class="hint" data-testid="template-markdown-hint">{{ t('questionnaire.text.markdownHint') }}</p>
     <button type="button" class="abtn sm planned ai" disabled :title="t('questionnaire.text.aiTitle')">{{ t('questionnaire.text.ai') }}</button>
   </div>
 </template>

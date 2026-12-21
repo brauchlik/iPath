@@ -488,6 +488,9 @@ public static partial class ResponseText
     [GeneratedRegex(@"\{([^{}\s]+)\}")]
     private static partial Regex Placeholder();
 
+    [GeneratedRegex("\uE000(\\d+)\uE001")]
+    private static partial Regex ValueMarkPattern();
+
     // ---- values -------------------------------------------------------------------------------------------------------------------------
 
     private static string ValueOf(RAnswer answer, TextWords words, int? limit = null)
@@ -819,16 +822,18 @@ public static partial class ResponseText
     // and, while no placeholder before it on the line has a value, the one on its right. A label ("Symptoms: {x}") is not a separator. The page's templateLine() is the same code.
     private static bool SeparatorOnly(string text) => text.All(c => c is ' ' or '\t' or ',' or ';' or ':' or '·');
 
-    private static string? TemplateLine(string line, List<RItem> items, TextWords words)
+    // TPLMD1: one template line with its placeholders filled. The values are not put in as text but as marks (ValueMark) with their texts in `values`, so that the Markdown of
+    // the template is read before any answer is in it (an answer never formats). Null: the line is dropped. The page's templateLine() is the same code.
+    private static string? TemplateLine(string line, List<RItem> items, TextWords words, List<string> values)
     {
         var found = Placeholder().Matches(line);
         if (found.Count == 0)
         {
-            return TrimEnd(line);
+            return TrimEnd(StripMarks(line));
         }
 
-        var values = found.Select(m => Fill(items, m.Groups[1].Value, words)).ToList();
-        if (values.All(v => v.Length == 0))
+        var filled = found.Select(m => Fill(items, m.Groups[1].Value, words)).ToList();
+        if (filled.All(v => v.Length == 0))
         {
             return null;
         }
@@ -837,16 +842,16 @@ public static partial class ResponseText
         var at = 0;
         foreach (Match m in found)
         {
-            literals.Add(line[at..m.Index]);
+            literals.Add(StripMarks(line[at..m.Index]));
             at = m.Index + m.Length;
         }
 
-        literals.Add(line[at..]);
+        literals.Add(StripMarks(line[at..]));
         var dropped = new HashSet<int>();
         var filledBefore = false;
-        for (var k = 0; k < values.Count; k++)
+        for (var k = 0; k < filled.Count; k++)
         {
-            if (values[k].Length > 0)
+            if (filled[k].Length > 0)
             {
                 filledBefore = true;
                 continue;
@@ -857,33 +862,163 @@ public static partial class ResponseText
                 dropped.Add(k);
             }
 
-            if (!filledBefore && k < values.Count - 1 && SeparatorOnly(literals[k + 1]))
+            if (!filledBefore && k < filled.Count - 1 && SeparatorOnly(literals[k + 1]))
             {
                 dropped.Add(k + 1);
             }
         }
 
-        var text = new StringBuilder(literals[0]).Append(values[0]);
-        for (var k = 1; k < values.Count; k++)
+        string Mark(int k)
         {
-            text.Append(dropped.Contains(k) ? string.Empty : literals[k]).Append(values[k]);
+            if (filled[k].Length == 0)
+            {
+                return string.Empty;
+            }
+
+            values.Add(filled[k]);
+            return $"{ValueOpen}{values.Count - 1}{ValueClose}";
         }
 
-        return TrimEnd(text.Append(literals[values.Count]).ToString());
+        var text = new StringBuilder(literals[0]).Append(Mark(0));
+        for (var k = 1; k < filled.Count; k++)
+        {
+            text.Append(dropped.Contains(k) ? string.Empty : literals[k]).Append(Mark(k));
+        }
+
+        return TrimEnd(text.Append(literals[filled.Count]).ToString());
     }
+
+    // ---- TPLMD1: the small Markdown of a template, as plain text -----------------------------------------------------------------------------
+    // The page (templateMarkdown.ts) draws **bold**, *italic*, # / ## / ### headers and "- " / "* " bullets; the plain text here (mail, titles, AI) has the marks removed:
+    // "**x**" and "*x*" give "x", "# Title" gives "Title", a bullet gives "- item". Values are never touched. Everything else stays as written.
+    private const char ValueOpen = '\uE000';
+    private const char ValueClose = '\uE001';
+    private const int MaxMarkDepth = 3;
+
+    private static string StripMarks(string text) => text.Replace(ValueOpen.ToString(), string.Empty).Replace(ValueClose.ToString(), string.Empty);
+
+    // The line without its block mark ("# ", "- "), and whether it is a bullet. A mark starts in column 0 and needs a space or tab and then text (a character that is not
+    // white space); the page's classifyLine() has the same rule, a line separator in the rest makes it plain text there (a regexp's "." does not match one).
+    private static (bool Marked, bool Bullet, string Content) ClassifyLine(string line)
+    {
+        var markLength = 0;
+        var bullet = false;
+        if (line.Length > 0 && line[0] == '#')
+        {
+            while (markLength < 3 && markLength < line.Length && line[markLength] == '#')
+            {
+                markLength++;
+            }
+        }
+        else if (line.Length > 0 && line[0] is '-' or '*')
+        {
+            markLength = 1;
+            bullet = true;
+        }
+
+        if (markLength == 0 || markLength >= line.Length || line[markLength] is not (' ' or '\t'))
+        {
+            return (false, false, line);
+        }
+
+        var start = markLength;
+        while (start < line.Length && line[start] is ' ' or '\t')
+        {
+            start++;
+        }
+
+        var rest = line[start..];
+        return rest.Length == 0 || IsSpace(rest[0]) || rest.Contains('\u2028') || rest.Contains('\u2029') ? (false, false, line) : (true, bullet, rest);
+    }
+
+    // The end of an emphasis opened before `from`: a run of stars with a non-space before it, two or more for "**", exactly one for "*"; -1 when none.
+    private static int CloseOf(string text, bool strong, int from)
+    {
+        for (var k = from + 1; k < text.Length; k++)
+        {
+            if (text[k] != '*')
+            {
+                continue;
+            }
+
+            var run = 1;
+            while (k + run < text.Length && text[k + run] == '*')
+            {
+                run++;
+            }
+
+            if (!IsSpace(text[k - 1]) && (strong ? run >= 2 : run == 1))
+            {
+                return k;
+            }
+
+            k += run - 1;
+        }
+
+        return -1;
+    }
+
+    // The text without its emphasis marks (parseInline + flatten of the page). An opening mark needs a non-space after it and a closing one; otherwise it stays.
+    private static string WithoutEmphasis(string text, int depth = 0)
+    {
+        var result = new StringBuilder(text.Length);
+        var i = 0;
+        while (i < text.Length)
+        {
+            if (text[i] == '*' && depth < MaxMarkDepth)
+            {
+                var strong = i + 1 < text.Length && text[i + 1] == '*';
+                var length = strong ? 2 : 1;
+                var start = i + length;
+                if (start < text.Length && !IsSpace(text[start]))
+                {
+                    var end = CloseOf(text, strong, start);
+                    if (end > start)
+                    {
+                        result.Append(WithoutEmphasis(text[start..end], depth + 1));
+                        i = end + length;
+                        continue;
+                    }
+                }
+            }
+
+            result.Append(text[i]);
+            i++;
+        }
+
+        return result.ToString();
+    }
+
+    private static string PlainLine(string text, List<string> values) =>
+        ValueMarkPattern().Replace(WithoutEmphasis(text), m => values[int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)]);
 
     private static string FromTemplate(string template, List<RItem> items, TextWords words)
     {
         var lines = new List<string>();
-        foreach (var line in template.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        foreach (var raw in template.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
         {
-            if (TemplateLine(line, items, words) is { } text)
+            var (marked, bullet, content) = ClassifyLine(raw);
+            var values = new List<string>();
+            if (TemplateLine(content, items, words, values) is not { } text)
             {
-                lines.Add(text);
+                continue;
             }
+
+            // A blank line of the template stays a paragraph break, but never two in a row and never at the start.
+            if (text.Length == 0 && !marked)
+            {
+                if (lines.Count > 0 && lines[^1].Length > 0)
+                {
+                    lines.Add(string.Empty);
+                }
+
+                continue;
+            }
+
+            var plain = PlainLine(text, values);
+            lines.Add(bullet ? $"- {plain}" : plain);
         }
 
-        // Blank lines of the template stay as paragraph breaks, but never two in a row and never at the ends.
-        return Trim(string.Join('\n', lines.Where((l, i) => l.Length > 0 || (i > 0 && lines[i - 1].Length > 0))));
+        return Trim(string.Join('\n', lines));
     }
 }

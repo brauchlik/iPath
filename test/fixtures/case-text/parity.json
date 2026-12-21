@@ -9404,6 +9404,1256 @@
      }
     ]
    }
+  },
+  {
+   "name": "tplmd-three-lines",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "{sex}\n{age}\n{method}"
+    }
+   ],
+   "expected": {
+    "text": "Female\n68\nCurettage",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-bold-italic",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "**Sex:** {sex}, *age* {age}\n**{method}**\n*{origin}* and **{side}**"
+    }
+   ],
+   "expected": {
+    "text": "Sex: Female, age 68\nCurettage\nPrimary biopsy and ****",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-headers",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "# Findings\n## Sex\n{sex}\n### Origin\n{origin}\n#### Four hashes\n#tag\n# {side}"
+    }
+   ],
+   "expected": {
+    "text": "Findings\nSex\nFemale\nOrigin\nPrimary biopsy\n#### Four hashes\n#tag",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-bullets",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "Summary\n- Sex: {sex}\n* Age: {age}\n- Side: {side}\n-minus\n- \n* {note}\n- nbsp"
+    }
+   ],
+   "expected": {
+    "text": "Summary\n- Sex: Female\n- Age: 68\n-minus\n-\n- stable\n- nbsp",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-values-never-format",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "# H"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 54
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "- z"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "line1\nline2  \r\n**x**"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "**x** and *i* # y <b>q</b> [a](b)"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "**Note:** {note}\n- {sex}\n{origin}\n## {method}"
+    }
+   ],
+   "expected": {
+    "text": "Note: **x** and *i* # y <b>q</b> [a](b)\n- # H\nline1 line2 **x**\n- z",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "# H"
+       },
+       {
+        "question": "Age",
+        "answer": "54"
+       },
+       {
+        "question": "Method",
+        "answer": "- z"
+       },
+       {
+        "question": "Origin",
+        "answer": "line1 line2 **x**"
+       },
+       {
+        "question": "Note",
+        "answer": "**x** and *i* # y <b>q</b> [a](b)"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-disallowed-stays-literal",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "<script>alert(1)</script>\n[a](b) ![x](y)\n| a | b |\n`code` {sex}\n<b>raw</b> {age}"
+    }
+   ],
+   "expected": {
+    "text": "<script>alert(1)</script>\n[a](b) ![x](y)\n| a | b |\n`code` Female\n<b>raw</b> 68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-odd-marks",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "**a\n*b\n***c***\n** d **\n5 * 3 * 2\n**{sex}** and *{side}*\n****\n* * *"
+    }
+   ],
+   "expected": {
+    "text": "**a\n*b\n*c*\n** d **\n5 * 3 * 2\nFemale and **\n****\n- * *",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-crlf-and-blank-lines",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "# Head\r\n\r\n\r\n- {sex}\r\n\r\ntext {age}\r\n\r\n"
+    }
+   ],
+   "expected": {
+    "text": "Head\n\n- Female\n\ntext 68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-line-separator-is-no-block-mark",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "en",
+   "templates": [
+    {
+     "language": "en",
+     "text": "# a b {sex}\n- c d {age}"
+    }
+   ],
+   "expected": {
+    "text": "# a b Female\n- c d 68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tplmd-german-with-marks",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "sex",
+      "text": "Sex",
+      "type": "string"
+     },
+     {
+      "linkId": "age",
+      "text": "Age",
+      "type": "integer"
+     },
+     {
+      "linkId": "side",
+      "text": "Side",
+      "type": "string"
+     },
+     {
+      "linkId": "method",
+      "text": "Method",
+      "type": "string"
+     },
+     {
+      "linkId": "origin",
+      "text": "Origin",
+      "type": "string"
+     },
+     {
+      "linkId": "note",
+      "text": "Note",
+      "type": "string"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "sex",
+      "answer": [
+       {
+        "valueString": "Female"
+       }
+      ]
+     },
+     {
+      "linkId": "age",
+      "answer": [
+       {
+        "valueInteger": 68
+       }
+      ]
+     },
+     {
+      "linkId": "method",
+      "answer": [
+       {
+        "valueString": "Curettage"
+       }
+      ]
+     },
+     {
+      "linkId": "origin",
+      "answer": [
+       {
+        "valueString": "Primary biopsy"
+       }
+      ]
+     },
+     {
+      "linkId": "note",
+      "answer": [
+       {
+        "valueString": "stable"
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Template",
+   "language": "de",
+   "templates": [
+    {
+     "language": "de",
+     "text": "**Material:** {method}\n# Befund\n- Alter: {age}"
+    }
+   ],
+   "expected": {
+    "text": "Material: Curettage\nBefund\n- Alter: 68",
+    "mode": "Template",
+    "count": 5,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Sex",
+        "answer": "Female"
+       },
+       {
+        "question": "Age",
+        "answer": "68"
+       },
+       {
+        "question": "Method",
+        "answer": "Curettage"
+       },
+       {
+        "question": "Origin",
+        "answer": "Primary biopsy"
+       },
+       {
+        "question": "Note",
+        "answer": "stable"
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "words": {

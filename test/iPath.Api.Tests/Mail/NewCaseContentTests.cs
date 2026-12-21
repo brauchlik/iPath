@@ -29,6 +29,15 @@ public sealed class NewCaseContentTests
     }
 
     [Fact(Timeout = 60_000)]
+    public void Build_TemplateWithMarkdown_MailGetsPlainText_MarksGone_ValuesUntouched()
+    {
+        // TPLMD1: the mail is plain text: the template's marks are removed, a bullet reads "- item", and an answer that looks like Markdown stays as typed. The line breaks stay.
+        var templates = new List<QuestionnaireTextTemplate> { new() { Language = "en", Text = "# Findings\n**Material:** {mat}\n- *Note:* {note}" } };
+        var form = new CaseFormInput("F", Form, Answers("**stable** # x"), QuestionnaireTextMode.Template, templates);
+        NewCaseContent.Build("en", null, null, [form], null, false).Should().Be("F · form\nFindings\nMaterial: Core biopsy\n- Note: **stable** # x");
+    }
+
+    [Fact(Timeout = 60_000)]
     public void Build_SenderCommentWithoutAForm_HasNoCommentLabel() =>
         NewCaseContent.Build("en", null, null, [], "Just the free text", false).Should().Be("Just the free text");
 
