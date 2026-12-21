@@ -159,7 +159,7 @@ describe('the three modes through formText, Template unchanged', () => {
 
   it('readableText_SummaryWithNothingLeft_IsEmptyAndTheCaseHasNoFormCard', () => {
     const onlyUnanswered = response(group('sym', 'Symptoms', [{ linkId: 'x', text: 'Site', answer: [{ valueCoding: noInfo }] }, { linkId: 'y', text: 'Size', answer: [{ valueQuantity: { unit: 'cm' } }] }]));
-    expect(readableText(null, onlyUnanswered, 'Summary', null)).toEqual({ mode: 'Summary', text: '' });
+    expect(readableText(null, onlyUnanswered, 'Summary', null)).toEqual({ mode: 'Summary', text: '', blocks: null });
     // The grouped list and the count use the same test, so nothing is counted: CaseFormText draws no card for count 0.
     expect(formText({ questionnaire, response: onlyUnanswered, textMode: 'Summary', templates: [] }, 'en', words)).toMatchObject({ text: '', count: 0, groups: [] });
   });

@@ -997,6 +997,7 @@
   "questionnaire.text.find": "Frage suchen …",
   "questionnaire.text.unknown": "Nicht in Version {version} dieses Formulars: {ids}. Diese bleiben leer. Beim Hochladen wird das für jede neue Version wieder geprüft.",
   "questionnaire.text.hint": "Schreiben Sie den Text, den ein Arzt schreiben würde; setzen Sie {code} dort, wo eine Antwort hingehört (Klick auf einen Chip fügt ihn beim Cursor ein). Eine Frage ergibt ihre Antwort, eine Gruppe ihre beantworteten Felder in Kurzform; Nein-Antworten fallen weg. Eine Zeile, deren Antworten alle leer sind, entfällt; eine leere Antwort nimmt das Komma oder Trennzeichen neben sich mit. Eine Vorlage pro Sprache; für alle Leser gilt die Vorlage in der Sprache des Formulars (ohne Sprachangabe im Formular: in der Sprache des Lesers). Ohne passende Vorlage: die Antwortliste.",
+  "questionnaire.text.markdownHint": "Formatierung (optional): **fett**, *kursiv*, # / ## / ### für Überschriften, \"- \" oder \"* \" für Aufzählungen, eine Leerzeile für einen neuen Absatz. Alles andere bleibt Text. Antworten werden nie formatiert.",
   "questionnaire.text.ai": "✦ Mit KI entwerfen · geplant",
   "questionnaire.text.aiTitle": "Geplant: Die KI entwirft eine Vorlage aus dem Formular; der Admin korrigiert sie.",
   "questionnaire.revisionConflict": "Jemand anderes hat diesen Fragebogen seit dem Laden geändert. Seite neu laden und die Änderung wiederholen.",

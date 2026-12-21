@@ -997,6 +997,7 @@
   "questionnaire.text.find": "Chercher une question …",
   "questionnaire.text.unknown": "Absent de la version {version} de ce formulaire : {ids}. Ceux-ci restent vides. Le téléversement le vérifie à chaque nouvelle version.",
   "questionnaire.text.hint": "Écrivez le texte qu'un médecin écrirait ; mettez {code} là où va une réponse (un clic sur une puce l'insère au curseur). Une question donne sa réponse ; un groupe donne ses éléments répondus en forme courte ; les réponses non sont omises. Une ligne dont toutes les réponses sont vides est supprimée ; une réponse vide emporte la virgule ou le séparateur voisin. Un modèle par langue ; pour tous les lecteurs, c'est le modèle de la langue du formulaire qui sert (formulaire sans langue : celle du lecteur). Sans modèle correspondant : la liste des réponses.",
+  "questionnaire.text.markdownHint": "Mise en forme (facultatif) : **gras**, *italique*, # / ## / ### pour les titres, \"- \" ou \"* \" pour les puces, une ligne vide pour un nouveau paragraphe. Rien d'autre n'est mis en forme. Les réponses ne le sont jamais.",
   "questionnaire.text.ai": "✦ Ébaucher avec l'IA · prévu",
   "questionnaire.text.aiTitle": "Prévu : l'IA ébauche un modèle à partir du formulaire ; l'administrateur le corrige.",
   "questionnaire.revisionConflict": "Quelqu'un d'autre a modifié ce questionnaire depuis son chargement. Rechargez la page et refaites la modification.",

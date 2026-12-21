@@ -897,12 +897,20 @@ uploaded as `.json`. One row per FHIR id; **settings are not versioned**; **only
   `links`: the number of links) for an additional usage, `409 Questionnaire.UsageLinked` for the main usage (as before); remove the links first. Existing rows have an empty set.
 - **Readable text (Q2, QPREV1):** `textMode` is `Summary` (QPREV1, the default for a new questionnaire: one line per section, "Section: answer, answer"), `AnswerList` ("question: answer", one line per answered question) or `Template`;
   `templates` is a list of `{language, text}`, one per language, sent and returned with the settings (save settings and detail). The text
-  is **plain text with `{linkId}` placeholders, never HTML**: stored as written (markup included) and always rendered as text. Rules:
+  is **plain text with `{linkId}` placeholders and a little Markdown (TPLMD1), never HTML**: stored as written (markup included) and always rendered as text. The marks (see below) are read by iPath's own small renderer; nothing else is. Rules:
   `language` is one of the UI languages `en`, `de`, `fr` (lower case), each at most once (so at most 3 templates); a text is at most 4000
   characters after cleaning; control and format characters are removed line by line (line breaks kept, `\r\n` becomes `\n`, each line
   trimmed), a NUL is refused; an empty text drops that template. When rendering, a line whose placeholders are all empty is dropped, and an empty placeholder takes the text between it and the neighbouring placeholder with it when that text is only spaces and `, ; : ·` (`{sex}, {age}, {side}` with age empty reads `Female, Left`); a label such as `Symptoms: {x}` is not a separator. Placeholders are not checked by the server (the UI warns about
   `{linkId}`s the current version does not have). The template is chosen by the **form's own language** (FHIR `Questionnaire.language` of the version the response is on, primary subtag, case-insensitive: `de-CH` = `de`), not by the reader's language, on the case page and in the new-case mail alike: the template of that language; if the form has a language but no template matches, the only non-blank template when there is exactly one; if the form has no `language`, the template of the reader's language (else the only one when there is exactly one). Otherwise the answer list (or the summary). Blank templates are ignored. Errors: `400
   Questionnaire.UnknownTextMode | TemplateLanguageInvalid | TemplateLanguageTwice | TemplateLength | TemplateInvalid`.
+  **Markdown in a template (TPLMD1):** allowed are `**bold**`, `*italic*`, headers `#` / `##` / `###` (drawn as small headings, never a page-level `h1`), bullet lists (a line starting with `- ` or `* `),
+  a line break (one per line of the template) and a blank line for a new paragraph. A header or bullet mark counts at the start of a line and needs a space and text after it; `**` / `*` need
+  text directly inside and a closing mark on the same line. Everything else (HTML, links, images, tables, code, `####`, an unclosed `**`, `5 * 3`) stays literal text. A template without any mark reads and
+  looks exactly as before. **Values are plain text:** the template is read first with the placeholders still in it, then the answers are put in as text, so an answer such as `**x**`, `# y`, `- z` or `<b>` shows as typed, and an answer
+  with line breaks stays inside its line. The case page, the wizard's "How it will read" and the admin and community previews draw the marks as `strong`, `em`, `h3`-`h5`, `ul`/`li`, `p`, `br` (own renderer,
+  text nodes only, no `v-html`, no Markdown library). **Plain-text readers** (the new-case mail, the title and AI suggestions, any text made from the form) get the same text with the marks removed:
+  `**x**` and `*x*` give `x`, `# Title` gives `Title`, a bullet gives `- item`, values untouched; the page's `responseToText.ts` and the server's `ResponseText` do this alike (`test/fixtures/case-text/parity.json`).
+  The Summary and the answer list have no Markdown.
   Rows saved before Q2 had `PlainList` (now `AnswerList`) or `CaseDescriptionCompact | CaseDescriptionExpanded` (now `Template`, without a
   template, so the answer list shows); the Q2 migration rewrites them.
   `Summary` is stored as a string like the other two (no migration, no new column); existing questionnaires keep the mode they have, a new one

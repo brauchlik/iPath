@@ -1147,6 +1147,7 @@
   "questionnaire.text.find": "Find a question …",
   "questionnaire.text.unknown": "Not in version {version} of this form: {ids}. These stay empty. Upload checks this again for every new version.",
   "questionnaire.text.hint": "Write the text a doctor would write; put {code} where an answer goes (click a chip to insert it at the cursor). A question gives its answer; a group gives its answered items in short form, and a \"no\" is left out. A line whose answers are all empty is dropped; an empty answer takes the comma or other separator next to it with it. One template per language; the template of the form's own language is used for every reader (a form without a language tag: the reader's language). No match: the answer list.",
+  "questionnaire.text.markdownHint": "Formatting (optional): **bold**, *italic*, # / ## / ### for headings, \"- \" or \"* \" for bullet points, a blank line for a new paragraph. Nothing else is formatted. Answers are never formatted.",
   "questionnaire.text.ai": "✦ Draft with AI · planned",
   "questionnaire.text.aiTitle": "Planned: the AI drafts a template from the form; the admin corrects it.",
   "questionnaire.revisionConflict": "Someone else changed this questionnaire since it was loaded. Reload the page and repeat the change.",

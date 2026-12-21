@@ -1,3 +1,4 @@
+import { classifyLine, parseInline, plainLines, stripSentinels, toBlocks, valueMark, type FilledLine, type TemplateBlock } from './templateMarkdown';
 import { allItems, type FhirQuestionnaire, type ResponseAnswer, type ResponseItem, type QuestionnaireResponse } from './fhir';
 
 // The readable text of a filled-in form (mockup 16, the maintainer 6 Nov), plain text with "\n" between lines, always shown as text and
@@ -5,7 +6,8 @@ import { allItems, type FhirQuestionnaire, type ResponseAnswer, type ResponseIte
 //   AnswerList: "question: answer", one line per answered question, in form order.
 //   Template:   the template with each {linkId} replaced: a question gives its answers ("Core biopsy, FNA"); a group gives its
 //               answered items in short form ("Pain (3 weeks), Night sweat"), where a "yes" gives the item's text and a "no" is
-//               left out. A line whose placeholders are all empty is dropped. No template text: the answer list.
+//               left out. A line whose placeholders are all empty is dropped. No template text: the answer list. TPLMD1: the template may use
+//               a little Markdown (templateMarkdown.ts); the text here is plain: marks removed, "- item" for a bullet, values untouched.
 //   Summary:    (QPREV1) one line per section, "Section: answer, answer", see summaryText below.
 // A value the UI does not know (a mode added later) is read as AnswerList by readableText.
 export type TextMode = 'AnswerList' | 'Template' | 'Summary';
@@ -52,11 +54,15 @@ export function readableText(
   wanted: string,
   template: string | null | undefined,
   words: TextWords = englishWords,
-): { mode: TextMode; text: string } {
-  if (wanted === 'Template' && template && template.trim()) return { mode: 'Template', text: responseToText(questionnaire, response, 'Template', template, words) };
-  if (wanted === 'Summary') return { mode: 'Summary', text: responseToText(questionnaire, response, 'Summary', null, words) };
+): { mode: TextMode; text: string; blocks: TemplateBlock[] | null } {
+  // blocks (TPLMD1): the template's Markdown for the page, only in Template mode and only when the template uses a mark; `text` is always the plain text.
+  if (wanted === 'Template' && template && template.trim()) {
+    return { mode: 'Template', text: responseToText(questionnaire, response, 'Template', template, words), blocks: templateBlocks(template, response, words) };
+  }
 
-  return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, words) };
+  if (wanted === 'Summary') return { mode: 'Summary', text: responseToText(questionnaire, response, 'Summary', null, words), blocks: null };
+
+  return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, words), blocks: null };
 }
 
 // The primary subtag of a language tag, lower case: "de-CH" and "DE" give "de". A blank tag gives "".
@@ -369,47 +375,73 @@ function fill(items: ResponseItem[], linkId: string, words: TextWords): string {
 // empty "68 years, Left". A label ("Symptoms: {x}") is not a separator, so it stays. The same code is ResponseText.FromTemplate (C#).
 const separatorOnly = /^[ \t,;:·]*$/;
 
-function templateLine(line: string, items: ResponseItem[], words: TextWords): string | null {
+// One template line with its placeholders filled. The values are not put in as text but as marks (valueMark) with their texts in `values`, so that the
+// Markdown of the template is read before any answer is in it (TPLMD1: an answer never formats). null: the line is dropped.
+function templateLine(line: string, items: ResponseItem[], words: TextWords, values: string[]): string | null {
   const found = [...line.matchAll(placeholder)];
-  if (!found.length) return line.trimEnd();
-  const values = found.map((m) => fill(items, m[1]!, words));
-  if (!values.some(Boolean)) return null;
+  if (!found.length) return stripSentinels(line).trimEnd();
+  const filled = found.map((m) => fill(items, m[1]!, words));
+  if (!filled.some(Boolean)) return null;
 
   // literals[0] is before the first placeholder, literals[k] between placeholder k-1 and k, the last after the final one.
   const literals: string[] = [];
   let at = 0;
   for (const m of found) {
-    literals.push(line.slice(at, m.index));
+    literals.push(stripSentinels(line.slice(at, m.index)));
     at = m.index + m[0].length;
   }
 
-  literals.push(line.slice(at));
+  literals.push(stripSentinels(line.slice(at)));
   const dropped = new Set<number>();
   let filledBefore = false;
-  values.forEach((value, k) => {
+  filled.forEach((value, k) => {
     if (value) {
       filledBefore = true;
       return;
     }
 
     if (k > 0 && separatorOnly.test(literals[k]!)) dropped.add(k);
-    if (!filledBefore && k < values.length - 1 && separatorOnly.test(literals[k + 1]!)) dropped.add(k + 1);
+    if (!filledBefore && k < filled.length - 1 && separatorOnly.test(literals[k + 1]!)) dropped.add(k + 1);
   });
 
-  let text = literals[0]! + values[0]!;
-  for (let k = 1; k < values.length; k++) text += (dropped.has(k) ? '' : literals[k]!) + values[k]!;
-  return (text + literals[values.length]!).trimEnd();
+  const mark = (k: number): string => {
+    if (!filled[k]) return '';
+    values.push(filled[k]!);
+    return valueMark(values.length - 1);
+  };
+  let text = literals[0]! + mark(0);
+  for (let k = 1; k < filled.length; k++) text += (dropped.has(k) ? '' : literals[k]!) + mark(k);
+  return (text + literals[filled.length]!).trimEnd();
+}
+
+// The template as lines: the blocks marks ("# ", "- ") read, the placeholders filled, the inline marks read, the values in as plain text. Blank lines of
+// the template stay paragraph breaks, but never two in a row and never at the ends.
+function templateLines(template: string, items: ResponseItem[], words: TextWords): FilledLine[] {
+  const lines: FilledLine[] = [];
+  for (const raw of template.replace(/\r\n?/g, '\n').split('\n')) {
+    const { kind, content } = classifyLine(raw);
+    const values: string[] = [];
+    const text = templateLine(content, items, words, values);
+    if (text === null) continue;
+    if (text === '' && kind === 'text') {
+      if (lines.length > 0 && lines[lines.length - 1]!.kind !== 'blank') lines.push({ kind: 'blank', inline: [] });
+      continue;
+    }
+
+    lines.push({ kind, inline: parseInline(text, values) });
+  }
+
+  while (lines.length > 0 && lines[lines.length - 1]!.kind === 'blank') lines.pop();
+  return lines;
 }
 
 function fromTemplate(template: string, items: ResponseItem[], words: TextWords): string {
-  const lines: string[] = [];
-  for (const line of template.replace(/\r\n?/g, '\n').split('\n')) {
-    const text = templateLine(line, items, words);
-    if (text !== null) lines.push(text);
-  }
+  return plainLines(templateLines(template, items, words)).join('\n').trim();
+}
 
-  // Blank lines of the template stay as paragraph breaks, but never two in a row and never at the ends.
-  return lines.filter((l, i) => l !== '' || (i > 0 && lines[i - 1] !== '')).join('\n').trim();
+// The same text for the page: its blocks, or null when the template has no Markdown mark (the page then shows the plain text).
+export function templateBlocks(template: string, response: QuestionnaireResponse | null, words: TextWords = englishWords): TemplateBlock[] | null {
+  return toBlocks(templateLines(template, response?.item ?? [], words));
 }
 
 export interface AnswerGroup {

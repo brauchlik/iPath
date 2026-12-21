@@ -12,6 +12,8 @@ import BodySiteChips from './BodySiteChips.vue';
 import FhirIdDialog from './FhirIdDialog.vue';
 import type { FhirQuestionnaire } from './fhir';
 import { questionnaireLanguage, primaryLanguage, readableText, templateFor, type TemplateText, type TextMode } from './responseToText';
+import { TemplateBlocks } from './TemplateBlocks';
+import type { TemplateBlock } from './templateMarkdown';
 import TemplateEditor from './TemplateEditor.vue';
 import { sendVersion } from './uploadFlow';
 
@@ -39,7 +41,7 @@ const message = ref('');
 const bad = ref(false);
 const saving = ref(false);
 const lhc = ref<InstanceType<typeof LhcForm> | null>(null);
-const generated = ref<{ heading: string; text: string } | null>(null);
+const generated = ref<{ heading: string; text: string; blocks: TemplateBlock[] | null } | null>(null);
 const picker = ref<HTMLInputElement | null>(null);
 const pending = ref<File | null>(null);
 const mismatch = ref<{ fileId: string; fhirId: string } | null>(null);
@@ -73,7 +75,7 @@ function previewText() {
   const formLanguage = questionnaireLanguage(props.questionnaire);
   const templateLanguage = formLanguage ? primaryLanguage(formLanguage) : language;
   const template = templateFor(form.value.templates, language, formLanguage);
-  const { mode, text } = readableText(props.questionnaire, response, form.value.textMode, template, {
+  const { mode, text, blocks } = readableText(props.questionnaire, response, form.value.textMode, template, {
     yes: t('questionnaire.text.yes'),
     no: t('questionnaire.text.no'),
     attachment: t('questionnaire.text.attachment'),
@@ -85,7 +87,7 @@ function previewText() {
       : form.value.textMode === 'Template'
         ? t('questionnaire.text.headingFallback', { language: isLocale(templateLanguage) ? localeNames[templateLanguage] : templateLanguage })
         : t('questionnaire.text.headingList');
-  generated.value = { heading, text: response ? text || t('questionnaire.text.empty') : t('questionnaire.text.noForm') };
+  generated.value = { heading, text: response ? text || t('questionnaire.text.empty') : t('questionnaire.text.noForm'), blocks: response && text ? blocks : null };
 }
 
 watch(() => form.value.textMode, () => { generated.value = null; });
@@ -232,7 +234,8 @@ function picked(event: Event) {
       <TemplateEditor v-if="form.textMode === 'Template'" v-model="form.templates" :questionnaire="questionnaire" :version-number="current.number" />
       <div v-if="generated" class="gentext" data-testid="q-generated">
         <small>{{ generated.heading }}</small>
-        <div class="txt" data-testid="q-generated-text">{{ generated.text }}</div>
+        <div v-if="generated.blocks" class="txt mdt" data-testid="q-generated-text"><TemplateBlocks :blocks="generated.blocks" /></div>
+        <div v-else class="txt" data-testid="q-generated-text">{{ generated.text }}</div>
       </div>
     </div>
 

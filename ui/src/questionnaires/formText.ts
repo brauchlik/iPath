@@ -1,5 +1,6 @@
 import type { FhirQuestionnaire, QuestionnaireResponse } from './fhir';
 import { answerCount, answerGroups, questionnaireLanguage, readableText, templateFor, type AnswerGroup, type TemplateText, type TextMode, type TextWords } from './responseToText';
+import type { TemplateBlock } from './templateMarkdown';
 import { parseResponse } from './sanitizeResponse';
 
 // What the case page and the wizard's "How the case will read" show for a form (mockup 09 and 17): the readable text (the summary, or the
@@ -15,6 +16,8 @@ export interface FormSource {
 
 export interface FormText {
   text: string;
+  // TPLMD1: the template's Markdown as blocks for the page, or null (no mark in it, or not Template mode): the page then shows `text`.
+  blocks: TemplateBlock[] | null;
   // The mode that really made the text (a Template without template or an empty Summary gives AnswerList).
   mode: TextMode;
   usesTemplate: boolean;
@@ -40,9 +43,10 @@ export function formText(source: FormSource, language: string, words: TextWords)
   const response = typeof source.response === 'string' ? parseResponse(source.response) : source.response;
   const template = templateFor(source.templates, language, questionnaireLanguage(parsed));
   const groups = answerGroups(form, response, words);
-  const { mode, text } = readableText(form, response, source.textMode, template, words);
+  const { mode, text, blocks } = readableText(form, response, source.textMode, template, words);
   return {
     text,
+    blocks,
     mode,
     usesTemplate: mode === 'Template',
     groups,

@@ -15,6 +15,8 @@ import type { FhirQuestionnaire } from '../questionnaires/fhir';
 import { formText } from '../questionnaires/formText';
 import type { TemplateText, TextMode } from '../questionnaires/responseToText';
 import TemplateEditor from '../questionnaires/TemplateEditor.vue';
+import { TemplateBlocks } from '../questionnaires/TemplateBlocks';
+import type { TemplateBlock } from '../questionnaires/templateMarkdown';
 import { failText } from './failText';
 
 // QCOMM1: Community › Questionnaires, "All questionnaires": every active questionnaire, read only (no upload, version, switch or global setting),
@@ -31,7 +33,7 @@ const lhc = ref<InstanceType<typeof LhcForm> | null>(null);
 const mode = ref<TextMode | ''>('');
 const ownTemplates = ref(false);
 const templates = ref<TemplateText[]>([]);
-const generated = ref<string | null>(null);
+const generated = ref<{ text: string; blocks: TemplateBlock[] | null } | null>(null);
 const message = ref('');
 const bad = ref(false);
 const busy = ref(false);
@@ -120,13 +122,13 @@ function previewText() {
   if (!open.value) return;
   const response = lhc.value?.response() ?? null;
   if (!response) {
-    generated.value = t('questionnaire.text.noForm');
+    generated.value = { text: t('questionnaire.text.noForm'), blocks: null };
     return;
   }
 
   const words = { yes: t('questionnaire.text.yes'), no: t('questionnaire.text.no'), attachment: t('questionnaire.text.attachment') };
   const result = formText({ questionnaire: open.value.fhir, response, textMode: draftMode.value, templates: draftTemplates.value }, locale.value, words);
-  generated.value = result.text || t('questionnaire.text.empty');
+  generated.value = { text: result.text || t('questionnaire.text.empty'), blocks: result.text ? result.blocks : null };
 }
 
 async function save() {
@@ -213,7 +215,8 @@ onMounted(load);
       </div>
       <div v-if="generated !== null" class="gentext" data-testid="community-form-generated">
         <small>{{ t('questionnaire.community.previewHeading', { mode: modeLabel(draftMode) }) }}</small>
-        <div class="txt">{{ generated }}</div>
+        <div v-if="generated.blocks" class="txt mdt"><TemplateBlocks :blocks="generated.blocks" /></div>
+        <div v-else class="txt">{{ generated.text }}</div>
       </div>
     </div>
     <p v-if="message" class="adminmsg" :class="{ bad }" role="status" data-testid="community-forms-message">{{ message }}</p>
