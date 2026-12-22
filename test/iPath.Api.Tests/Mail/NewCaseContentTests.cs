@@ -58,7 +58,7 @@ public sealed class NewCaseContentTests
     [Fact(Timeout = 60_000)]
     public void Build_TemplateOfTheFormsLanguage_ForAnyReader_WordsAroundItStayTheReaders()
     {
-        // TPLLANG1: a German form read in English gets the German template; only the words around it (labels, yes/no) are English.
+        // TPLLANG1 + WIZTXT1: a German form read in English gets the German template and its own small words (yes/no), labels stay the reader's.
         var germanForm = """{"resourceType":"Questionnaire","language":"de","item":[{"linkId":"mat","text":"Material","type":"choice"},{"linkId":"pain","text":"Schmerz","type":"boolean"}]}""";
         var response = """{"item":[{"linkId":"mat","answer":[{"valueCoding":{"code":"core","display":"Stanzbiopsie"}}]},{"linkId":"pain","answer":[{"valueBoolean":true}]}]}""";
         var templates = new List<QuestionnaireTextTemplate>
@@ -68,7 +68,7 @@ public sealed class NewCaseContentTests
         };
         var forms = new[] { new CaseFormInput("F", germanForm, response, QuestionnaireTextMode.Template, templates) };
 
-        NewCaseContent.Build("en", "Breast", null, forms, null, false).Should().Be("Body site: Breast\n\nF · form\nEntnahme: Stanzbiopsie; Schmerz: yes");
+        NewCaseContent.Build("en", "Breast", null, forms, null, false).Should().Be("Body site: Breast\n\nF · form\nEntnahme: Stanzbiopsie; Schmerz: ja");
         NewCaseContent.Build("de", "Brust", null, forms, null, false).Should().Be("Lokalisation: Brust\n\nF · Formular\nEntnahme: Stanzbiopsie; Schmerz: ja");
     }
 
