@@ -1,4 +1,5 @@
 using iPath.Application.Accounts;
+using iPath.Application.Mail;
 using iPath.Application.ApiTokens;
 using iPath.Application.Devices;
 using iPath.Domain.ApiTokens;
@@ -29,6 +30,10 @@ namespace iPath.Api.Tests.Host;
 public abstract class MigrationTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    protected abstract string BeforeSUMTPL1 { get; }
+
+    protected abstract string InsertCommunityWithSettings(Guid id, string json);
 
     protected abstract string BeforeA5 { get; }
 
@@ -70,6 +75,54 @@ public abstract class MigrationTests(ApiFactory factory)
     private static IEnumerable<string> JsonPaths(IComplexProperty property, string path) =>
         property.ComplexType.GetProperties().Select(p => $"{path}.{p.Name}")
             .Concat(property.ComplexType.GetComplexProperties().SelectMany(c => JsonPaths(c, $"{path}.{c.Name}")));
+
+    // SUMTPL1: the two retired new-case subject switches are migrated per community to the effective summary template;
+    // only stored keys are touched, other settings and the audit stamp stay, and a second run changes nothing.
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task MigrateToSUMTPL1_LegacySubjectSwitches_BecomeSummaryTemplateOverrides()
+    {
+        factory.SkipIfUnavailable();
+        var connectionString = await NewDatabaseAsync();
+        var builder = new DbContextOptionsBuilder<AppDbContext>();
+        builder.UseIPathDatabase(factory.Backend.Database.Provider, connectionString);
+        await using var db = new AppDbContext(builder.Options, new OperationClock(TimeProvider.System), new SystemCurrentUser(), new ProvenAccount(), JobWakeUp.None);
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(BeforeSUMTPL1, cancellationToken: Ct);
+        var rows = new Dictionary<string, string>
+        {
+            ["none"] = "{}",
+            ["bothOn"] = "{\"CaseTitleInMailSubject\":true,\"CaseDetailsInMailSubject\":true,\"Other\":7}",
+            ["titleOff"] = "{\"CaseTitleInMailSubject\":false}",
+            ["detailsOff"] = "{\"CaseDetailsInMailSubject\":false}",
+            ["bothOff"] = "{\"CaseTitleInMailSubject\":false,\"CaseDetailsInMailSubject\":false}",
+            ["titleOnlyFalse"] = "{\"CaseTitleInMailSubject\":false,\"CaseDetailsInMailSubject\":true}",
+            ["detailsOnlyFalse"] = "{\"CaseTitleInMailSubject\":true,\"CaseDetailsInMailSubject\":false}",
+            ["existing"] = "{\"SummaryTemplate\":\"{title}\",\"CaseTitleInMailSubject\":false}",
+        };
+        var ids = rows.Keys.ToDictionary(k => k, _ => Guid.CreateVersion7());
+        foreach (var (name, json) in rows)
+        {
+            await db.Database.ExecuteSqlRawAsync(InsertCommunityWithSettings(ids[name], json), Ct);
+        }
+
+        await migrator.MigrateAsync(cancellationToken: Ct);
+
+        var after = await db.Communities.AsNoTracking().ToDictionaryAsync(c => c.Id, Ct);
+        after[ids["none"]].SummaryTemplate.Should().BeNull();
+        after[ids["bothOn"]].SummaryTemplate.Should().BeNull();
+        after[ids["bothOn"]].Settings.CaseTitleInMailSubject.Should().BeTrue("the legacy switch stays for the comment mail rule");
+        after[ids["bothOn"]].Settings.CaseDetailsInMailSubject.Should().BeTrue();
+        after[ids["bothOn"]].Version.Should().Be(7, "nothing changed for both switches on");
+        after[ids["titleOff"]].SummaryTemplate.Should().Be(CaseSummaryTemplates.SummaryWithoutTitle);
+        after[ids["detailsOff"]].SummaryTemplate.Should().Be("{title}");
+        after[ids["bothOff"]].SummaryTemplate.Should().Be(CaseSummaryTemplates.EmptyOverride);
+        after[ids["titleOnlyFalse"]].SummaryTemplate.Should().Be(CaseSummaryTemplates.SummaryWithoutTitle);
+        after[ids["detailsOnlyFalse"]].SummaryTemplate.Should().Be("{title}");
+        after[ids["existing"]].SummaryTemplate.Should().Be("{title}");
+        after[ids["titleOff"]].Version.Should().Be(8);
+        after[ids["bothOff"]].SummaryTemplate.Should().NotBeNullOrEmpty("a deliberately empty summary is a stored defined value");
+        await db.Database.EnsureDeletedAsync(Ct);
+    }
 
     [Fact(Timeout = TestTimeouts.Flow)]
     public async Task MigrateToA5_ExistingCommunities_EachGetsAUniqueValidSlugFromItsId()
@@ -1652,6 +1705,12 @@ public sealed class SqliteMigrationTests(SqliteApiFactory factory) : MigrationTe
         "INSERT INTO \"Communities\" (\"Id\", \"Name\", \"NormalizedName\", \"Slug\", \"AcceptsRegistrations\", \"FoldersAllowed\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
         $"VALUES ('{id.ToString().ToUpperInvariant()}', '{name}', '{name.ToUpperInvariant()}', '{slug}', 0, 0, 0, 'system', 0, 'system')";
 
+    protected override string BeforeSUMTPL1 => "20261222115008_BSQ1SUMTPL1SnapshotSync";
+
+    protected override string InsertCommunityWithSettings(Guid id, string json) =>
+        "INSERT INTO \"Communities\" (\"Id\", \"Name\", \"NormalizedName\", \"Slug\", \"Settings\", \"Version\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
+        $"VALUES ('{id.ToString().ToUpperInvariant()}', 'Old {id:N}', 'OLD {id:N}', 'old-{id:N}', '{Escape(json)}', 7, 0, 'system', 0, 'system')";
+
     protected override string InsertGroupWithSettings(Guid communityId, Guid groupId, string json) =>
         "INSERT INTO \"Groups\" (\"Id\", \"CommunityId\", \"Name\", \"NormalizedName\", \"MembershipMode\", \"Settings\", \"Version\", \"CreatedOn\", \"CreatedBy\", \"ModifiedOn\", \"ModifiedBy\") " +
         $"VALUES ('{groupId.ToString().ToUpperInvariant()}', '{communityId.ToString().ToUpperInvariant()}', 'Old group', 'OLD GROUP', 'Own', '{Escape(json)}', 0, 0, 'system', 0, 'system')";
@@ -1882,6 +1941,12 @@ public sealed class PostgresMigrationTests(PostgresApiFactory factory) : Migrati
     protected override string InsertCommunityRow(Guid id, string name, string slug) =>
         "INSERT INTO communities (id, name, normalized_name, slug, accepts_registrations, folders_allowed, created_on, created_by, modified_on, modified_by) " +
         $"VALUES ('{id}', '{name}', '{name.ToUpperInvariant()}', '{slug}', false, false, now(), 'system', now(), 'system')";
+
+    protected override string BeforeSUMTPL1 => "20261222115006_BSQ1SUMTPL1SnapshotSync";
+
+    protected override string InsertCommunityWithSettings(Guid id, string json) =>
+        "INSERT INTO communities (id, name, normalized_name, slug, settings, version, created_on, created_by, modified_on, modified_by) " +
+        $"VALUES ('{id}', 'Old {id:N}', 'OLD {id:N}', 'old-{id:N}', '{Escape(json)}'::jsonb, 7, now(), 'system', now(), 'system')";
 
     protected override string InsertGroupWithSettings(Guid communityId, Guid groupId, string json) =>
         "INSERT INTO groups (id, community_id, name, normalized_name, membership_mode, settings, version, created_on, created_by, modified_on, modified_by) " +
