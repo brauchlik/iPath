@@ -104,6 +104,9 @@ public sealed class TwoFactorSessionReader(
 // (the caller's commit saves it). A refusal is an outcome, not a failed Result, so the audit of a block and the used code are saved.
 public sealed class TwoFactorChecker(ITotpSecretProtector protector, ITwoFactorThrottle throttle)
 {
+    // A passwordless account (Google/OIDC only) re-authenticates through a fresh external sign-in of this cookie session.
+    public static readonly TimeSpan PasswordlessReauthMaxAge = TimeSpan.FromMinutes(10);
+
     public (Error? Refusal, long? Step) Check(UserTwoFactor row, string? input, DateTimeOffset now, bool pending = false)
     {
         if (!pending && !row.IsEnabled)
@@ -144,11 +147,18 @@ public sealed class TwoFactorChecker(ITotpSecretProtector protector, ITwoFactorT
     }
 
     // The re-authentication of the profile: the current password (a wrong one counts towards the lockout, as for a password change).
-    public static async Task<Error?> CheckPasswordAsync(UserManager<User> users, User user, string? password)
+    // An account without a local password re-authenticates through a recent Google/OIDC sign-in on this session instead.
+    public static async Task<Error?> CheckReauthenticationAsync(UserManager<User> users, User user, string? password, ICurrentUser currentUser, DateTimeOffset now)
     {
         if (user.PasswordHash is null)
         {
-            return TwoFactorErrors.NeedsPassword;
+            return currentUser.SessionId is not null
+                && currentUser.SessionSignInMethod is LoginProviders.Google or LoginProviders.Oidc
+                && currentUser.SessionSignedInAt is { } signedInAt
+                && signedInAt <= now
+                && now - signedInAt <= PasswordlessReauthMaxAge
+                    ? null
+                    : TwoFactorErrors.RecentSignInRequired;
         }
 
         if (await users.IsLockedOutAsync(user))
@@ -224,8 +234,8 @@ public static class GetTwoFactorStatusHandler
     }
 }
 
-// Starts a set-up (or, when already on, a new one): the current password and, when on, a code. The secret is returned once, here; the pending
-// secret is stored protected and a confirmation turns it on.
+// Starts a set-up (or, when already on, a new one): re-authentication (the current password, or a recent external sign-in for a passwordless account)
+// and, when on, a code. The secret is returned once, here; the pending secret is stored protected and a confirmation turns it on.
 public sealed record StartTwoFactorSetup(string? Password, string? Code)
 {
     public override string ToString() => nameof(StartTwoFactorSetup);
@@ -242,6 +252,7 @@ public static class StartTwoFactorSetupHandler
         TwoFactorChecker checker,
         TwoFactorIssuer issuer,
         IOperationClock clock,
+        ICurrentUser currentUser,
         CancellationToken ct)
     {
         var actor = await authorizer.AuthorizeAsync(Permission.ManageTwoFactor, null, ct);
@@ -256,9 +267,9 @@ public static class StartTwoFactorSetupHandler
             return AccountErrors.NotSignedIn;
         }
 
-        if (await TwoFactorChecker.CheckPasswordAsync(users, user, command.Password) is { } passwordRefusal)
+        if (await TwoFactorChecker.CheckReauthenticationAsync(users, user, command.Password, currentUser, clock.UtcNow) is { } reauthRefusal)
         {
-            return TwoFactorOutcome<TwoFactorSetupDto>.Refused(passwordRefusal);
+            return TwoFactorOutcome<TwoFactorSetupDto>.Refused(reauthRefusal);
         }
 
         var row = await db.UserTwoFactors.SingleOrDefaultAsync(r => r.Id == user.Id, ct);
@@ -379,7 +390,8 @@ public static class VerifyTwoFactorHandler
     }
 }
 
-// Switching off needs the password and a fresh code (a recovery code works too); the session mark alone is not enough.
+// Switching off needs re-authentication (the password, or a recent external sign-in for a passwordless account) and a fresh code (a recovery code works too);
+// the session mark alone is not enough.
 public sealed record DisableTwoFactor(string? Password, string? Code)
 {
     public override string ToString() => nameof(DisableTwoFactor);
@@ -396,6 +408,7 @@ public static class DisableTwoFactorHandler
         ITwoFactorSessions sessions,
         TwoFactorChecker checker,
         IOperationClock clock,
+        ICurrentUser currentUser,
         CancellationToken ct)
     {
         var actor = await authorizer.AuthorizeAsync(Permission.ManageTwoFactor, null, ct);
@@ -411,9 +424,9 @@ public static class DisableTwoFactorHandler
             return TwoFactorErrors.NotEnabled;
         }
 
-        if (await TwoFactorChecker.CheckPasswordAsync(users, user, command.Password) is { } passwordRefusal)
+        if (await TwoFactorChecker.CheckReauthenticationAsync(users, user, command.Password, currentUser, clock.UtcNow) is { } reauthRefusal)
         {
-            return TwoFactorOutcome<Unit>.Refused(passwordRefusal);
+            return TwoFactorOutcome<Unit>.Refused(reauthRefusal);
         }
 
         if (checker.Check(row, command.Code, clock.UtcNow).Refusal is { } codeRefusal)

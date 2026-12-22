@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using iPath.Api.Accounts;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace iPath.Api.Security;
@@ -164,10 +166,18 @@ public static class AuthenticationSetup
             o.Events.OnRedirectToAccessDenied = context => SetStatus(context.Response, StatusCodes.Status403Forbidden);
 
             // ADMIN2FA1: every sign-in gets a random session id in the ticket's properties (kept by every refresh), which the verified-code mark
-            // is bound to. It is in the encrypted cookie only; a client cannot choose it.
+            // is bound to. It is in the encrypted cookie only; a client cannot choose it. The sign-in time and external provider let a passwordless
+            // account re-authenticate for two-factor changes through a recent external sign-in.
             o.Events.OnSigningIn = context =>
             {
                 context.Properties.Items.TryAdd(SessionKeys.Id, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)));
+                var time = context.HttpContext.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
+                context.Properties.Items.TryAdd(SessionKeys.SignedInAt, time.GetUtcNow().ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture));
+                if (context.Principal?.FindFirstValue(ClaimTypes.AuthenticationMethod) is { Length: > 0 } method)
+                {
+                    context.Properties.Items.TryAdd(SessionKeys.SignInMethod, method);
+                }
+
                 return Task.CompletedTask;
             };
         });

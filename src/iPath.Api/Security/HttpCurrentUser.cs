@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using iPath.Application.Abstractions;
 using Microsoft.AspNetCore.Authentication;
@@ -57,16 +58,27 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor, IOptions<Iden
             ? id
             : null;
 
-    // The cookie ticket's own item (SessionKeys.Id): the same object the cookie handler produced for this request. A bearer principal has none.
-    public string? SessionId =>
+    // The cookie ticket's own items: the same object the cookie handler produced for this request. A bearer principal has none.
+    private AuthenticationProperties? SessionProperties =>
         accessor.HttpContext is { } http && http.Features.Get<IAuthenticateResultFeature>()?.AuthenticateResult is { Succeeded: true } result
         && ApiTokenId is null && DeviceId is null && UploadLinkId is null
-        && result.Properties?.Items.TryGetValue(SessionKeys.Id, out var id) == true
-            ? id
+            ? result.Properties
             : null;
+
+    public string? SessionId => SessionProperties?.Items.TryGetValue(SessionKeys.Id, out var id) == true ? id : null;
+
+    public DateTimeOffset? SessionSignedInAt =>
+        SessionProperties?.Items.TryGetValue(SessionKeys.SignedInAt, out var raw) == true
+        && long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var milliseconds)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)
+            : null;
+
+    public string? SessionSignInMethod => SessionProperties?.Items.TryGetValue(SessionKeys.SignInMethod, out var method) == true ? method : null;
 }
 
 public static class SessionKeys
 {
     public const string Id = "ipath.session";
+    public const string SignedInAt = "ipath.signedInAt";
+    public const string SignInMethod = "ipath.signInMethod";
 }

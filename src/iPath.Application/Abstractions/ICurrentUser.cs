@@ -30,6 +30,11 @@ public interface ICurrentUser
     // ADMIN2FA1: the random id of the cookie session (kept in the sign-in cookie's properties, never in a claim a client could copy to another
     // session); null for a bearer request and for a cookie from before the id existed.
     string? SessionId { get; }
+
+    // When this cookie session was signed in and with which external provider (null for a password sign-in); null for a bearer request or an older cookie.
+    DateTimeOffset? SessionSignedInAt { get; }
+
+    string? SessionSignInMethod { get; }
 }
 
 public static class ActingUser

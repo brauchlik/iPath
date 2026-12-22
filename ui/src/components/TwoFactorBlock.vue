@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { errorMessageKey } from '../account/errorMessages';
 import {
@@ -7,6 +7,7 @@ import {
   type TwoFactorSetup, type TwoFactorStatus,
 } from '../api/twoFactor';
 import { formatDateTime } from '../i18n/formatDate';
+import { useSession } from '../session/useSession';
 import type { Locale } from '../i18n/locale';
 import CopyButton from './CopyButton.vue';
 import PairingQr from './PairingQr.vue';
@@ -16,6 +17,8 @@ import PasswordField from './PasswordField.vue';
 // code), switch off, new recovery codes and "enter a code now". The secret and the recovery codes live in this component only, are shown once and dropped
 // when they are dismissed. The server decides every call.
 const { t, locale } = useI18n();
+const me = useSession().me;
+const hasPassword = computed(() => me.value?.account.hasPassword ?? true);
 type Mode = 'idle' | 'password' | 'scan' | 'codes' | 'off' | 'renew' | 'verify';
 const status = ref<'loading' | 'ready' | 'error'>('loading');
 const info = ref<TwoFactorStatus | null>(null);
@@ -27,6 +30,9 @@ const codes = ref<string[]>([]);
 const busy = ref(false);
 const error = ref('');
 const done = ref('');
+const reauthHint = computed(() => !hasPassword.value
+  ? (info.value?.enabled ? t('twoFactor.reauthAgainNoPassword') : t('twoFactor.reauthNoPassword'))
+  : (info.value?.enabled ? t('twoFactor.reauthAgain') : t('twoFactor.reauth')));
 
 async function load() {
   const result = await getTwoFactor();
@@ -54,7 +60,7 @@ function fail(result: { status: number; code: string | null }) {
 
 async function start() {
   busy.value = true;
-  const result = await startTwoFactorSetup(password.value, info.value?.enabled ? code.value : undefined);
+  const result = await startTwoFactorSetup(hasPassword.value ? password.value : null, info.value?.enabled ? code.value : undefined);
   busy.value = false;
   password.value = '';
   if (!result.ok) return fail(result);
@@ -85,7 +91,7 @@ async function renew() {
 
 async function off() {
   busy.value = true;
-  const result = await disableTwoFactor(password.value, code.value);
+  const result = await disableTwoFactor(hasPassword.value ? password.value : null, code.value);
   busy.value = false;
   password.value = '';
   if (!result.ok) return fail(result);
@@ -138,15 +144,15 @@ onMounted(load);
         </template>
 
         <form v-else-if="mode === 'password'" novalidate @submit.prevent="start">
-          <p class="sub">{{ info.enabled ? t('twoFactor.reauthAgain') : t('twoFactor.reauth') }}</p>
-          <PasswordField id="tfa-password" v-model="password" :label="t('twoFactor.password')" autocomplete="current-password" />
+          <p class="sub">{{ reauthHint }}</p>
+          <PasswordField v-if="hasPassword" id="tfa-password" v-model="password" :label="t('twoFactor.password')" autocomplete="current-password" />
           <div v-if="info.enabled" class="field">
             <div class="lbl"><label for="tfa-code">{{ t('twoFactor.code') }}</label></div>
             <input id="tfa-code" v-model="code" class="inp" inputmode="text" autocomplete="one-time-code" maxlength="24" data-testid="tfa-code">
           </div>
           <p v-if="error" class="err" role="alert" data-testid="tfa-error">{{ error }}</p>
           <p class="actions">
-            <button type="submit" class="sbtn pri" :disabled="busy || !password" data-testid="tfa-continue">{{ t('twoFactor.continue') }}</button>
+            <button type="submit" class="sbtn pri" :disabled="busy || (hasPassword && !password)" data-testid="tfa-continue">{{ t('twoFactor.continue') }}</button>
             <button type="button" class="sbtn" @click="open('idle')">{{ t('common.cancel') }}</button>
           </p>
         </form>
@@ -190,15 +196,15 @@ onMounted(load);
         </form>
 
         <form v-else-if="mode === 'off'" novalidate @submit.prevent="off">
-          <p class="sub">{{ t('twoFactor.offHint') }}</p>
-          <PasswordField id="tfa-off-password" v-model="password" :label="t('twoFactor.password')" autocomplete="current-password" />
+          <p class="sub">{{ hasPassword ? t('twoFactor.offHint') : t('twoFactor.offHintNoPassword') }}</p>
+          <PasswordField v-if="hasPassword" id="tfa-off-password" v-model="password" :label="t('twoFactor.password')" autocomplete="current-password" />
           <div class="field">
             <div class="lbl"><label for="tfa-off-code">{{ t('twoFactor.code') }}</label></div>
             <input id="tfa-off-code" v-model="code" class="inp" inputmode="text" autocomplete="one-time-code" maxlength="24" data-testid="tfa-code">
           </div>
           <p v-if="error" class="err" role="alert" data-testid="tfa-error">{{ error }}</p>
           <p class="actions">
-            <button type="submit" class="sbtn dng" :disabled="busy || !password || !code.trim()" data-testid="tfa-off-submit">{{ t('twoFactor.switchOff') }}</button>
+            <button type="submit" class="sbtn dng" :disabled="busy || (hasPassword && !password) || !code.trim()" data-testid="tfa-off-submit">{{ t('twoFactor.switchOff') }}</button>
             <button type="button" class="sbtn" @click="open('idle')">{{ t('common.cancel') }}</button>
           </p>
         </form>
