@@ -96,7 +96,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await MessageAsync(a, "New case: Sample site one (C91)");
 
         await PublishAsync(s, caseType: null, site: null);
-        await MessageAsync(a, $"New case in {s.GroupName}");
+        await MessageAsync(a, "New case");
 
         await SetProfileAsync(a, mailLanguage: "fr");
         await PublishAsync(s, caseType: "resection", site: null);
@@ -108,10 +108,10 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await PublishAsync(s, caseType: "Skin biopsy", site: "C91");
         await MessageAsync(a, "New case: Sample site one (C91) · Skin biopsy");
 
-        await SetCommunityAsync(s, details: false);
+        await SetCommunityAsync(s, title: false, details: false);
         await PublishAsync(s, caseType: "Skin biopsy", site: "C92.0", title: Marker + "-TITLE-OFF");
-        var off = await MessageAsync(a, $"New case in {s.GroupName}");
-        (off.Subject + off.Text + off.HTML).Should().NotContain("C92").And.NotContain("Sample site").And.NotContain("iopsy").And.NotContain(Marker, "with the master setting off the subject is only the group, title and code included");
+        var off = await MessageAsync(a, "New case");
+        (off.Subject + off.Text + off.HTML).Should().NotContain("C92").And.NotContain("Sample site").And.NotContain("iopsy").And.NotContain(Marker, "both legacy switches off means a deliberately empty summary");
     }
 
     // NOTIF4: the title is in the subject by default (a fresh community), with the body region name and the ICD-O code; with the title setting off the code is still there;
@@ -185,8 +185,8 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await SetCommunityAsync(s, details: false, title: true, content: false);
         await PublishAsync(s, caseType: Marker + "-TYPE", site: "C92.0", title: Marker + "-TITLE", subtitle: Marker + "-SUB", accession: Marker + "-ACC", description: Marker + "-TEXT");
 
-        var message = await MessageAsync(a, $"New case in {s.GroupName}");
-        (message.Subject + message.HTML + message.Text).Should().NotContain(Marker).And.NotContain("C92").And.NotContain("Sample site");
+        var message = await MessageAsync(a, $"New case: {Marker}-TITLE");
+        (message.Subject + message.HTML + message.Text).Should().NotContain(Marker + "-TYPE").And.NotContain(Marker + "-SUB").And.NotContain(Marker + "-ACC").And.NotContain(Marker + "-TEXT").And.NotContain("C92").And.NotContain("Sample site");
     }
 
     // Comments stay as they were: a comment on a case makes no mail and no NewCase mail, whatever the case's mails are; the bell row is written as before.
@@ -678,7 +678,7 @@ public abstract class NewCaseMailTests(ApiFactory factory)
         await SetCommunityAsync(s, details: false);
         await PublishAsync(s, caseType: "biopsy", site: "C92.0", title: Marker + "-NDTITLE", description: "Free text " + Marker + "-FREE", beforePublish: await WithFormAnswerAsync("plain answer"));
 
-        var m = await MessageAsync(a, $"New case in {s.GroupName}");
+        var m = await MessageAsync(a, $"New case: {Marker}-NDTITLE");
         var text = m.Text.ReplaceLineEndings("\n");
         text.Should().Contain("Body site: Sample site two, part zero (C92.0)\nMaterial: Biopsy");
         text.Should().Contain(" · form\nQuestion 0: plain answer");

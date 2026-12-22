@@ -51,14 +51,9 @@ public static class NewCaseSubject
             "fr" => ("Nouveau cas :", "Nouveau cas dans "),
             _ => ("New case:", "New case in "),
         };
-        if (!string.IsNullOrWhiteSpace(model.Summary))
-        {
-            return $"{lead} {model.Summary}";
-        }
-
         if (model.Summary is not null)
         {
-            return noDetails + (MailSafeText.Clean(model.GroupName) ?? "iPath");
+            return string.IsNullOrWhiteSpace(model.Summary) ? language switch { "de" => "Neuer Fall", "fr" => "Nouveau cas", _ => "New case" } : $"{lead} {model.Summary}";
         }
 
         return Build(language, model.GroupName, model.Title, model.BodySite, model.BodySiteCode, model.Material, model.BodySiteQualifiers);

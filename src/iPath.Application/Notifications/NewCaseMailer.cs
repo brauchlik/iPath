@@ -102,12 +102,12 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
         var link = account.CaseLink(@case.Id);
         var settingsLink = new Uri(account.PublicBaseUrl, "my/notification-settings").ToString();
         var topography = ValueSetChoiceDto.Effective(ValueSetKind.Topography, group, community);
-        var withDetails = community.CaseDetailsInMailSubject;
         var systemSettings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct);
         var summaryTemplate = CaseSummaryTemplates.EffectiveSummary(systemSettings, community);
+        var templateCarriesDetails = summaryTemplate.Contains("{bodySite}", StringComparison.Ordinal);
         var templateValues = new CaseTemplateValues(catalog);
         var summaryByLanguage = new Dictionary<string, string>();
-        var title = withDetails ? MailSafeText.Clean(@case.Title, NewCaseSubject.TitleMaxLength) : null;
+        var title = MailSafeText.Clean(@case.Title, NewCaseSubject.TitleMaxLength);
         var siteTitles = new Dictionary<string, string?>();
         var bodySiteCode = Topography.Parse(@case.BodySiteCode) is null ? null : @case.BodySiteCode!.Trim();
 
@@ -139,7 +139,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                 foreach (var language in people.Where(p => viewers.Contains(p.Id)).Select(p => settings.MailLanguageOf(p.Id)).Distinct())
                 {
                     var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
-                    contents[language] = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes), forms, comment, withDetails);
+                    contents[language] = NewCaseContent.Build(language, NewCaseSubject.Region(siteName, bodySiteCode), CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes), forms, comment, templateCarriesDetails);
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException)
@@ -167,34 +167,24 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
             string? content = null;
             string? qualifiers = null;
             string? summary = null;
-            if (withDetails)
+            if (!summaryByLanguage.TryGetValue(language, out summary))
             {
-                if (!summaryByLanguage.TryGetValue(language, out summary))
-                {
-                    var fields = await templateValues.ForCaseAsync(@case, group, community, language, db, ct);
-                    summary = CaseSummaryTemplates.RenderSummary(summaryTemplate, fields, CaseSummaryTemplates.MaxLength - CaseSummaryTemplates.Lead(language).Length - 1);
-                    summaryByLanguage[language] = summary;
-                }
+                var fields = await templateValues.ForCaseAsync(@case, group, community, language, db, ct);
+                summary = CaseSummaryTemplates.RenderSummary(summaryTemplate, fields, CaseSummaryTemplates.MaxLength - CaseSummaryTemplates.Lead(language).Length - 1);
+                summaryByLanguage[language] = summary;
             }
 
-            if (withDetails || wantsContent)
+            var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
+            var caseMaterial = CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes);
+            bodySite = siteName;
+            siteCode = bodySiteCode;
+            material = caseMaterial;
+            qualifiers = @case.BodySiteQualifiers.Count == 0
+                ? null
+                : string.Join(" · ", @case.BodySiteQualifiers.Select(q => catalog.QualifierTitle(language, q.Axis, q.Code, q.System)));
+            if (wantsContent)
             {
-                var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
-                var caseMaterial = CaseTypeNames.Material(@case.CaseType, language, group.CaseTypes);
-                if (withDetails)
-                {
-                    bodySite = siteName;
-                    siteCode = bodySiteCode;
-                    material = caseMaterial;
-                    qualifiers = @case.BodySiteQualifiers.Count == 0
-                        ? null
-                        : string.Join(" · ", @case.BodySiteQualifiers.Select(q => catalog.QualifierTitle(language, q.Axis, q.Code, q.System)));
-                }
-
-                if (wantsContent)
-                {
-                    contents.TryGetValue(language, out content);
-                }
+                contents.TryGetValue(language, out content);
             }
 
             planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content, qualifiers, summary), language));

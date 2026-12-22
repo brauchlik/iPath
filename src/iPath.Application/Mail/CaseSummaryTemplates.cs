@@ -32,6 +32,7 @@ public static partial class CaseSummaryTemplates
     public const int MaxTemplateLength = 500;
     public const string SummaryDefault = "{title} · {bodySite} ({bodySiteCode}) · {materialKind} · {age} {sex}";
     public const string SummaryWithoutTitle = "{bodySite} ({bodySiteCode}) · {materialKind} · {age} {sex}";
+    public const string EmptyOverride = "-";
     public const string TitleDefault = "{bodySite} · {materialKind} · {age} {sex}";
 
     private static readonly HashSet<string> SummaryFields =
@@ -83,12 +84,17 @@ public static partial class CaseSummaryTemplates
         return Result<string, Error>.Success(text);
     }
 
-    // SUMTPL1: community override, else the legacy NOTIF4 title switch OFF became the no-title override, else the system default.
-    public static string EffectiveSummary(iPath.Domain.Communities.SystemSettings? system, Community community) =>
-        !string.IsNullOrWhiteSpace(community.SummaryTemplate) ? community.SummaryTemplate!
-        : community.Settings.CaseTitleInMailSubject == false ? SummaryWithoutTitle
-        : !string.IsNullOrWhiteSpace(system?.SummaryTemplate) ? system!.SummaryTemplate!
-        : SummaryDefault;
+    // SUMTPL1: community override, else the legacy NOTIF4 switches, else the system default.
+    public static string EffectiveSummary(iPath.Domain.Communities.SystemSettings? system, Community community)
+    {
+        if (community.SummaryTemplate == EmptyOverride) return "";
+        if (!string.IsNullOrWhiteSpace(community.SummaryTemplate)) return community.SummaryTemplate!;
+        var titleOn = community.Settings.CaseTitleInMailSubject != false;
+        var detailsOn = community.Settings.CaseDetailsInMailSubject != false;
+        if (!detailsOn) return titleOn ? "{title}" : "";
+        if (!titleOn) return SummaryWithoutTitle;
+        return !string.IsNullOrWhiteSpace(system?.SummaryTemplate) ? system!.SummaryTemplate! : SummaryDefault;
+    }
 
     public static string EffectiveTitle(iPath.Domain.Communities.SystemSettings? system, Community community) =>
         !string.IsNullOrWhiteSpace(community.TitleTemplate) ? community.TitleTemplate!
@@ -98,7 +104,7 @@ public static partial class CaseSummaryTemplates
     public static string Lead(string language) => language switch { "de" => "Neuer Fall:", "fr" => "Nouveau cas :", _ => "New case:" };
 
     public static string RenderSummary(string? template, CaseTemplateFields fields, int maxLength = MaxLength) =>
-        Render(string.IsNullOrWhiteSpace(template) ? SummaryDefault : template.Trim(), fields, shortenTitle: true, maxLength);
+        Render(template is null ? SummaryDefault : template.Trim(), fields, shortenTitle: true, maxLength);
 
     public static string RenderTitle(string? template, CaseTemplateFields fields) =>
         Render(string.IsNullOrWhiteSpace(template) ? TitleDefault : template.Trim(), fields, shortenTitle: false, MaxLength);
