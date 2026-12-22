@@ -20,8 +20,8 @@ public static class TwoFactorErrors
 
     public static readonly Error NoSetupPending = Error.Conflict("Admin.TwoFactorNoSetupPending", "There is no set-up to confirm; start it again.");
 
-    // The re-authentication is the account's password (as for a password change); an account that has none (Google only) sets one first.
-    public static readonly Error NeedsPassword = Error.Conflict("Admin.TwoFactorNeedsPassword", "Set a password for this account first (use \"forgot password\" on the sign-in page).");
+    // An account without a local password re-authenticates through a recent external sign-in of this session.
+    public static readonly Error RecentSignInRequired = Error.Conflict("Admin.TwoFactorRecentSignInRequired", "Sign out and sign in again with your sign-in provider, then try again within 10 minutes.");
 
     public static readonly Error NotEnabled = Error.Conflict("Admin.TwoFactorNotEnabled", "Two-factor authentication is not on.");
 }

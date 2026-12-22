@@ -33,7 +33,7 @@ const errorKeys: Readonly<Record<string, string>> = {
   'Admin.TwoFactorStepUpRequired': 'error.Admin.TwoFactorStepUpRequired',
   'Admin.TwoFactorCodeInvalid': 'error.Admin.TwoFactorCodeInvalid',
   'Admin.TwoFactorThrottled': 'error.Admin.TwoFactorThrottled',
-  'Admin.TwoFactorNeedsPassword': 'error.Admin.TwoFactorNeedsPassword',
+  'Admin.TwoFactorRecentSignInRequired': 'error.Admin.TwoFactorRecentSignInRequired',
   'Admin.TwoFactorNoSetupPending': 'error.Admin.TwoFactorNoSetupPending',
   'Admin.TwoFactorNotEnabled': 'error.Admin.TwoFactorNotEnabled',
   'SignIn.AddressBlocked': 'error.SignIn.AddressBlocked',

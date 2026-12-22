@@ -73,17 +73,57 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
         audit.Where(e => e.Action.StartsWith("TwoFactor")).Select(e => e.Payload).Should().OnlyContain(p => !p.Contains(setup.Secret));
     }
 
-    [Fact(Timeout = TestTimeouts.Flow)]
-    public async Task Enrolment_AccountWithoutPassword_AndOtherCallers_AreRefused()
+    [Theory(Timeout = TestTimeouts.Flow)]
+    [InlineData(LoginProviders.Google)]
+    [InlineData(LoginProviders.Oidc)]
+    public async Task Passwordless_RecentExternalSignIn_AllowsSetupAndDisable(string provider)
     {
-        var googleOnly = await _factory.CreateAccountAsync("tfa-g", Ct, password: null, roles: Roles.Admin);
+        var account = await _factory.CreateAccountAsync($"tfa-pw-{provider.ToLowerInvariant()}", Ct, password: null, roles: Roles.Admin);
+        using var browser = _factory.CreateBrowser();
+        (await browser.ExternalSignInAsync(FakeExternalIdentity.For(account.Email, provider: provider), Ct, provider: provider)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        var setup = (await (await SetupAsync(browser, null)).Content.ReadFromJsonAsync<TwoFactorSetupDto>(Ct))!;
+        (await ConfirmAsync(browser, Code(setup.Secret))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await StatusAsync(browser)).Verified.Should().BeTrue();
+
+        NextStep();
+        (await DisableAsync(browser, null, Code(setup.Secret))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await StatusAsync(browser)).Should().BeEquivalentTo(new { Enabled = false, Verified = false });
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Passwordless_OldSignIn_IsRefusedUntilFreshSignIn()
+    {
+        var account = await _factory.CreateAccountAsync("tfa-pw-old", Ct, password: null, roles: Roles.Admin);
+        using var old = _factory.CreateBrowser();
+        (await old.ExternalSignInAsync(FakeExternalIdentity.For(account.Email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        _factory.Time.Advance(TwoFactorChecker.PasswordlessReauthMaxAge + TimeSpan.FromSeconds(1));
+
+        await AccountTests.AssertProblemAsync(await SetupAsync(old, null), HttpStatusCode.Conflict, "Admin.TwoFactorRecentSignInRequired");
+
+        using var fresh = _factory.CreateBrowser();
+        (await fresh.ExternalSignInAsync(FakeExternalIdentity.For(account.Email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await SetupAsync(fresh, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task PasswordAccount_SignedInWithGoogle_StillNeedsPassword()
+    {
+        var account = await _factory.CreateAccountAsync("tfa-pw-google", Ct, roles: Roles.Admin);
+        using var browser = _factory.CreateBrowser();
+        (await browser.ExternalSignInAsync(FakeExternalIdentity.For(account.Email), Ct)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        await AccountTests.AssertProblemAsync(await SetupAsync(browser, "wrong-password-1!"), HttpStatusCode.BadRequest, "Account.PasswordMismatch");
+        (await SetupAsync(browser, TestAccounts.Password)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact(Timeout = TestTimeouts.Flow)]
+    public async Task Enrolment_OtherCallers_AreRefused()
+    {
         using var anonymous = _factory.CreateBrowser();
         var (user, _) = await _factory.SignedInClientAsync("tfa-u", Ct);
 
-        // Re-authentication is the password (as for a password change); an account that has none sets one first.
-        using var google = _factory.CreateBrowser();
-        _ = await google.ExternalSignInAsync(FakeExternalIdentity.For(googleOnly.Email), Ct);
-        await AccountTests.AssertProblemAsync(await SetupAsync(google, "anything"), HttpStatusCode.Conflict, "Admin.TwoFactorNeedsPassword");
         (await anonymous.GetAsync("/api/account/two-factor", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         await AccountTests.AssertProblemAsync(await user.GetAsync("/api/account/two-factor", Ct), HttpStatusCode.Forbidden, "Authorization.Forbidden");
         await AccountTests.AssertProblemAsync(await SetupAsync(user, TestAccounts.Password), HttpStatusCode.Forbidden, "Authorization.Forbidden");
@@ -477,7 +517,7 @@ public abstract class AdminTwoFactorTests(ApiFactory factory)
 
     private Task<HttpResponseMessage> VerifyAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/verify", new { code }, Ct);
 
-    private Task<HttpResponseMessage> DisableAsync(HttpClient client, string password, string code) => client.PostAsJsonAsync("/api/account/two-factor/disable", new { password, code }, Ct);
+    private Task<HttpResponseMessage> DisableAsync(HttpClient client, string? password, string code) => client.PostAsJsonAsync("/api/account/two-factor/disable", new { password, code }, Ct);
 
     private Task<HttpResponseMessage> RecoveryCodesAsync(HttpClient client, string code) => client.PostAsJsonAsync("/api/account/two-factor/recovery-codes", new { code }, Ct);
 

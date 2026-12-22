@@ -22,4 +22,8 @@ public sealed class SystemCurrentUser : ICurrentUser
     public Guid? UploadLinkCaseId => null;
 
     public string? SessionId => null;
+
+    public DateTimeOffset? SessionSignedInAt => null;
+
+    public string? SessionSignInMethod => null;
 }
