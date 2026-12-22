@@ -15,6 +15,7 @@ import TableBusy from '../../src/components/TableBusy.vue';
 // a reload keeps the rows and shows only the line; an answer clears it all; an error is not shown as loading.
 const getCases = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }), getCases: (...args: unknown[]) => getCases(...args) as unknown }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/groups/g1', fullPath: '/groups/g1', query: {} }),

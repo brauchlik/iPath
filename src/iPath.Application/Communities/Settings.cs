@@ -2,6 +2,7 @@ using iPath.Application.Abstractions;
 using iPath.Application.Accounts;
 using iPath.Application.Authorization;
 using iPath.Application.CaseAssist;
+using iPath.Application.Mail;
 using iPath.Domain.Common;
 using iPath.Domain.Communities;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,9 @@ public sealed record SystemSettingsDto(
     bool OpenSignUp = false,
     int ErrorLogRetentionDays = SystemSettings.DefaultErrorLogRetentionDays,
     bool RecordSignInAddress = false,
-    bool MailPerNewCase = true)
+    bool MailPerNewCase = true,
+    string? SummaryTemplate = null,
+    string? TitleTemplate = null)
 {
     public static SystemSettingsDto Of(SystemSettings? settings)
     {
@@ -51,7 +54,9 @@ public sealed record SystemSettingsDto(
             OpenSignUp: settings.OpenSignUp,
             ErrorLogRetentionDays: settings.ErrorLogRetentionDays,
             RecordSignInAddress: settings.RecordSignInAddress,
-            MailPerNewCase: settings.MailPerNewCase);
+            MailPerNewCase: settings.MailPerNewCase,
+            SummaryTemplate: settings.SummaryTemplate ?? CaseSummaryTemplates.SummaryDefault,
+            TitleTemplate: settings.TitleTemplate ?? CaseSummaryTemplates.TitleDefault);
     }
 
     // AI1a: what the model drop-down and the "today" line of the settings page need (the usable providers, the cap usage).
@@ -149,7 +154,14 @@ public static class SaveSystemSettingsHandler
             ErrorLogRetentionDays = command.Values.ErrorLogRetentionDays ?? settings?.Settings.ErrorLogRetentionDays,
             RecordSignInAddress = command.Values.RecordSignInAddress ?? settings?.RecordSignInAddress ?? false,
             MailPerNewCase = command.Values.MailPerNewCase ?? settings?.MailPerNewCase ?? true,
+            SummaryTemplate = command.Values.SummaryTemplate ?? settings?.SummaryTemplate ?? CaseSummaryTemplates.SummaryDefault,
+            TitleTemplate = command.Values.TitleTemplate ?? settings?.TitleTemplate ?? CaseSummaryTemplates.TitleDefault,
         };
+        var summary = CaseSummaryTemplates.Validate(values.SummaryTemplate, false, "Settings.CaseTemplateInvalid", "summaryTemplate");
+        if (summary.IsFailure) return summary.Error;
+        var title = CaseSummaryTemplates.Validate(values.TitleTemplate, true, "Settings.CaseTemplateInvalid", "titleTemplate");
+        if (title.IsFailure) return title.Error;
+        values = values with { SummaryTemplate = summary.Value, TitleTemplate = title.Value };
         var data = SystemSettings.Validate(values);
         if (data.IsFailure)
         {

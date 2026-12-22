@@ -331,6 +331,29 @@ public sealed class Community : AuditableEntity
         Version++;
     }
 
+    // SUMTPL1: community overrides of the summary/title templates; null = the system default (or old title switch fallback).
+    public string? SummaryTemplate => Settings.SummaryTemplate;
+
+    public string? TitleTemplate => Settings.TitleTemplate;
+
+    public void SetSummaryTemplate(string? template, DateTimeOffset occurredOn)
+    {
+        var value = string.IsNullOrWhiteSpace(template) ? null : template.Trim();
+        if (value == Settings.SummaryTemplate) return;
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(SummaryTemplate), Settings.SummaryTemplate, value)], occurredOn));
+        Settings = Settings with { SummaryTemplate = value };
+        Version++;
+    }
+
+    public void SetTitleTemplate(string? template, DateTimeOffset occurredOn)
+    {
+        var value = string.IsNullOrWhiteSpace(template) ? null : template.Trim();
+        if (value == Settings.TitleTemplate) return;
+        Raise(new CommunityEdited(Id, [new CommunityFieldChange(nameof(TitleTemplate), Settings.TitleTemplate, value)], occurredOn));
+        Settings = Settings with { TitleTemplate = value };
+        Version++;
+    }
+
     // NOTIF4: whether the new-case mail may carry the case description (for the people who want it, see MailContentDefaults); off: a link-only mail.
     public bool CaseContentInMails => Settings.CaseContentInMails ?? MailContentDefaults.CommunityCaseContentInMails;
 
@@ -557,6 +580,11 @@ public sealed record CommunitySettingsData
     public bool? CaseTitleInMailSubject { get; init; }
 
     public bool? CaseContentInMails { get; init; }
+
+    // SUMTPL1: null/blank = no override (system default).
+    public string? SummaryTemplate { get; init; }
+
+    public string? TitleTemplate { get; init; }
 
     public CommunitySettingsData WithActive(CommentType type, bool? active) => type switch
     {

@@ -38,6 +38,8 @@ function draftOf(settings: SystemSettings) {
     openSignUp: settings.openSignUp ?? false,
     recordSignInAddress: settings.recordSignInAddress ?? false,
     mailPerNewCase: settings.mailPerNewCase ?? true,
+    summaryTemplate: settings.summaryTemplate ?? '',
+    titleTemplate: settings.titleTemplate ?? '',
   };
 }
 
@@ -48,6 +50,8 @@ const fieldErrors: Readonly<Record<string, string>> = {
   'Settings.ErrorLogRetention': 'admin.system.error.errorLogRetention',
   'Settings.ReadOnlyMessage': 'admin.system.error.message',
   'Settings.CaseAssistModelUnknown': 'error.Settings.CaseAssistModelUnknown',
+  'Settings.CaseTemplateInvalid': 'admin.system.error.templateInvalid',
+  'CaseTemplate.Invalid': 'admin.system.error.templateInvalid',
   'Community.NotFound': 'error.Community.NotFound',
   'Conflict.Concurrency': 'error.Conflict.Concurrency',
 };
@@ -72,6 +76,8 @@ async function save() {
     openSignUp: f.openSignUp,
     recordSignInAddress: f.recordSignInAddress,
     mailPerNewCase: f.mailPerNewCase,
+    summaryTemplate: f.summaryTemplate.trim() || null,
+    titleTemplate: f.titleTemplate.trim() || null,
   });
   saving.value = false;
   bad.value = !result.ok;
@@ -173,6 +179,18 @@ onMounted(async () => {
         <div class="slab"><b>{{ t('admin.system.recordSignInAddress') }}</b><small>{{ t('admin.system.recordSignInAddressHint') }}</small></div>
         <div class="ctl"><SwitchControl v-model="form.recordSignInAddress" :label="t('admin.system.recordSignInAddress')" testid="system-record-sign-in-address" @update:model-value="guardedAddress" /></div>
       </div>
+    </div>
+    <div class="sset" data-testid="system-templates">
+      <h3>{{ t('admin.system.templates') }}</h3>
+      <div class="srow">
+        <div class="slab"><b>{{ t('admin.system.summaryTemplate') }}</b><small>{{ t('admin.system.summaryTemplateHint') }}</small></div>
+        <div class="ctl"><textarea v-model="form.summaryTemplate" class="inp" rows="2" maxlength="500" data-testid="system-summary-template" /></div>
+      </div>
+      <div class="srow">
+        <div class="slab"><b>{{ t('admin.system.titleTemplate') }}</b><small>{{ t('admin.system.titleTemplateHint') }}</small></div>
+        <div class="ctl"><textarea v-model="form.titleTemplate" class="inp" rows="2" maxlength="500" data-testid="system-title-template" /></div>
+      </div>
+      <p class="hint pad">{{ t('admin.system.templateNote') }}</p>
     </div>
     <div class="sset" data-testid="system-notifications">
       <h3>{{ t('admin.system.notifications') }}</h3>

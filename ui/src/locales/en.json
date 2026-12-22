@@ -2650,5 +2650,14 @@
   "shell.settings.caseField.hint.inheritOff": "The community's switch counts, and it is off.",
   "shell.settings.caseField.hint.on": "Shown in this group, even if the community has it off.",
   "shell.settings.caseField.hint.off": "Not shown in this group, even if the community has it on.",
-  "error.Slides.NotEnabled": "Slide Scan upload is not switched on for this community or group. Ask your administrator."
+  "error.Slides.NotEnabled": "Slide Scan upload is not switched on for this community or group. Ask your administrator.",
+  "admin.system.templates": "Summary and title templates",
+  "admin.system.summaryTemplate": "Summary line (mail subject)",
+  "admin.system.summaryTemplateHint": "Placeholders: {title}, {subtitle}, {accession}, {bodySite}, {bodySiteCode}, {caseType}, {laterality}, {position}, {boneSegment}, {materialKind}, {age}, {sex}. Empty fields disappear with their separator.",
+  "admin.system.titleTemplate": "Automatic title",
+  "admin.system.titleTemplateHint": "Placeholders: subtitle, accession, bodySite, bodySiteCode, caseType, laterality, position, boneSegment, materialKind, age, sex (not title).",
+  "admin.system.templateNote": "The summary goes into the mail subject, unencrypted.",
+  "admin.system.error.templateInvalid": "The template is not valid. Use only the allowed placeholders.",
+  "admin.community.templateOverrideHint": "Leave empty to use the system default.",
+  "shell.wizard.titleAutoHint": "Leave empty and iPath creates a title from the details."
 }

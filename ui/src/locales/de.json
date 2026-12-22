@@ -2500,5 +2500,14 @@
   "shell.settings.caseField.hint.inheritOff": "Es gilt der Schalter der Community; er ist aus.",
   "shell.settings.caseField.hint.on": "In dieser Gruppe angezeigt, auch wenn die Community es ausgeschaltet hat.",
   "shell.settings.caseField.hint.off": "In dieser Gruppe nicht angezeigt, auch wenn die Community es eingeschaltet hat.",
-  "error.Slides.NotEnabled": "Das Hochladen von Slide Scans ist für diese Community oder Gruppe nicht eingeschaltet. Bitte wenden Sie sich an Ihre Administration."
+  "error.Slides.NotEnabled": "Das Hochladen von Slide Scans ist für diese Community oder Gruppe nicht eingeschaltet. Bitte wenden Sie sich an Ihre Administration.",
+  "admin.system.templates": "Zusammenfassungs- und Titelvorlagen",
+  "admin.system.summaryTemplate": "Zusammenfassungszeile (Mail-Betreff)",
+  "admin.system.summaryTemplateHint": "Platzhalter: {title}, {subtitle}, {accession}, {bodySite}, {bodySiteCode}, {caseType}, {laterality}, {position}, {boneSegment}, {materialKind}, {age}, {sex}. Leere Felder verschwinden mit ihrem Trennzeichen.",
+  "admin.system.titleTemplate": "Automatischer Titel",
+  "admin.system.titleTemplateHint": "Platzhalter: subtitle, accession, bodySite, bodySiteCode, caseType, laterality, position, boneSegment, materialKind, age, sex (nicht title).",
+  "admin.system.templateNote": "Die Zusammenfassung landet unverschlüsselt im Mail-Betreff.",
+  "admin.system.error.templateInvalid": "Die Vorlage ist ungültig. Verwenden Sie nur erlaubte Platzhalter.",
+  "admin.community.templateOverrideHint": "Leer lassen, um den Systemstandard zu verwenden.",
+  "shell.wizard.titleAutoHint": "Leer lassen, dann erstellt iPath einen Titel aus den Angaben."
 }

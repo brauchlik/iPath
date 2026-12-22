@@ -10,6 +10,7 @@ const removeCaseImage = vi.fn();
 const createCaseFolder = vi.fn();
 const removeCaseFolder = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   reorderCaseImages: (...args: unknown[]) => reorderCaseImages(...args) as unknown,
   uploadCaseImage: (...args: unknown[]) => uploadCaseImage(...args) as unknown,

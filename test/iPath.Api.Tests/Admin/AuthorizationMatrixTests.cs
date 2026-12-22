@@ -365,6 +365,7 @@ public abstract class AuthorizationMatrixTests(ApiFactory factory)
             "groups.case-template" => new { text = "Matrix template" },
             "groups.case-types" => new { caseTypes = new[] { "Matrix type" } },
             "cases.body-site" => new { version = scene.CaseVersion, code = "C77.3" },
+            "case-template-preview" => new { communityId = scene.Community, lang = "en" },
             "cases.responses.put" => new { version = scene.CaseVersion, response = new { resourceType = "QuestionnaireResponse", status = "in-progress" } },
             "cases.images.order" => new { imageIds = new[] { scene.Image } },
             "cases.folders.create" => new { title = "Matrix folder" },

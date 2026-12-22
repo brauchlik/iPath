@@ -22,7 +22,8 @@ public sealed record NewCaseMail(
     string? Title = null,
     string? BodySiteCode = null,
     string? Content = null,
-    string? BodySiteQualifiers = null) : IMailModel
+    string? BodySiteQualifiers = null,
+    string? Summary = null) : IMailModel
 {
     public const string Name = "NewCase";
 
@@ -42,8 +43,26 @@ public static class NewCaseSubject
 
     private const string Separator = " · ";
 
-    public static string Build(string language, NewCaseMail model) =>
-        Build(language, model.GroupName, model.Title, model.BodySite, model.BodySiteCode, model.Material, model.BodySiteQualifiers);
+    public static string Build(string language, NewCaseMail model)
+    {
+        var (lead, noDetails) = language switch
+        {
+            "de" => ("Neuer Fall:", "Neuer Fall in "),
+            "fr" => ("Nouveau cas :", "Nouveau cas dans "),
+            _ => ("New case:", "New case in "),
+        };
+        if (!string.IsNullOrWhiteSpace(model.Summary))
+        {
+            return $"{lead} {model.Summary}";
+        }
+
+        if (model.Summary is not null)
+        {
+            return noDetails + (MailSafeText.Clean(model.GroupName) ?? "iPath");
+        }
+
+        return Build(language, model.GroupName, model.Title, model.BodySite, model.BodySiteCode, model.Material, model.BodySiteQualifiers);
+    }
 
     public static string Build(string language, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material, string? qualifiers = null)
     {

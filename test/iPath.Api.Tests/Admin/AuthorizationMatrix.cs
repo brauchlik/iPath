@@ -263,6 +263,8 @@ public static class AuthorizationMatrix
         // W2 (rule table in the W2 report (project archive)): the body site and the response removal follow the case edit; the group's forms are read
         // by whoever sees the group; the case-types setting by the group's editors, as every group setting. The rest is in FormsWizardTests.
         ["cases.body-site"] = new("PUT", "/api/cases/{case}/body-site", Allowed.ContentEditor, HttpStatusCode.OK),
+        ["cases.title-suggestion"] = new("GET", "/api/cases/{case}/title-suggestion", Allowed.ContentEditor, HttpStatusCode.OK),
+        ["case-template-preview"] = new("POST", "/api/case-template-preview", Allowed.SystemAdmin | Allowed.CommunityAdmin, HttpStatusCode.OK, HasTarget: false),
         ["cases.responses.delete"] = new("DELETE", "/api/cases/{case}/responses/{form}?version={caseversion}", Allowed.ContentEditor, HttpStatusCode.OK),
         ["groups.forms"] = new("GET", "/api/groups/{group}/forms?site=C77.3", Allowed.ContentReader, HttpStatusCode.OK),
         ["groups.body-site-qualifiers"] = new("GET", "/api/groups/{group}/body-site-qualifiers?site=C77.3", Allowed.ContentReader, HttpStatusCode.OK),
@@ -531,6 +533,8 @@ public static class AuthorizationMatrix
         ["cases.responses.get"] = "GET /api/cases/{id:guid}/responses",
         ["cases.responses.put"] = "PUT /api/cases/{id:guid}/responses/{questionnaireId:guid}",
         ["cases.body-site"] = "PUT /api/cases/{id:guid}/body-site",
+        ["cases.title-suggestion"] = "GET /api/cases/{id:guid}/title-suggestion",
+        ["case-template-preview"] = "POST /api/case-template-preview",
         ["cases.responses.delete"] = "DELETE /api/cases/{id:guid}/responses/{questionnaireId:guid}",
         ["groups.forms"] = "GET /api/groups/{id:guid}/forms",
         ["groups.body-site-qualifiers"] = "GET /api/groups/{id:guid}/body-site-qualifiers",

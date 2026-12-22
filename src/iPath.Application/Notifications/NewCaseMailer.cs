@@ -103,7 +103,11 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
         var settingsLink = new Uri(account.PublicBaseUrl, "my/notification-settings").ToString();
         var topography = ValueSetChoiceDto.Effective(ValueSetKind.Topography, group, community);
         var withDetails = community.CaseDetailsInMailSubject;
-        var title = withDetails && community.CaseTitleInMailSubject ? MailSafeText.Clean(@case.Title, NewCaseSubject.TitleMaxLength) : null;
+        var systemSettings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct);
+        var summaryTemplate = CaseSummaryTemplates.EffectiveSummary(systemSettings, community);
+        var templateValues = new CaseTemplateValues(catalog);
+        var summaryByLanguage = new Dictionary<string, string>();
+        var title = withDetails ? MailSafeText.Clean(@case.Title, NewCaseSubject.TitleMaxLength) : null;
         var siteTitles = new Dictionary<string, string?>();
         var bodySiteCode = Topography.Parse(@case.BodySiteCode) is null ? null : @case.BodySiteCode!.Trim();
 
@@ -162,6 +166,17 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
             string? material = null;
             string? content = null;
             string? qualifiers = null;
+            string? summary = null;
+            if (withDetails)
+            {
+                if (!summaryByLanguage.TryGetValue(language, out summary))
+                {
+                    var fields = await templateValues.ForCaseAsync(@case, group, community, language, db, ct);
+                    summary = CaseSummaryTemplates.RenderSummary(summaryTemplate, fields, CaseSummaryTemplates.MaxLength - CaseSummaryTemplates.Lead(language).Length - 1);
+                    summaryByLanguage[language] = summary;
+                }
+            }
+
             if (withDetails || wantsContent)
             {
                 var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
@@ -182,7 +197,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                 }
             }
 
-            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content, qualifiers), language));
+            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content, qualifiers, summary), language));
         }
 
         foreach (var (address, model, language) in planned)

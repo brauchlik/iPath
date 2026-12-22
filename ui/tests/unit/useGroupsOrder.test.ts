@@ -6,6 +6,7 @@ const getMyGroups = vi.fn();
 const getMyCounts = vi.fn();
 const getMyHiddenCases = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getGroupCounts: vi.fn(),
   getMyGroups: (...args: unknown[]) => getMyGroups(...args) as unknown,

@@ -1,4 +1,5 @@
 using iPath.Application.TaskAssignments;
+using iPath.Application.Mail;
 using iPath.Application.Abstractions;
 using iPath.Application.Authorization;
 using iPath.Application.Files;
@@ -34,10 +35,12 @@ public sealed record CommunityDto(
     bool? CaseTitleInMailSubject = null,
     bool? CaseContentInMails = null,
     bool? ShowCaseType = null,
-    bool? ShowSubtitle = null)
+    bool? ShowSubtitle = null,
+    string? SummaryTemplate = null,
+    string? TitleTemplate = null)
 {
     // Who created or changed a community is for those who may edit it; everyone else sees when, not who.
-    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null, CaseDetailsInMailSubject = null, CaseTitleInMailSubject = null, CaseContentInMails = null, ShowCaseType = null, ShowSubtitle = null };
+    public CommunityDto WithoutPeople() => this with { CreatedBy = null, ModifiedBy = null, StorageProfiles = [], CommentTypes = null, ValueSets = null, Tasks = null, SlideScanUpload = null, ApplicationAlertAddress = null, CaseDetailsInMailSubject = null, CaseTitleInMailSubject = null, CaseContentInMails = null, ShowCaseType = null, ShowSubtitle = null, SummaryTemplate = null, TitleTemplate = null };
 
     public static CommunityDto From(Community community, IReadOnlyList<string>? storageProfiles = null) => new(
         community.Id,
@@ -63,7 +66,9 @@ public sealed record CommunityDto(
         community.CaseTitleInMailSubject,
         community.CaseContentInMails,
         community.ShowCaseType,
-        community.ShowSubtitle);
+        community.ShowSubtitle,
+        community.SummaryTemplate,
+        community.TitleTemplate);
 
     // For an entity whose changes are not saved yet: the audit values it will get on save come from the same operation
     // clock and current user, so the response equals what a later read returns.
@@ -91,7 +96,9 @@ public sealed record CommunityDto(
         community.CaseTitleInMailSubject,
         community.CaseContentInMails,
         community.ShowCaseType,
-        community.ShowSubtitle);
+        community.ShowSubtitle,
+        community.SummaryTemplate,
+        community.TitleTemplate);
 }
 
 // System admin only (21 §5): name, description, slug, portal text, accepts registrations.
@@ -171,7 +178,9 @@ public sealed record EditCommunity(
     bool? CaseTitleInMailSubject = null,
     bool? CaseContentInMails = null,
     bool? ShowCaseType = null,
-    bool? ShowSubtitle = null);
+    bool? ShowSubtitle = null,
+    string? SummaryTemplate = null,
+    string? TitleTemplate = null);
 
 public static class EditCommunityHandler
 {
@@ -297,6 +306,20 @@ public static class EditCommunityHandler
         if (command.ShowSubtitle is { } showSubtitle)
         {
             community.SetShowSubtitle(showSubtitle, clock.UtcNow);
+        }
+
+        if (command.SummaryTemplate is not null)
+        {
+            var summary = CaseSummaryTemplates.Validate(command.SummaryTemplate, false, "Community.CaseTemplateInvalid", "summaryTemplate");
+            if (summary.IsFailure) return summary.Error;
+            community.SetSummaryTemplate(string.IsNullOrWhiteSpace(command.SummaryTemplate) ? null : summary.Value, clock.UtcNow);
+        }
+
+        if (command.TitleTemplate is not null)
+        {
+            var title = CaseSummaryTemplates.Validate(command.TitleTemplate, true, "Community.CaseTemplateInvalid", "titleTemplate");
+            if (title.IsFailure) return title.Error;
+            community.SetTitleTemplate(string.IsNullOrWhiteSpace(command.TitleTemplate) ? null : title.Value, clock.UtcNow);
         }
 
         var profiles = actor.Value.IsSystemAdmin ? blobs.ProfileIds.ToList() : [];

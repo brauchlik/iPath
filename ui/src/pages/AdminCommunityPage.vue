@@ -30,7 +30,7 @@ const communityId = String(route.params.id);
 const status = ref<'loading' | 'ready' | 'notFound'>('loading');
 const community = ref<CommunityDetails | null>(null);
 const form = ref({
-  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', caseDetailsInSubject: true, caseTitleInSubject: true, caseContentInMails: true, graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
+  name: '', description: '', slug: '', portalText: '', acceptsRegistrations: false, applicationAlertAddress: '', caseDetailsInSubject: true, caseTitleInSubject: true, caseContentInMails: true, summaryTemplate: '', titleTemplate: '', graceValue: '', graceUnit: 'minutes' as 'minutes' | 'hours', storageProfile: '',
   slideScan: false, showCaseType: true, showSubtitle: true, morphologyValueSet: '', topographyValueSet: '', morphology: { Comment: 'inherit', FinalAssessment: 'inherit', FollowUp: 'inherit' } as Record<string, Switch>,
 });
 // K1c: the value sets the server loaded (none: no folder configured; the selects are then read-only).
@@ -65,6 +65,8 @@ const formOf = (c: CommunityDetails) => ({
   caseDetailsInSubject: c.caseDetailsInMailSubject ?? true,
   caseTitleInSubject: c.caseTitleInMailSubject ?? true,
   caseContentInMails: c.caseContentInMails ?? true,
+  summaryTemplate: c.summaryTemplate ?? '',
+  titleTemplate: c.titleTemplate ?? '',
   ...graceOf(c.commentGraceMinutes),
   storageProfile: c.storageProfile ?? '',
   slideScan: c.slideScanUpload ?? false,
@@ -155,6 +157,8 @@ async function save() {
     applicationAlertAddress: form.value.applicationAlertAddress.trim(),
     caseDetailsInMailSubject: form.value.caseDetailsInSubject,
     caseTitleInMailSubject: form.value.caseTitleInSubject,
+    summaryTemplate: form.value.summaryTemplate.trim() || null,
+    titleTemplate: form.value.titleTemplate.trim() || null,
     caseContentInMails: form.value.caseContentInMails,
     commentGraceMinutes: graceMinutes(),
     storageProfile: form.value.storageProfile || null,
@@ -274,6 +278,15 @@ onMounted(load);
                 </div>
                 <div class="sctl"><SwitchControl id="c-case-content" v-model="form.caseContentInMails" :label="t('admin.community.caseContent')" testid="community-case-content" /></div>
               </div>
+              <div class="fld srow">
+                <div class="slab"><label for="c-summary-template">{{ t('admin.system.summaryTemplate') }}</label><p class="hint">{{ t('admin.community.templateOverrideHint') }}</p></div>
+                <div class="sctl"><textarea id="c-summary-template" v-model="form.summaryTemplate" class="inp" rows="2" maxlength="500" data-testid="community-summary-template" /></div>
+              </div>
+              <div class="fld srow">
+                <div class="slab"><label for="c-title-template">{{ t('admin.system.titleTemplate') }}</label><p class="hint">{{ t('admin.community.templateOverrideHint') }}</p></div>
+                <div class="sctl"><textarea id="c-title-template" v-model="form.titleTemplate" class="inp" rows="2" maxlength="500" data-testid="community-title-template" /></div>
+              </div>
+              <p class="hint pad">{{ t('admin.system.templateNote') }}</p>
             </FoldPanel>
             <FoldPanel :title="t('shell.settings.section.cases')" :attention="changed('storageProfile', 'topographyValueSet', 'slideScan', 'showCaseType', 'showSubtitle')">
               <div class="fld srow swrow">

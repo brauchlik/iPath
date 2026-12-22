@@ -85,6 +85,9 @@ export interface CommunityDetails {
   caseDetailsInMailSubject?: boolean;
   // NOTIF4: the subject names the case title (default on) and the mail may carry the case description (default on); only for those who may edit the community.
   caseTitleInMailSubject?: boolean;
+  // SUMTPL1: community template overrides (null/empty = system default).
+  summaryTemplate?: string | null;
+  titleTemplate?: string | null;
   caseContentInMails?: boolean;
   // CFIELD1: the wizard and case edit offer a case type / a subtitle (default on); only for those who may edit the community.
   showCaseType?: boolean;
@@ -217,6 +220,9 @@ export type CommunityEdit = Pick<CommunityDetails, 'version' | 'name' | 'descrip
   caseDetailsInMailSubject?: boolean;
   // NOTIF4: on or off; left out is untouched.
   caseTitleInMailSubject?: boolean;
+  // SUMTPL1: community template overrides (null/empty = system default).
+  summaryTemplate?: string | null;
+  titleTemplate?: string | null;
   caseContentInMails?: boolean;
   // CFIELD1: on or off; left out is untouched.
   showCaseType?: boolean;

@@ -169,6 +169,12 @@ export async function saveGroupSettings(groupId: string, version: number, change
 // W2 (rule table in the W2 report (project archive)): the forms of a body site (whoever sees the group), the body site of a case and the removal
 // of a response (the case edit's rule).
 
+export const getCaseTitleSuggestion = (caseId: string, lang: string) =>
+  request<string>('GET', `/api/cases/${id(caseId)}/title-suggestion?lang=${encodeURIComponent(lang)}`);
+
+export const previewCaseTemplates = (body: { communityId?: string | null; summaryTemplate?: string | null; titleTemplate?: string | null; lang: string }) =>
+  request<{ summary: string; title: string }>('POST', '/api/case-template-preview', body);
+
 export const getGroupForms = (groupId: string, site: string) =>
   request<GroupForms>('GET', `/api/groups/${id(groupId)}/forms?site=${encodeURIComponent(site)}`);
 

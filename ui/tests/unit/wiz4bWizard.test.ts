@@ -28,6 +28,7 @@ const form = {
 };
 
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve(ok([])),
   startCase: () => {
     fake.calls.push('start');

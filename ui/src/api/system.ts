@@ -30,6 +30,9 @@ export interface SystemSettings {
   mailPerNewCase?: boolean;
   // ERRLOG1: how long the developers' error log keeps its entries (7 to 365; 30 by default). Left out by an older server; the PUT keeps what it has.
   errorLogRetentionDays?: number;
+  // SUMTPL1: default templates for the one-line summary (mail subject) and the automatic title.
+  summaryTemplate?: string | null;
+  titleTemplate?: string | null;
   // The usable providers, for the drop-down (names, never a key or an address).
   caseAssistModels?: { name: string; model: string; external: boolean }[];
   caseAssistDefaultModel?: string | null;
