@@ -363,9 +363,8 @@ public static class ListGroupCasesHandler
             .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.N, ct);
         var groupNames = groups.ToDictionary(g => g.Id, g => g.Name);
         var siteTitles = groups.ToDictionary(g => g.Id, g => BodySiteTitles(catalog, g, communities.GetValueOrDefault(g.CommunityId), page.Where(r => r.GroupId == g.Id), language));
-        var qualifiersByCase = (await db.Cases.AsNoTracking().Where(c => caseIds.Contains(c.Id))
-            .Select(c => new { c.Id, c.Content.BodySiteQualifierAxes, c.Content.BodySiteQualifierCodes, c.Content.BodySiteQualifierSystems }).ToListAsync(ct))
-            .ToDictionary(x => x.Id, x => new CaseContent { BodySiteQualifierAxes = x.BodySiteQualifierAxes, BodySiteQualifierCodes = x.BodySiteQualifierCodes, BodySiteQualifierSystems = x.BodySiteQualifierSystems }.Qualifiers());
+        var qualifiersByCase = (await db.Cases.AsNoTracking().Where(c => caseIds.Contains(c.Id)).ToListAsync(ct))
+            .ToDictionary(c => c.Id, c => c.BodySiteQualifiers);
         var items = page
             .Select(r => new CaseListItemDto(
                 r.Id,
