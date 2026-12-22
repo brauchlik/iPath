@@ -67,6 +67,11 @@ public sealed record EditCommunityRequest
     public bool? ShowCaseType { get; init; }
 
     public bool? ShowSubtitle { get; init; }
+
+    // SUMTPL1: community overrides; empty clears, null untouched.
+    public string? SummaryTemplate { get; init; }
+
+    public string? TitleTemplate { get; init; }
 }
 
 // TOKEN1: only the two value sets; the community version of the read. null = unchanged, "" = back to the default.
@@ -116,7 +121,7 @@ public static class CommunityEndpoints
 
         group.MapPut("/{id:guid}", async (Guid id, EditCommunityRequest request, IMessageBus bus, AccountGate gate, CancellationToken ct) =>
             {
-                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject, request.CaseTitleInMailSubject, request.CaseContentInMails, request.ShowCaseType, request.ShowSubtitle);
+                var command = new EditCommunity(id, request.Version, request.Name, request.Description, request.Slug, request.PortalText, request.AcceptsRegistrations, request.CommentGraceMinutes, request.StorageProfile, request.MorphologyField, request.MorphologyValueSet, request.TopographyValueSet, request.SlideScanUpload, request.ApplicationAlertAddress, request.CaseDetailsInMailSubject, request.CaseTitleInMailSubject, request.CaseContentInMails, request.ShowCaseType, request.ShowSubtitle, request.SummaryTemplate, request.TitleTemplate);
                 var result = await gate.RunAsync(CommunityKey(id), () => bus.InvokeAsync<Result<CommunityDto, Error>>(command, ct), ct);
                 return result.ToHttpResult(TypedResults.Ok);
             })

@@ -35,6 +35,8 @@ public sealed record BodySiteQualifierRequest(string? Axis, string? Code, string
 
 public sealed record BodySiteRequest(int? Version, string? Code, IReadOnlyList<BodySiteQualifierRequest>? Qualifiers = null);
 
+public sealed record CaseTemplatePreviewRequest(Guid? CommunityId, string? SummaryTemplate, string? TitleTemplate, string? Lang);
+
 public sealed record EditCaseRequest(int? Version, string? Title, string? AccessionNo, string? CaseType, string? Description, bool? BlindOpinions = null, string? Subtitle = null);
 
 public sealed record DocumentTextRequest(string? Title, string? Description)
@@ -110,6 +112,21 @@ public static class CaseEndpoints
             .AllowedForDevices()
             .AllowedForTokens(ApiScopes.CasesRead)
             .Produces<CaseDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        cases.MapGet("/{id:guid}/title-suggestion", async (Guid id, string? lang, IMessageBus bus, CancellationToken ct) =>
+                (await bus.InvokeAsync<Result<string, Error>>(new GetCaseTitleSuggestion(id, lang), ct)).ToHttpResult(TypedResults.Ok))
+            .Produces<string>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        routes.MapPost("/case-template-preview", async (CaseTemplatePreviewRequest request, IMessageBus bus, CancellationToken ct) =>
+                (await bus.InvokeAsync<Result<CaseTemplatePreviewDto, Error>>(new PreviewCaseTemplates(request.CommunityId, request.SummaryTemplate, request.TitleTemplate, request.Lang), ct)).ToHttpResult(TypedResults.Ok))
+            .WithTags("Cases")
+            .Produces<CaseTemplatePreviewDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         cases.MapGet("/", async (

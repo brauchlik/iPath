@@ -19,7 +19,9 @@ public sealed record SystemSettingsValues(
     bool? OpenSignUp = null,
     int? ErrorLogRetentionDays = null,
     bool? RecordSignInAddress = null,
-    bool? MailPerNewCase = null);
+    bool? MailPerNewCase = null,
+    string? SummaryTemplate = null,
+    string? TitleTemplate = null);
 
 // The system settings: one row with a fixed id, created the first time a setting is saved. DefaultCommunityId (A6) is a column; the
 // rest of the settings live in one json column, like the community's and the group's, so a later setting needs no migration.
@@ -88,6 +90,11 @@ public sealed partial class SystemSettings : AuditableEntity
 
     // NOTIF2: one mail per new case (the whole feature, for every group). On by default (an absent property reads as on); off: no new-case mail is created, the bell rows stay.
     public bool MailPerNewCase => Settings.MailPerNewCase ?? true;
+
+    // SUMTPL1: the system default templates used when a community has no override (null/blank = built-in default).
+    public string? SummaryTemplate => Settings.SummaryTemplate;
+
+    public string? TitleTemplate => Settings.TitleTemplate;
 
     public string Version => VersionToken.Of(ModifiedOn);
 
@@ -178,6 +185,8 @@ public sealed partial class SystemSettings : AuditableEntity
             ErrorLogRetentionDays = values.ErrorLogRetentionDays,
             RecordSignInAddress = values.RecordSignInAddress ?? false,
             MailPerNewCase = values.MailPerNewCase ?? true,
+            SummaryTemplate = string.IsNullOrWhiteSpace(values.SummaryTemplate) ? null : values.SummaryTemplate!.Trim(),
+            TitleTemplate = string.IsNullOrWhiteSpace(values.TitleTemplate) ? null : values.TitleTemplate!.Trim(),
         };
     }
 
@@ -198,6 +207,8 @@ public sealed partial class SystemSettings : AuditableEntity
         Track(changed, nameof(OpenSignUp), Settings.OpenSignUp, data.OpenSignUp);
         Track(changed, nameof(RecordSignInAddress), Settings.RecordSignInAddress, data.RecordSignInAddress);
         Track(changed, nameof(MailPerNewCase), MailPerNewCase, data.MailPerNewCase ?? true);
+        Track(changed, nameof(SummaryTemplate), Settings.SummaryTemplate, data.SummaryTemplate);
+        Track(changed, nameof(TitleTemplate), Settings.TitleTemplate, data.TitleTemplate);
         if (!(Settings.ActiveLanguages ?? []).SequenceEqual(data.ActiveLanguages ?? []))
         {
             changed.Add(nameof(ActiveLanguages));
@@ -227,6 +238,8 @@ public sealed partial class SystemSettings : AuditableEntity
             ErrorLogRetentionDays = data.ErrorLogRetentionDays,
             RecordSignInAddress = data.RecordSignInAddress,
             MailPerNewCase = data.MailPerNewCase,
+            SummaryTemplate = data.SummaryTemplate,
+            TitleTemplate = data.TitleTemplate,
         };
     }
 
@@ -288,6 +301,11 @@ public sealed record SystemSettingsData
 
     // NOTIF2. Absent (a row stored before) and true = on; false = no mail per new case.
     public bool? MailPerNewCase { get; init; }
+
+    // SUMTPL1: null/blank = the built-in default summary/title template.
+    public string? SummaryTemplate { get; init; }
+
+    public string? TitleTemplate { get; init; }
 
     // E1 outgoing mail (SystemSettings.Mail.cs). Flat, like the rest. All null: use the Mail:* configuration.
     public string? MailHost { get; init; }

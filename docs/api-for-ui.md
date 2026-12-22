@@ -1611,6 +1611,16 @@ token is looked at, so it is neither counted nor audited, like an unknown token.
 `DELETE /api/account/api-tokens/{id}` revokes one of them (`204`; repeating it is `204` and changes nothing); an id that is unknown, another account's, or one the caller only made for someone else is `404 ApiToken.NotFound`. It works while the site is read-only. The revoke is audited as `Revoked` (ObjectType `ApiToken`; reason `Owner`, actor the caller). When the token was made by someone else (an admin made it for the caller), that admin gets a short mail (template `ApiTokenRevokedBySubject`: token name, the person, the time, a link to the token list; never the token), once, because their script stops; a token the caller made themself sends no mail.
 Creating a token stays with the system admins (`POST /api/admin/api-tokens`, step-up as above).
 
+## SUMTPL1: summary line and automatic title templates
+
+Two server-rendered templates with placeholders `{title}`, `{subtitle}`, `{accession}`, `{bodySite}`, `{bodySiteCode}`, `{caseType}`, `{laterality}`, `{position}`, `{boneSegment}`, `{materialKind}`, `{age}`, `{sex}` (`title` is not allowed in the title template). Unknown placeholders are refused. Empty fields disappear with their ` · ` separator, empty `()` disappears, whitespace collapses; the summary subject is at most 120 characters including `New case: ` (title shortened first, then the end cut with `…`); the automatic title is at most 120 characters. Defaults: summary `{title} · {bodySite} ({bodySiteCode}) · {materialKind} · {age} {sex}`, title `{bodySite} · {materialKind} · {age} {sex}`; questionnaire fields are found by `item.code` (LOINC 30525-0 age, LOINC 46098-0 sex, `urn:ipath:form-tag` / `materialKind`). `caseTitleInMailSubject` is retired: a stored OFF behaves as the summary default without `{title}`.
+
+- `GET /api/admin/settings` / `PUT` add `summaryTemplate` and `titleTemplate` (system defaults).
+- `GET /api/communities/{id}` / `PUT` add `summaryTemplate` and `titleTemplate` (community overrides; empty clears, null untouched).
+- `GET /api/cases/{id}/title-suggestion?lang=` — editor: the rendered automatic title for the case in the language asked (web wizard last page).
+- `POST /api/case-template-preview` `{communityId?, summaryTemplate?, titleTemplate?, lang}` — system admin (no community) or community editor: `{summary, title}` for the newest case of the community or a sample.
+- The new-case mail subject uses the effective summary template per recipient language and the same server renderer; old queued mails without a summary keep the old fixed rule.
+
 ## BSQ1: body site qualifiers
 
 Optional qualifiers on a case's body site (laterality, position, bone segment). They come from the FHIR CodeSystem supplements and `icdo-qual-<axis>` ValueSets under `ValueSets:Folder`; there is no per-community or per-group qualifier setting. The axes applicable to a body site are inherited through the ICD-O parent hierarchy; a stored qualifier whose terminology has disappeared is still readable and shown by its raw code, and is only validated on a later qualifier edit.

@@ -25,6 +25,7 @@ const ok = <T,>(data: T) => ({ ok: true, status: 200, data });
 const view = () => ({ id: 'case-1', version: fake.version, state: fake.state });
 
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve(ok([])),
   startCase: (_g: string, fields: { title: string | null; accessionNo: string | null }) => {
     fake.calls.push('start');

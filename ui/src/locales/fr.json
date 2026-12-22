@@ -2500,5 +2500,14 @@
   "shell.settings.caseField.hint.inheritOff": "Le réglage de la communauté s’applique; il est désactivé.",
   "shell.settings.caseField.hint.on": "Affiché dans ce groupe, même si la communauté l’a désactivé.",
   "shell.settings.caseField.hint.off": "Non affiché dans ce groupe, même si la communauté l’a activé.",
-  "error.Slides.NotEnabled": "Le téléversement de Slide Scans n’est pas activé pour cette communauté ou ce groupe. Veuillez vous adresser à votre administration."
+  "error.Slides.NotEnabled": "Le téléversement de Slide Scans n’est pas activé pour cette communauté ou ce groupe. Veuillez vous adresser à votre administration.",
+  "admin.system.templates": "Modèles de résumé et de titre",
+  "admin.system.summaryTemplate": "Ligne de résumé (objet du mail)",
+  "admin.system.summaryTemplateHint": "Champs : {title}, {subtitle}, {accession}, {bodySite}, {bodySiteCode}, {caseType}, {laterality}, {position}, {boneSegment}, {materialKind}, {age}, {sex}. Un champ vide disparaît avec son séparateur.",
+  "admin.system.titleTemplate": "Titre automatique",
+  "admin.system.titleTemplateHint": "Champs : subtitle, accession, bodySite, bodySiteCode, caseType, laterality, position, boneSegment, materialKind, age, sex (pas title).",
+  "admin.system.templateNote": "Le résumé est placé en clair dans l’objet du mail.",
+  "admin.system.error.templateInvalid": "Le modèle n’est pas valide. Utilisez uniquement les champs autorisés.",
+  "admin.community.templateOverrideHint": "Laisser vide pour utiliser le modèle du système.",
+  "shell.wizard.titleAutoHint": "Laisser vide : iPath crée un titre à partir des détails."
 }

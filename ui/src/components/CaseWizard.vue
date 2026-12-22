@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
-  editCase, getBodySiteQualifiers, getCase, getCaseResponses, getGroupForms, publishCase, removeCaseResponse, requestCaseAssist, saveCaseResponse, setCaseBodySite, startCase,
+  editCase, getBodySiteQualifiers, getCase, getCaseResponses, getCaseTitleSuggestion, getGroupForms, publishCase, removeCaseResponse, requestCaseAssist, saveCaseResponse, setCaseBodySite, startCase,
 } from '../api/content';
 import type { AssistResult, BodySiteQualifier, BodySiteQualifierAxis, CaseDetails, CaseFields, CaseImage, CaseResponseRow, GroupDetails, GroupForms, MatchedForm } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
@@ -320,7 +320,13 @@ async function askForTitle() {
     return;
   }
 
-  const suggestion = code ? suggestedTitle(titleOf(topographySet.value, locale.value, code)) : '';
+  let suggestion = '';
+  if (caseId.value) {
+    const result = await getCaseTitleSuggestion(caseId.value, locale.value);
+    if (result.ok) suggestion = (result.data ?? '').trim();
+  }
+
+  if (!suggestion && code) suggestion = suggestedTitle(titleOf(topographySet.value, locale.value, code));
   title.value = suggestion;
   titleSuggested.value = suggestion !== '';
   titleAsked.value = true;
@@ -751,7 +757,7 @@ watch(
     <section v-if="current === 'case'" class="wz-card" data-testid="wizard-case">
       <WizardAdminRow
         ref="adminRow" v-model:accession-no="accessionNo" v-model:title="title" v-model:subtitle="subtitle" :title-error-key="titleErrorKey"
-        :show-subtitle="group.showSubtitle !== false" :subtitle-error-key="subtitleErrorKey"
+        :show-subtitle="group.showSubtitle !== false" :subtitle-error-key="subtitleErrorKey" :title-hint="t('shell.wizard.titleAutoHint')"
       />
       <WizardCaseTypeChips v-if="group.showCaseType !== false" v-model="chips" :options="chipOptions" />
       <div class="field">

@@ -19,6 +19,7 @@ const getTaskCandidates = vi.fn(async () => ({ ok: true, status: 200, data: { ca
 const startTask = vi.fn(async () => ({ ok: true, status: 201, data: {} }));
 vi.mock('../../src/api/tasks', () => ({ getTaskCandidates, startTask }));
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }), getGroup: vi.fn(async () => ({ ok: true, status: 200, data: { tasks: { effectiveStrategy: 'Moderated' } } })) }));
 
 const { default: TaskAssignDialog } = await import('../../src/components/TaskAssignDialog.vue');

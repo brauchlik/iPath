@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps<{ titleErrorKey: string; showSubtitle?: boolean; subtitleErrorKey?: string }>();
+defineProps<{ titleErrorKey: string; showSubtitle?: boolean; subtitleErrorKey?: string; titleHint?: string }>();
 const accessionNo = defineModel<string>('accessionNo', { required: true });
 const title = defineModel<string>('title', { required: true });
 const subtitle = defineModel<string>('subtitle', { default: '' });
@@ -26,6 +26,7 @@ defineExpose({ focusTitle: () => titleInput.value?.focus(), focusSubtitle: () =>
              :aria-invalid="titleErrorKey ? 'true' : undefined" :aria-describedby="titleErrorKey ? 'wz-title-err' : undefined"
       >
       <small v-if="titleErrorKey" id="wz-title-err" class="err">{{ t(titleErrorKey) }}</small>
+      <small v-else-if="titleHint" class="hintline" data-testid="title-auto-hint">{{ titleHint }}</small>
     </div>
   </div>
   <div v-if="showSubtitle" class="field sbt">

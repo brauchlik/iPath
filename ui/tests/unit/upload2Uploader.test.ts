@@ -6,6 +6,7 @@ import type { CaseImage } from '../../src/api/types';
 
 const uploadCaseImage = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   reorderCaseImages: vi.fn(),
   uploadCaseImage: (...args: unknown[]) => uploadCaseImage(...args) as unknown,

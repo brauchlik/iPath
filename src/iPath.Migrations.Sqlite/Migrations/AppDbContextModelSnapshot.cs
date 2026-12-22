@@ -648,6 +648,12 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("BodySiteCode");
 
+                            b1.PrimitiveCollection<string>("BodySiteQualifierAxes");
+
+                            b1.PrimitiveCollection<string>("BodySiteQualifierCodes");
+
+                            b1.PrimitiveCollection<string>("BodySiteQualifierSystems");
+
                             b1.Property<string>("CaseType");
 
                             b1.Property<string>("Description");
@@ -1244,11 +1250,15 @@ namespace iPath.Migrations.Sqlite.Migrations
 
                             b1.Property<string>("StorageProfile");
 
+                            b1.Property<string>("SummaryTemplate");
+
                             b1.Property<int?>("TaskMaxAttempts");
 
                             b1.Property<int?>("TaskStrategy");
 
                             b1.Property<int?>("TaskTimeoutHours");
+
+                            b1.Property<string>("TitleTemplate");
 
                             b1.Property<string>("TopographyValueSet");
 
@@ -1491,6 +1501,10 @@ namespace iPath.Migrations.Sqlite.Migrations
                             b1.Property<long?>("SendingPausedOn");
 
                             b1.Property<string>("StorageProfilesJson");
+
+                            b1.Property<string>("SummaryTemplate");
+
+                            b1.Property<string>("TitleTemplate");
 
                             b1
                                 .ToJson("Settings")

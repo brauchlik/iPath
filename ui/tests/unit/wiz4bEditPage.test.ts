@@ -38,6 +38,7 @@ const details = () => ({
 });
 
 vi.mock('../../src/api/content', () => ({
+  getCaseTitleSuggestion: () => Promise.resolve({ ok: true, status: 200, data: '' }),
   getBodySiteQualifiers: () => Promise.resolve(ok([])),
   getCase: () => {
     fake.reads++;
