@@ -14,7 +14,8 @@ import TableBusy from '../../src/components/TableBusy.vue';
 // R45: the one loading state of every table and list. A first load shows the thin line and the placeholder rows, never an empty state;
 // a reload keeps the rows and shows only the line; an answer clears it all; an error is not shown as loading.
 const getCases = vi.fn();
-vi.mock('../../src/api/content', () => ({ getCases: (...args: unknown[]) => getCases(...args) as unknown }));
+vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }), getCases: (...args: unknown[]) => getCases(...args) as unknown }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/groups/g1', fullPath: '/groups/g1', query: {} }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

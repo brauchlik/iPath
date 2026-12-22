@@ -161,6 +161,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
             string? siteCode = null;
             string? material = null;
             string? content = null;
+            string? qualifiers = null;
             if (withDetails || wantsContent)
             {
                 var siteName = BodySiteName(@case.BodySiteCode, topography, language, siteTitles);
@@ -170,6 +171,9 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                     bodySite = siteName;
                     siteCode = bodySiteCode;
                     material = caseMaterial;
+                    qualifiers = @case.BodySiteQualifiers.Count == 0
+                        ? null
+                        : string.Join(" · ", @case.BodySiteQualifiers.Select(q => catalog.QualifierTitle(language, q.Axis, q.Code, q.System)));
                 }
 
                 if (wantsContent)
@@ -178,7 +182,7 @@ public sealed class NewCaseMailer(IMailQueue queue, IMailConfiguration mailConfi
                 }
             }
 
-            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content), language));
+            planned.Add((person.Email!, new NewCaseMail(groupName, communityName, link, settingsLink, bodySite, material, title, siteCode, content, qualifiers), language));
         }
 
         foreach (var (address, model, language) in planned)

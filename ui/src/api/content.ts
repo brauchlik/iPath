@@ -1,6 +1,7 @@
 import { request, upload } from './http';
 import type {
   AssistResult, CaseComment, CaseDetails, CaseResponseRow, CaseFields, CaseImage, CaseNeighbours, CasePage, CaseVersion, BlindOpinionsMode, GroupCounts, GroupDetails, GroupForms, GroupSummary, HiddenCase, PersonCard, RevealedOpinions,
+  BodySiteQualifier, BodySiteQualifierAxis,
   CommentType,
   GroupSettingsValues,
   TaskStrategy,
@@ -171,8 +172,11 @@ export async function saveGroupSettings(groupId: string, version: number, change
 export const getGroupForms = (groupId: string, site: string) =>
   request<GroupForms>('GET', `/api/groups/${id(groupId)}/forms?site=${encodeURIComponent(site)}`);
 
-export const setCaseBodySite = (caseId: string, version: number, code: string | null) =>
-  request<CaseVersion>('PUT', `/api/cases/${id(caseId)}/body-site`, { version, code });
+export const setCaseBodySite = (caseId: string, version: number, code: string | null, qualifiers?: BodySiteQualifier[] | null) =>
+  request<CaseVersion>('PUT', `/api/cases/${id(caseId)}/body-site`, qualifiers === undefined ? { version, code } : { version, code, qualifiers: (qualifiers ?? []).map(({ axis, code: c, system }) => ({ axis, code: c, system })) });
+
+export const getBodySiteQualifiers = (groupId: string, site: string, lang: string) =>
+  request<BodySiteQualifierAxis[]>('GET', `/api/groups/${id(groupId)}/body-site-qualifiers?site=${encodeURIComponent(site)}&lang=${encodeURIComponent(lang)}`);
 
 export const removeCaseResponse = (caseId: string, questionnaireId: string, version: number) =>
   request<CaseVersion>('DELETE', `/api/cases/${id(caseId)}/responses/${id(questionnaireId)}?version=${version}`);

@@ -7,6 +7,7 @@ import en from '../../src/locales/en.json';
 
 // WIZ4b (R25a): a draft in "My drafts" opens the case's edit page (the case page with ?edit=1), not the wizard; an unpublished case opens its case page.
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getMyHiddenCases: () => Promise.resolve({
     ok: true, status: 200,
     data: [

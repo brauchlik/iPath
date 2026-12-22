@@ -43,6 +43,11 @@ public static class CaseErrors
         nameof(Case.BodySiteCode),
         "The body site must be an ICD-O-3 topography code such as C77 or C77.3.");
 
+    public static readonly Error BodySiteQualifierInvalid = Error.Validation(
+        "Case.BodySiteQualifierInvalid",
+        nameof(Case.BodySiteQualifiers),
+        "One of the body site qualifiers is not valid for this body site.");
+
     public static readonly Error CaseTypeNotInList = Error.Validation(
         "Case.CaseTypeNotInList",
         nameof(Case.CaseType),

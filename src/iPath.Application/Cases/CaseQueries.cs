@@ -94,6 +94,9 @@ public sealed record CommentDto(
 // for them (POST .../hidden-opinions). CanComment: the case is published and the caller sees it. Version: what an
 // edit names (CE1, optimistic concurrency). Can: what the caller may do with the case (ContentAccess.RightsAsync).
 // AddSlides (WSI1): the caller may add files and Slide Scan upload is on for the case's group (the upload link and the Slide Converter need it; a browser upload of a slide is refused without it).
+// BSQ1: one stored body site qualifier; Title is filled where the server resolves it (lists in the asked language).
+public sealed record BodySiteQualifierDto(string Axis, string Code, string System, string? Title = null);
+
 public sealed record CaseRightsDto(bool Edit, bool AddImages, bool Publish, bool Unpublish, bool Discard, bool ChangeBlindOpinions, bool AddSlides = false)
 {
     // ChangeBlindOpinions: whoever may edit, unless the group never offers the switch; a case that is still on can always be
@@ -140,7 +143,8 @@ public sealed record CaseDto(
     ValueSetChoiceDto? ValueSets = null,
     CaseTasksDto? Tasks = null,
     bool ShowCaseType = true,
-    bool ShowSubtitle = true);
+    bool ShowSubtitle = true,
+    IReadOnlyList<BodySiteQualifierDto>? BodySiteQualifiers = null);
 
 // Every address handed out is built from App:PublicBaseUrl, never from the request.
 public static class ContentLinks
@@ -311,7 +315,8 @@ internal static class CaseReader
             forSync ? null : ValueSetChoiceDto.Of(found.Group, found.Community),
             forSync ? null : await TaskViews.OfCaseAsync(db, users, actor, c, EffectiveTaskSettings.Of(found.Group, found.Community), inGroup, ct),
             CaseFieldSetting.ShowCaseType(found.Group, found.Community),
-            CaseFieldSetting.ShowSubtitle(found.Group, found.Community));
+            CaseFieldSetting.ShowSubtitle(found.Group, found.Community),
+            c.BodySiteQualifiers.Select(q => new BodySiteQualifierDto(q.Axis, q.Code, q.System)).ToList());
     }
 
     private static CaseImageDto ImageDto(CaseImage image, int position, AccountSettings settings) =>

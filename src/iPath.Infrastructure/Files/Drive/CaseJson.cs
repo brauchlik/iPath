@@ -58,7 +58,9 @@ public sealed record CaseJsonRef(string Id, string Name);
 // User name as iPath shows it (never an e-mail address: for such an account the name of the person is shown) and the person's name; both null when unknown.
 public sealed record CaseJsonPerson(string Id, string? UserName, string? DisplayName);
 
-public sealed record CaseJsonBodySite(string Code, string? Title);
+public sealed record CaseJsonBodySite(string Code, string? Title, IReadOnlyList<CaseJsonBodySiteQualifier> Qualifiers);
+
+public sealed record CaseJsonBodySiteQualifier(string Axis, string Code, string System, string? Title);
 
 public sealed record CaseJsonCase(
     string State,
@@ -197,7 +199,10 @@ public sealed class CaseJsonBuilder(IValueSetCatalog valueSets, TimeProvider tim
             ct);
         CaseJsonPerson? Person(Guid? id) => id is { } known ? people.GetValueOrDefault(known) ?? new CaseJsonPerson(known.ToString(), null, null) : null;
 
-        var bodySite = @case.BodySiteCode is { } code ? new CaseJsonBodySite(code, BodySiteTitle(group, community, code)) : null;
+        var bodySite = @case.BodySiteCode is { } code
+            ? new CaseJsonBodySite(code, BodySiteTitle(group, community, code),
+                @case.BodySiteQualifiers.Select(q => new CaseJsonBodySiteQualifier(q.Axis, q.Code, q.System, QualifierTitle(group, community, q))).ToList())
+            : null;
 
         return new CaseJsonDocument(
             CaseJson.SchemaVersion,
@@ -259,6 +264,9 @@ public sealed class CaseJsonBuilder(IValueSetCatalog valueSets, TimeProvider tim
         var set = ValueSetChoiceDto.Effective(ValueSetKind.Topography, group, community);
         return valueSets.Titles(set, [code], "en")?.GetValueOrDefault(code);
     }
+
+    private string? QualifierTitle(iPath.Domain.Groups.Group group, iPath.Domain.Communities.Community community, BodySiteQualifier qualifier) =>
+        valueSets.QualifierTitle("en", qualifier.Axis, qualifier.Code, qualifier.System);
 
     private static CaseJsonFile File(CaseDocument d, CaseImage? image, Dictionary<string, string> driveNames) => new(
         d.Id.ToString(),

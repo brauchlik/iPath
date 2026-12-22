@@ -354,6 +354,25 @@ export interface Person {
 }
 
 // isNew: never opened by the caller; newComments: comments of others since the caller's last visit (hidden blind opinions never count).
+export interface BodySiteQualifier {
+  axis: string;
+  code: string;
+  system: string;
+  title?: string | null;
+}
+
+export interface BodySiteQualifierOption {
+  code: string;
+  system: string;
+  display: string;
+}
+
+export interface BodySiteQualifierAxis {
+  axis: string;
+  title: string;
+  options: BodySiteQualifierOption[];
+}
+
 export interface CaseListItem {
   id: string;
   title: string;
@@ -363,6 +382,7 @@ export interface CaseListItem {
   bodySiteCode?: string | null;
   // The code's name in the language asked for (the group's topography value set); null when the server holds none.
   bodySiteTitle?: string | null;
+  bodySiteQualifiers?: BodySiteQualifier[];
   // Images as the case view counts them (slides included); visible comments only.
   imageCount?: number;
   commentCount?: number;
@@ -526,6 +546,7 @@ export interface CaseDetails {
   descriptionFormat: 'Plain' | 'LegacyHtml';
   caseType: string | null;
   bodySiteCode: string | null;
+  bodySiteQualifiers?: BodySiteQualifier[];
   legacyType: string | null;
   state: CaseState;
   removalReason: string | null;

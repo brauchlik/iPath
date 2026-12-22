@@ -40,6 +40,9 @@ public sealed record LegacyCaseFields(string? LegacyType, bool CommentsHiddenUnt
 
 // The case's content fields, stored as one json column. Only Description and Subtitle are queried (the case search); the title,
 // which is sorted and paged on, stays a column of the case. DescriptionFormat is stored by name.
+// BSQ1: one optional qualifier of the body site (axis + code + code system), stored in the case's Content JSON.
+public sealed record BodySiteQualifier(string Axis, string Code, string System);
+
 public sealed record CaseContent
 {
     public string? Description { get; init; }
@@ -51,6 +54,27 @@ public sealed record CaseContent
     public string? CaseType { get; init; }
 
     public string? BodySiteCode { get; init; }
+
+    // BSQ1: parallel arrays so EF maps them inside the existing JSON complex property (no migration, old rows lack the keys).
+    public string[]? BodySiteQualifierAxes { get; init; }
+
+    public string[]? BodySiteQualifierCodes { get; init; }
+
+    public string[]? BodySiteQualifierSystems { get; init; }
+
+    public IReadOnlyList<BodySiteQualifier> Qualifiers()
+    {
+        var axes = BodySiteQualifierAxes;
+        var codes = BodySiteQualifierCodes;
+        var systems = BodySiteQualifierSystems;
+        if (axes is null || codes is null || systems is null)
+        {
+            return [];
+        }
+
+        var count = Math.Min(axes.Length, Math.Min(codes.Length, systems.Length));
+        return Enumerable.Range(0, count).Select(i => new BodySiteQualifier(axes[i], codes[i], systems[i])).ToList();
+    }
 
     public string? LegacyType { get; init; }
 
@@ -134,6 +158,8 @@ public sealed class Case : AuditableEntity
         get => Content.BodySiteCode;
         private set => Content = Content with { BodySiteCode = value };
     }
+
+    public IReadOnlyList<BodySiteQualifier> BodySiteQualifiers => Content.Qualifiers();
 
     public string? LegacyType
     {
@@ -444,7 +470,10 @@ public sealed class Case : AuditableEntity
     }
 
     // W2 (rules B1 to B4): the ICD-O topography code the Forms wizard's first page sets; null clears it. Same access as Edit.
-    public Result<Unit, Error> SetBodySite(string? code, DateTimeOffset occurredOn)
+    // BSQ1: qualifiers are passed already validated by the handler; null keeps the stored list (and an empty code clears it).
+    public Result<Unit, Error> SetBodySite(string? code, DateTimeOffset occurredOn) => SetBodySite(code, null, occurredOn);
+
+    public Result<Unit, Error> SetBodySite(string? code, IReadOnlyList<BodySiteQualifier>? qualifiers, DateTimeOffset occurredOn)
     {
         if (State == CaseState.Removed)
         {
@@ -457,14 +486,73 @@ public sealed class Case : AuditableEntity
             return valid.Error;
         }
 
+        var qualifierList = qualifiers is null ? (valid.Value is null ? [] : BodySiteQualifiers.ToList()) : ValidQualifiers(qualifiers);
+        if (qualifierList.IsFailure)
+        {
+            return qualifierList.Error;
+        }
+
+        var final = valid.Value is null ? [] : qualifierList.Value;
+        if (final.Count == 0)
+        {
+            final = [];
+        }
+
+        var changed = new List<string>();
         if (valid.Value != BodySiteCode)
         {
-            Raise(new CaseEdited(Id, [nameof(BodySiteCode)], occurredOn));
+            changed.Add(nameof(BodySiteCode));
             BodySiteCode = valid.Value;
+        }
+
+        if (!final.SequenceEqual(BodySiteQualifiers, QualifierComparer.Instance))
+        {
+            changed.Add(nameof(BodySiteQualifiers));
+            Content = Content with
+            {
+                BodySiteQualifierAxes = final.Count == 0 ? null : final.Select(q => q.Axis).ToArray(),
+                BodySiteQualifierCodes = final.Count == 0 ? null : final.Select(q => q.Code).ToArray(),
+                BodySiteQualifierSystems = final.Count == 0 ? null : final.Select(q => q.System).ToArray(),
+            };
+        }
+
+        if (changed.Count > 0)
+        {
+            Raise(new CaseEdited(Id, changed, occurredOn));
             Version++;
         }
 
         return Unit.Value;
+    }
+
+    private static Result<List<BodySiteQualifier>, Error> ValidQualifiers(IReadOnlyList<BodySiteQualifier> qualifiers)
+    {
+        var result = new List<BodySiteQualifier>();
+        var axes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var q in qualifiers)
+        {
+            var axis = CleanCode(q.Axis);
+            var code = CleanCode(q.Code);
+            var system = Clean(q.System);
+            if (axis is null || code is null || system is null || axis.Length > 50 || code.Length > 64 || system.Length > 300 || !axes.Add(axis))
+            {
+                return CaseErrors.BodySiteQualifierInvalid;
+            }
+
+            result.Add(new BodySiteQualifier(axis, code, system));
+        }
+
+        return result;
+    }
+
+    private sealed class QualifierComparer : IEqualityComparer<BodySiteQualifier>
+    {
+        public static readonly QualifierComparer Instance = new();
+
+        public bool Equals(BodySiteQualifier? x, BodySiteQualifier? y) =>
+            x is null ? y is null : y is not null && x.Axis == y.Axis && x.Code == y.Code && x.System == y.System;
+
+        public int GetHashCode(BodySiteQualifier obj) => HashCode.Combine(obj.Axis, obj.Code, obj.System);
     }
 
     // Blank is none; anything else must be a topography code (B3).

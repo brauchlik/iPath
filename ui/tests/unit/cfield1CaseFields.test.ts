@@ -17,6 +17,7 @@ const ok = <T,>(data: T) => ({ ok: true, status: 200, data });
 
 vi.mock('../../src/api/content', async (original) => ({
   ...(await original<Record<string, unknown>>()),
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getGroupForms: () => Promise.resolve(ok({ site: null, matchedAt: null, forms: [] })),
 }));
 

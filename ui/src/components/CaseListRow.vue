@@ -22,6 +22,7 @@ const date = computed(() => formatShortDate(props.item.enteredOn, locale.value a
 const site = computed(() => [props.item.bodySiteTitle, props.item.bodySiteCode].filter(Boolean) as string[]);
 const accession = computed(() => (props.columns.accession ? props.item.accessionNo : null));
 const bodySite = computed(() => (props.columns.bodySite && props.item.bodySiteCode ? site.value : null));
+const qualifierText = computed(() => (props.item.bodySiteQualifiers ?? []).map((q) => q.title ?? q.code).join(' · '));
 const type = computed(() => (props.columns.type ? props.item.caseType : null));
 const images = computed(() => props.item.imageCount ?? 0);
 const comments = computed(() => props.item.commentCount ?? 0);
@@ -53,7 +54,7 @@ const comments = computed(() => props.item.commentCount ?? 0);
       <span v-if="accession || bodySite" class="sec" data-testid="row-second-line">
         <span v-if="accession" class="acc">{{ accession }}</span>
         <span v-if="accession && bodySite" class="dot" aria-hidden="true">·</span>
-        <span v-if="bodySite">{{ site[0] }}<span v-if="site.length > 1" class="cd"> {{ site[1] }}</span></span>
+        <span v-if="bodySite">{{ site[0] }}<span v-if="site.length > 1" class="cd"> {{ site[1] }}</span><span v-if="qualifierText" class="cd"> · {{ qualifierText }}</span></span>
       </span>
     </span>
     <span class="c2">
@@ -63,7 +64,7 @@ const comments = computed(() => props.item.commentCount ?? 0);
     </span>
     <span v-if="columns.detail" class="c1" data-testid="row-detail">
       <span v-if="accession" class="acc">{{ accession }}</span>
-      <span v-if="bodySite" class="st">{{ site[0] }}<span v-if="site.length > 1" class="cd"> {{ site[1] }}</span></span>
+      <span v-if="bodySite" class="st">{{ site[0] }}<span v-if="site.length > 1" class="cd"> {{ site[1] }}</span><span v-if="qualifierText" class="cd"> · {{ qualifierText }}</span></span>
     </span>
     <span class="c3">
       <time class="date" :datetime="item.enteredOn">{{ date }}</time>

@@ -3,9 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
-  editCase, getCase, getCaseResponses, getGroupForms, publishCase, removeCaseResponse, requestCaseAssist, saveCaseResponse, setCaseBodySite, startCase,
+  editCase, getBodySiteQualifiers, getCase, getCaseResponses, getGroupForms, publishCase, removeCaseResponse, requestCaseAssist, saveCaseResponse, setCaseBodySite, startCase,
 } from '../api/content';
-import type { AssistResult, CaseDetails, CaseFields, CaseImage, CaseResponseRow, GroupDetails, GroupForms, MatchedForm } from '../api/types';
+import type { AssistResult, BodySiteQualifier, BodySiteQualifierAxis, CaseDetails, CaseFields, CaseImage, CaseResponseRow, GroupDetails, GroupForms, MatchedForm } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
 import type { ApiResult } from '../api/http';
 import { suggestedTitle } from '../content/caseHeader';
@@ -18,6 +18,8 @@ import { draftNotice } from '../content/draftNotice';
 import { useWizardDraft, withTemplate } from '../content/useWizardDraft';
 import { ensureTitles, titleOf } from '../content/valueSets';
 import TopographyPicker from '../questionnaires/TopographyPicker.vue';
+import BodySiteQualifiers from './BodySiteQualifiers.vue';
+import { pruneQualifiers } from '../content/bodySiteQualifiers';
 import { hasCaseTypeItem } from '../questionnaires/caseType';
 import { allItems, type FhirQuestionnaire, type QuestionnaireResponse } from '../questionnaires/fhir';
 import { caseTypeForSave, chosenForm, formDescription, type FormPick } from '../questionnaires/formChoice';
@@ -98,6 +100,18 @@ const site = computed<string | null>({
   },
 });
 const savedSite = ref<string | null>(props.draft?.bodySiteCode ?? null);
+const qualifiers = ref<BodySiteQualifier[]>(props.draft?.bodySiteQualifiers ?? []);
+const qualifierAxes = ref<BodySiteQualifierAxis[]>([]);
+let qualifierRequest = 0;
+async function loadQualifiers(code: string | null) {
+  const mine = ++qualifierRequest;
+  if (!code) { qualifierAxes.value = []; qualifiers.value = []; return; }
+  const result = await getBodySiteQualifiers(props.group.id, code, locale.value);
+  if (mine !== qualifierRequest) return;
+  const axes = result.ok ? result.data : [];
+  qualifierAxes.value = axes;
+  qualifiers.value = pruneQualifiers(qualifiers.value, axes);
+}
 const formsBySite = ref<Record<string, GroupForms>>({});
 const matched = ref<GroupForms | null>(null);
 
@@ -415,6 +429,7 @@ async function reloadCase() {
   if (!typedSince('caseType')) chips.value = c.caseType;
   if (site.value === savedSite.value) siteState.value = initialSite(c.bodySiteCode ?? null);
   savedSite.value = c.bodySiteCode ?? null;
+  if (JSON.stringify(qualifiers.value) !== JSON.stringify(c.bodySiteQualifiers ?? [])) qualifiers.value = c.bodySiteQualifiers ?? [];
   version.value = c.version;
   savedFields.value = JSON.stringify(serverFields(c));
   failureKey.value = '';
@@ -475,9 +490,10 @@ async function saveSite(code: string | null): Promise<boolean> {
   if (caseId.value === null) return true;
   busy.value = true;
   try {
+    await loadQualifiers(code);
     if (code !== savedSite.value) {
       const id = caseId.value;
-      const result = await guarded('fields', (at) => setCaseBodySite(id, at, code));
+      const result = await guarded('fields', (at) => setCaseBodySite(id, at, code, code ? qualifiers.value : []));
       if (!result.ok) {
         failureKey.value = failureOf(result);
         return false;
@@ -702,6 +718,7 @@ function closeMenu(event: MouseEvent) {
   if (menuOpen.value && !(event.target as HTMLElement | null)?.closest('.fmenu')) menuOpen.value = false;
 }
 
+watch([site, locale], () => { void loadQualifiers(site.value); }, { immediate: true });
 onMounted(() => {
   document.addEventListener('click', closeMenu);
   void load();
@@ -765,6 +782,7 @@ watch(
           :site="site" :summary="summary" :value-set="topographySet" :ai-badge="siteIsAi(siteState)" :chip="shownChip(siteState)"
           @mark="mark" @pick="pickSite" @skip="pickSite(null)" @clear="site = null" @hide-chip="siteState = hideChip(siteState)"
         />
+        <BodySiteQualifiers v-model="qualifiers" :axes="qualifierAxes" />
       </section>
 
       <section v-if="current === 'form' || (current === 'sitef' && options.length > 0)" class="wz-card formcard" data-testid="wizard-form-card">

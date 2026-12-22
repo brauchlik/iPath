@@ -9,6 +9,7 @@ using iPath.Application.TaskAssignments;
 using iPath.Application.UploadLinks;
 using iPath.Domain.Cases;
 using iPath.Domain.Common;
+using iPath.Application.ValueSets;
 using iPath.Domain.Communities;
 using iPath.Domain.Groups;
 using iPath.Domain.UploadLinks;
@@ -260,7 +261,8 @@ public static class PublishCaseHandler
 }
 
 // W2 (rules B1 to B4): the body site of the Forms wizard's first page. The same access and guard order as EditCase; Code blank clears it.
-public sealed record SetCaseBodySite(Guid CaseId, int? Version, string? Code);
+// BSQ1: optional qualifiers are validated against the terminology and the new site; null keeps the stored ones (filtered on a site change).
+public sealed record SetCaseBodySite(Guid CaseId, int? Version, string? Code, IReadOnlyList<BodySiteQualifier>? Qualifiers = null);
 
 public static class SetCaseBodySiteHandler
 {
@@ -268,6 +270,7 @@ public static class SetCaseBodySiteHandler
         SetCaseBodySite command,
         IAuthorizer authorizer,
         IAppDbContext db,
+        IValueSetCatalog catalog,
         IOperationClock clock,
         CancellationToken ct)
     {
@@ -298,7 +301,44 @@ public static class SetCaseBodySiteHandler
             return CaseErrors.VersionConflict;
         }
 
-        var set = found.SetBodySite(command.Code, clock.UtcNow);
+        var bodySite = Case.ValidBodySite(command.Code);
+        if (bodySite.IsFailure)
+        {
+            return bodySite.Error;
+        }
+
+        var group = await db.Groups.AsNoTracking().SingleAsync(g => g.Id == found.GroupId, ct);
+        var community = await db.Communities.AsNoTracking().SingleAsync(c => c.Id == group.CommunityId, ct);
+        var topography = ValueSetChoiceDto.Effective(ValueSetKind.Topography, group, community);
+        var axes = bodySite.Value is null ? [] : catalog.QualifierAxes(topography, bodySite.Value, "en").Select(a => a.Axis).ToList();
+        List<BodySiteQualifier>? final;
+        if (command.Qualifiers is null)
+        {
+            final = bodySite.Value is null ? []
+                : bodySite.Value == found.BodySiteCode ? found.BodySiteQualifiers.ToList()
+                : found.BodySiteQualifiers.Where(q => axes.Contains(q.Axis, StringComparer.Ordinal)).ToList();
+        }
+        else
+        {
+            final = [];
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var q in command.Qualifiers)
+            {
+                var axis = q.Axis?.Trim() ?? string.Empty;
+                var code = q.Code?.Trim() ?? string.Empty;
+                var system = q.System?.Trim() ?? string.Empty;
+                var existed = found.BodySiteQualifiers.Any(o => o.Axis == axis && o.Code == code && o.System == system);
+                if (axis.Length == 0 || code.Length == 0 || system.Length == 0 || !seen.Add(axis)
+                    || !axes.Contains(axis, StringComparer.Ordinal) || (!existed && !catalog.ContainsQualifier(axis, code, system)))
+                {
+                    return CaseErrors.BodySiteQualifierInvalid;
+                }
+
+                final.Add(new BodySiteQualifier(axis, code, system));
+            }
+        }
+
+        var set = found.SetBodySite(bodySite.Value, final, clock.UtcNow);
         return set.IsFailure ? set.Error : CaseEntry.Version(found);
     }
 }
