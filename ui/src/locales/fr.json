@@ -307,6 +307,7 @@
   "shell.wizard.caseType": "Type de cas",
   "shell.wizard.text": "Informations cliniques et votre question",
   "shell.wizard.textHint": "Texte libre, dans n’importe quelle langue.",
+  "shell.wizard.qualifierNone": "Aucune sélection",
   "shell.wizard.textStructuredHint": "La localisation et les détails du cas sont demandés sur la page suivante, sous forme structurée. Écrivez ici ce que vous souhaitez demander aux experts.",
   "shell.wizard.textStructured": "Votre question aux experts",
   "shell.wizard.imagesTitle": "Images",

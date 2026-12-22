@@ -42,7 +42,8 @@ public sealed record CaseListItemDto(
     string? BodySiteCode = null,
     string? BodySiteTitle = null,
     int ImageCount = 0,
-    int CommentCount = 0);
+    int CommentCount = 0,
+    IReadOnlyList<BodySiteQualifierDto>? BodySiteQualifiers = null);
 
 // HasAccessionNo, HasBodySite, HasCaseType: true when any case of the whole filtered list (every page, inside the caller's access
 // filter and the search and chips) has the value, so the row can leave a column out that is empty for the whole list.
@@ -362,6 +363,9 @@ public static class ListGroupCasesHandler
             .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.N, ct);
         var groupNames = groups.ToDictionary(g => g.Id, g => g.Name);
         var siteTitles = groups.ToDictionary(g => g.Id, g => BodySiteTitles(catalog, g, communities.GetValueOrDefault(g.CommunityId), page.Where(r => r.GroupId == g.Id), language));
+        var qualifiersByCase = (await db.Cases.AsNoTracking().Where(c => caseIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Content.BodySiteQualifierAxes, c.Content.BodySiteQualifierCodes, c.Content.BodySiteQualifierSystems }).ToListAsync(ct))
+            .ToDictionary(x => x.Id, x => new CaseContent { BodySiteQualifierAxes = x.BodySiteQualifierAxes, BodySiteQualifierCodes = x.BodySiteQualifierCodes, BodySiteQualifierSystems = x.BodySiteQualifierSystems }.Qualifiers());
         var items = page
             .Select(r => new CaseListItemDto(
                 r.Id,
@@ -380,7 +384,8 @@ public static class ListGroupCasesHandler
                 r.BodySiteCode,
                 r.BodySiteCode is { } code ? siteTitles.GetValueOrDefault(r.GroupId)?.GetValueOrDefault(code) : null,
                 canOpen.Contains(r.Id) ? images.GetValueOrDefault(r.Id) : 0,
-                canOpen.Contains(r.Id) ? commentCounts.GetValueOrDefault(r.Id) : 0))
+                canOpen.Contains(r.Id) ? commentCounts.GetValueOrDefault(r.Id) : 0,
+                (qualifiersByCase.GetValueOrDefault(r.Id) ?? []).Select(q => new BodySiteQualifierDto(q.Axis, q.Code, q.System, catalog.QualifierTitle(language, q.Axis, q.Code, q.System))).ToList()))
             .ToList();
         var next = window.Count > page.Count ? CursorOf(page[^1], sort) : null;
         return new CaseListPageDto(

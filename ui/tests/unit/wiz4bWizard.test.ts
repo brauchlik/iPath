@@ -28,6 +28,7 @@ const form = {
 };
 
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve(ok([])),
   startCase: () => {
     fake.calls.push('start');
     fake.version = 1;

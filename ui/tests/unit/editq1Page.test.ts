@@ -39,6 +39,7 @@ const details = () => ({
 });
 
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getCase: () => Promise.resolve(ok(details())),
   getCaseNeighbours: () => Promise.resolve({ ok: false, status: 404, code: null, errors: {} }),
   recordCaseVisit: () => Promise.resolve(ok(undefined)),

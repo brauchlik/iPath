@@ -8,6 +8,11 @@ public sealed record ValueSetCode(string Code, string Title, bool Pickable, bool
 
 public sealed record ValueSetPage(IReadOnlyList<ValueSetCode> Items, int Total);
 
+// BSQ1: one axis of body site qualifiers with the allowed answers of its ValueSet.
+public sealed record BodySiteQualifierOptionDto(string Code, string System, string Display);
+
+public sealed record BodySiteQualifierAxisDto(string Axis, string Title, IReadOnlyList<BodySiteQualifierOptionDto> Options);
+
 // K1c: the ICD-O value sets the server loaded from its configured folder at startup (reference data, the same for everybody). Without the
 // folder, or for a set that did not load, every question answers "not loaded": callers then check the code pattern only.
 public interface IValueSetCatalog
@@ -31,4 +36,13 @@ public interface IValueSetCatalog
 
     // The titles of the codes the set holds (others are left out). Null: unknown id.
     IReadOnlyDictionary<string, string>? Titles(string id, IEnumerable<string> codes, string language);
+
+    // BSQ1: the qualifier axes a body site inherits (in supplement order) and their options, in a topography set.
+    IReadOnlyList<BodySiteQualifierAxisDto> QualifierAxes(string topographySetId, string bodySiteCode, string language);
+
+    // BSQ1: the axis ValueSet holds this code with this system (for save validation).
+    bool ContainsQualifier(string axis, string code, string system);
+
+    // BSQ1: display text of a stored qualifier in a language; the raw code when the axis or code is gone.
+    string QualifierTitle(string language, string axis, string code, string system);
 }

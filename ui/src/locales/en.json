@@ -457,6 +457,7 @@
   "shell.wizard.caseType": "Case type",
   "shell.wizard.text": "Clinical information and your question",
   "shell.wizard.textHint": "Free text, any language.",
+  "shell.wizard.qualifierNone": "No selection",
   "shell.wizard.textStructuredHint": "Body site and case details are asked on the next page, in a structured form. Write here what you want to know from the experts.",
   "shell.wizard.textStructured": "Your question to the experts",
   "shell.wizard.imagesTitle": "Images",

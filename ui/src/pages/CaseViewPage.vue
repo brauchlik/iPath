@@ -4,12 +4,14 @@ import { useI18n } from 'vue-i18n';
 import { caseDisplayTitle } from '../content/caseSummary';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import BodySiteSelect from '../components/BodySiteSelect.vue';
+import BodySiteQualifiers from '../components/BodySiteQualifiers.vue';
+import { pruneQualifiers } from '../content/bodySiteQualifiers';
 import CaseEditForm from '../components/CaseEditForm.vue';
 import AutoGrowTextarea from '../components/AutoGrowTextarea.vue';
 import CaseEditHead from '../components/CaseEditHead.vue';
 import { editHeadFields, editHeadOf } from '../content/caseEdit';
-import { editCase, editDocument, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseImage, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
-import type { CaseComment, CaseDetails, CaseImage, CaseNeighbours, CaseResponseRow } from '../api/types';
+import { editCase, editDocument, getBodySiteQualifiers, getCase, getCaseNeighbours, getCaseResponses, publishCase, recordCaseVisit, removeCaseImage, removeCaseResponse, saveCaseResponse, setCaseBodySite, unpublishCase } from '../api/content';
+import type { BodySiteQualifier, BodySiteQualifierAxis, CaseComment, CaseDetails, CaseImage, CaseNeighbours, CaseResponseRow } from '../api/types';
 import { errorMessageKey } from '../account/errorMessages';
 import { resolveActions } from '../content/actions';
 import { filePlace, listPage, type LevelMove } from '../content/browse';
@@ -154,6 +156,18 @@ const editSubtitleError = ref('');
 const editText = ref('');
 const editBlind = ref(false);
 const editSite = ref<string | null>(null);
+const editQualifiers = ref<BodySiteQualifier[]>([]);
+const editQualifierAxes = ref<BodySiteQualifierAxis[]>([]);
+let qualifierRequest = 0;
+async function loadEditQualifiers(code: string | null) {
+  const mine = ++qualifierRequest;
+  if (!details.value || !code) { editQualifierAxes.value = []; editQualifiers.value = []; return; }
+  const result = await getBodySiteQualifiers(details.value.groupId, code, locale.value);
+  if (mine !== qualifierRequest) return;
+  const axes = result.ok ? result.data : [];
+  editQualifierAxes.value = axes;
+  editQualifiers.value = pruneQualifiers(editQualifiers.value, axes);
+}
 const editSiteError = ref('');
 const editFailureKey = ref('');
 // EDITQ1: said before the reason when the case fields were saved and the answers were not.
@@ -340,6 +354,7 @@ function loadedEdit(d: CaseDetails) {
     text: isLegacyText.value ? legacyHtmlToText(d.description ?? '') : (d.description ?? ''),
     blind: d.blindOpinions,
     site: d.bodySiteCode ?? null,
+    qualifiers: d.bodySiteQualifiers ?? [],
   };
 }
 
@@ -350,13 +365,16 @@ const editDirty = computed(() => {
   const loaded = editLoaded.value;
   if (!loaded) return false;
   return editTitle.value !== loaded.title || editSubtitle.value !== loaded.subtitle || editAccessionNo.value !== loaded.accessionNo
-    || editText.value !== loaded.text || editBlind.value !== loaded.blind || editSite.value !== loaded.site || (answerForm.value?.dirty ?? false);
+    || editText.value !== loaded.text || editBlind.value !== loaded.blind || editSite.value !== loaded.site
+    || JSON.stringify(editQualifiers.value) !== JSON.stringify(loaded.qualifiers) || (answerForm.value?.dirty ?? false);
 });
 const headDirty = computed(() => {
   const loaded = editLoaded.value;
   return loaded !== null && (editTitle.value !== loaded.title || editSubtitle.value !== loaded.subtitle || editAccessionNo.value !== loaded.accessionNo
     || editText.value !== loaded.text || editBlind.value !== loaded.blind);
 });
+
+watch([editSite, locale], () => { if (editing.value) void loadEditQualifiers(editSite.value); });
 
 async function startEdit() {
   if (!details.value) return;
@@ -368,6 +386,8 @@ async function startEdit() {
   editText.value = loaded.text;
   editBlind.value = loaded.blind;
   editSite.value = loaded.site;
+  editQualifiers.value = [...loaded.qualifiers];
+  void loadEditQualifiers(editSite.value);
   editFailureKey.value = '';
   editNoteKey.value = '';
   editTitleError.value = '';
@@ -421,9 +441,12 @@ async function saveEdit() {
     return;
   }
 
-  const siteChanged = editLoaded.value !== null && editSite.value !== editLoaded.value.site;
+  const codeChanged = editLoaded.value !== null && editSite.value !== editLoaded.value.site;
+  if (codeChanged || editLoaded.value === null) await loadEditQualifiers(editSite.value);
+  const qualifiersChanged = editLoaded.value !== null && JSON.stringify(editQualifiers.value) !== JSON.stringify(editLoaded.value.qualifiers);
+  const siteChanged = codeChanged || qualifiersChanged;
   // EDITQ1: the questionnaire's answers that changed (forms of a new site are known first); they are written after the case fields and the body site.
-  if (siteChanged) await answerForm.value?.settled();
+  if (codeChanged) await answerForm.value?.settled();
   const plan = answerForm.value?.plan() ?? { writes: [], typeAnswers: null, dropped: [] };
   if (plan.dropped.length > 0) {
     // Answers typed in a questionnaire that the new body site does not offer: nothing is written until the person has seen that.
@@ -433,7 +456,7 @@ async function saveEdit() {
 
   const typeChanged = caseTypeForSave(plan.typeAnswers, details.value.caseType) !== details.value.caseType;
   let leaving: string[] | null = null;
-  if (siteChanged) {
+  if (codeChanged) {
     saving.value = true;
     const check = await checkSiteChange(details.value, editSite.value);
     saving.value = false;
@@ -494,10 +517,10 @@ async function saveEdit() {
     }
 
     // A repeat after a conflict is made only while nobody else changed the body site.
-    let result = await setCaseBodySite(id, version, editSite.value);
+    let result = await setCaseBodySite(id, version, editSite.value, editSite.value ? editQualifiers.value : []);
     if (!result.ok && result.code === 'Case.VersionConflict') {
       const now = await getCase(id);
-      if (now.ok && (now.data.bodySiteCode ?? null) === (editLoaded.value?.site ?? null)) result = await setCaseBodySite(id, now.data.version, editSite.value);
+      if (now.ok && (now.data.bodySiteCode ?? null) === (editLoaded.value?.site ?? null)) result = await setCaseBodySite(id, now.data.version, editSite.value, editSite.value ? editQualifiers.value : []);
     }
 
     if (!result.ok) {
@@ -813,6 +836,7 @@ onBeforeUnmount(() => {
               <CaseEditHead ref="editHead" v-model:title="editTitle" v-model:subtitle="editSubtitle" v-model:accession-no="editAccessionNo" :title-error-key="editTitleError" :subtitle-error-key="editSubtitleError" :show-subtitle="details.showSubtitle !== false">
                 <BodySiteSelect ref="siteField" v-model="editSite" :value-set="details.valueSets?.effectiveTopography" :error-key="editSiteError" :read-only="!details.can.edit" />
               </CaseEditHead>
+              <BodySiteQualifiers v-model="editQualifiers" :axes="editQualifierAxes" />
               <div class="field">
                 <label class="lbl" for="edit-text">{{ t('shell.wizard.text') }}</label>
                 <p v-if="isLegacyText" id="edit-text-note" class="note warn">{{ t('shell.caseActions.legacyText') }}</p>

@@ -21,7 +21,8 @@ public sealed record NewCaseMail(
     string? Material,
     string? Title = null,
     string? BodySiteCode = null,
-    string? Content = null) : IMailModel
+    string? Content = null,
+    string? BodySiteQualifiers = null) : IMailModel
 {
     public const string Name = "NewCase";
 
@@ -42,9 +43,9 @@ public static class NewCaseSubject
     private const string Separator = " · ";
 
     public static string Build(string language, NewCaseMail model) =>
-        Build(language, model.GroupName, model.Title, model.BodySite, model.BodySiteCode, model.Material);
+        Build(language, model.GroupName, model.Title, model.BodySite, model.BodySiteCode, model.Material, model.BodySiteQualifiers);
 
-    public static string Build(string language, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material)
+    public static string Build(string language, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material, string? qualifiers = null)
     {
         var (lead, noDetails) = language switch
         {
@@ -52,13 +53,18 @@ public static class NewCaseSubject
             "fr" => ("Nouveau cas :", "Nouveau cas dans "),
             _ => ("New case:", "New case in "),
         };
-        return Compose(lead, noDetails, groupName, title, bodySite, bodySiteCode, material);
+        return Compose(lead, noDetails, groupName, title, bodySite, bodySiteCode, material, qualifiers);
     }
 
     // NOTIF5: the same line with other lead words (the new-comment mail: "New comment: ..."), so both subjects follow one rule.
-    internal static string Compose(string lead, string noDetails, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material)
+    internal static string Compose(string lead, string noDetails, string groupName, string? title, string? bodySite, string? bodySiteCode, string? material, string? qualifiers = null)
     {
         var region = Region(MailSafeText.Clean(bodySite), MailSafeText.Clean(bodySiteCode));
+        var qualifierText = MailSafeText.Clean(qualifiers);
+        if (qualifierText is not null)
+        {
+            region = region is null ? qualifierText : $"{region} · {qualifierText}";
+        }
         var rest = new[] { region, MailSafeText.Clean(material) }.Where(p => p is not null).Select(p => p!).ToList();
         var cleanTitle = MailSafeText.Clean(title, TitleMaxLength);
         if (cleanTitle is null && rest.Count == 0)

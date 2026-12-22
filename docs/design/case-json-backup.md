@@ -35,7 +35,7 @@ community          { id, name }
 group              { id, name }
 owner              person | null
 case               { state: Draft|Published|Unpublished|Removed, title, subtitle, accessionNo, description, descriptionFormat: Plain|LegacyHtml,
-                     legacyDescriptionHtml, caseType, legacyType, bodySite: { code, title } | null, blindOpinions, legacyAllowAdd, legacyId,
+                     legacyDescriptionHtml, caseType, legacyType, bodySite: { code, title, qualifiers: [{ axis, code, system, title }] } | null, blindOpinions, legacyAllowAdd, legacyId,
                      enteredOn, publishedOn, trashedOn, removalReason, importedOn, createdOn, createdBy, modifiedOn, modifiedBy, version }
 files              [ { id, parentId, kind: Image|Folder|ExternalSlide|Wsi|File, sortOrder, fileName, contentType, size, sha256, storageProfile, importStatus,
                        driveName, title, description, stain, magnification, url, host, legacyId, createdOn, modifiedOn } ]     by parent, sortOrder, id

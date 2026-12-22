@@ -13,22 +13,27 @@ public sealed class ValueSetCatalog(ILogger<ValueSetCatalog> logger) : IValueSet
 
     private const int MaxPathSteps = 8;
 
-    private volatile Dictionary<string, LoadedValueSet> sets = new(StringComparer.Ordinal);
+    private volatile ValueSetSnapshot snapshot = ValueSetSnapshot.Empty;
+
+    private Dictionary<string, LoadedValueSet> sets => snapshot.Sets;
+
+    private Dictionary<string, LoadedCodeSystem> systems => snapshot.CodeSystems;
 
     public string? FolderName { get; private set; }
 
     public void Load(string? folder, ValueSetLimits? limits = null)
     {
         FolderName = string.IsNullOrWhiteSpace(folder) ? null : Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        sets = FhirValueSetLoader.Load(folder, limits ?? ValueSetLimits.Default, logger);
+        snapshot = FhirValueSetLoader.Load(folder, limits ?? ValueSetLimits.Default, logger);
     }
 
     public IReadOnlyList<ValueSetInfo> List(string language) =>
         sets.Values
+            .Where(s => s.Kind is not null)
             .OrderBy(s => s.Id, StringComparer.Ordinal)
             .Select(s => new ValueSetInfo(
                 s.Id,
-                s.Kind.ToString().ToLowerInvariant(),
+                s.Kind!.Value.ToString().ToLowerInvariant(),
                 TitleOf(s.Titles, language) ?? s.Id,
                 [.. s.Languages],
                 s.Entries.Count))
@@ -40,11 +45,12 @@ public sealed class ValueSetCatalog(ILogger<ValueSetCatalog> logger) : IValueSet
 
     public ValueSetPage? Search(string id, string? query, string? parent, string language, int skip, int take)
     {
-        if (!sets.TryGetValue(id, out var set))
+        if (!sets.TryGetValue(id, out var set) || set.Kind is null)
         {
             return null;
         }
 
+        var kind = set.Kind.Value;
         IEnumerable<ValueSetEntry> source;
         var q = query?.Trim();
         var whole = q is null ? [] : TextFold.Variants(q);
@@ -52,14 +58,14 @@ public sealed class ValueSetCatalog(ILogger<ValueSetCatalog> logger) : IValueSet
         if (!string.IsNullOrEmpty(q))
         {
             source = set.Entries
-                .Where(e => set.Kind == ValueSetKind.Topography || e.Pickable)
+                .Where(e => kind == ValueSetKind.Topography || e.Pickable)
                 .Select(e => (Entry: e, Score: Score(e, words, whole, language)))
                 .Where(x => x.Score < NoMatch)
                 .OrderBy(x => x.Score)
                 .ThenBy(x => x.Entry.Code, StringComparer.Ordinal)
                 .Select(x => x.Entry);
         }
-        else if (set.Kind == ValueSetKind.Morphology)
+        else if (kind == ValueSetKind.Morphology)
         {
             source = set.Entries.Where(e => e.Pickable);
         }
@@ -72,13 +78,13 @@ public sealed class ValueSetCatalog(ILogger<ValueSetCatalog> logger) : IValueSet
         var items = all
             .Skip(skip)
             .Take(take)
-            .Select(e => new ValueSetCode(e.Code, TitleOf(e.Titles, language) ?? e.Code, e.Pickable, e.Children.Count > 0, set.Kind == ValueSetKind.Topography ? PathOf(e, language) : []))
+            .Select(e => new ValueSetCode(e.Code, TitleOf(e.Titles, language) ?? e.Code, e.Pickable, e.Children.Count > 0, kind == ValueSetKind.Topography ? PathOf(e, language) : []))
             .ToList();
         return new ValueSetPage(items, all.Count);
     }
 
     public IReadOnlyList<ValueSetCode>? Codes(string id, string language) =>
-        sets.TryGetValue(id, out var set)
+        sets.TryGetValue(id, out var set) && set.Kind is not null
             ? set.Entries
                 .OrderBy(e => e.Code, StringComparer.Ordinal)
                 .Select(e => new ValueSetCode(e.Code, TitleOf(e.Titles, language) ?? e.Code, e.Pickable, e.Children.Count > 0, []))
@@ -102,6 +108,55 @@ public sealed class ValueSetCatalog(ILogger<ValueSetCatalog> logger) : IValueSet
         }
 
         return result;
+    }
+
+    public IReadOnlyList<BodySiteQualifierAxisDto> QualifierAxes(string topographySetId, string bodySiteCode, string language)
+    {
+        if (!sets.TryGetValue(topographySetId, out var topography) || string.IsNullOrWhiteSpace(topography.System)
+            || !systems.TryGetValue(topography.System, out var system))
+        {
+            return [];
+        }
+
+        var result = new List<BodySiteQualifierAxisDto>();
+        foreach (var axis in system.AxesFor(bodySiteCode))
+        {
+            if (!sets.TryGetValue($"icdo-qual-{axis}", out var values) || values.QualifierAxis != axis)
+            {
+                continue;
+            }
+
+            var options = values.Entries
+                .Where(e => e.Pickable)
+                .Select(e => new BodySiteQualifierOptionDto(e.Code, e.System, TitleOf(e.Titles, language) ?? e.Code))
+                .ToList();
+            if (options.Count == 0)
+            {
+                continue;
+            }
+
+            result.Add(new BodySiteQualifierAxisDto(axis, TitleOf(values.Titles, language) ?? axis, options));
+        }
+
+        return result;
+    }
+
+    public bool ContainsQualifier(string axis, string code, string system) =>
+        sets.TryGetValue($"icdo-qual-{axis}", out var set)
+        && set.QualifierAxis == axis
+        && set.ByCode.TryGetValue(code, out var entry)
+        && entry.Pickable
+        && string.Equals(entry.System, system, StringComparison.Ordinal);
+
+    public string QualifierTitle(string language, string axis, string code, string system)
+    {
+        if (sets.TryGetValue($"icdo-qual-{axis}", out var set) && set.QualifierAxis == axis && set.ByCode.TryGetValue(code, out var entry)
+            && string.Equals(entry.System, system, StringComparison.Ordinal))
+        {
+            return TitleOf(entry.Titles, language) ?? code;
+        }
+
+        return code;
     }
 
     private const int NoMatch = 4;

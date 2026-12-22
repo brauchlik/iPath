@@ -4,6 +4,7 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { createI18n } from 'vue-i18n';
 
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getCommentForms: () => Promise.resolve({ ok: true, data: { site: null, matchedAt: null, forms: [] } }),
   postComment: vi.fn(), editComment: vi.fn(), lockComment: vi.fn(), revealHiddenOpinions: vi.fn(),
 }));

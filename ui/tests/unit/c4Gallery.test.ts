@@ -8,6 +8,7 @@ const reorderCaseImages = vi.fn();
 const uploadCaseImage = vi.fn();
 const removeCaseImage = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   reorderCaseImages: (...args: unknown[]) => reorderCaseImages(...args) as unknown,
   uploadCaseImage: (...args: unknown[]) => uploadCaseImage(...args) as unknown,
   removeCaseImage: (...args: unknown[]) => removeCaseImage(...args) as unknown,

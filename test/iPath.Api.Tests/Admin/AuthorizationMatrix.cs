@@ -265,6 +265,7 @@ public static class AuthorizationMatrix
         ["cases.body-site"] = new("PUT", "/api/cases/{case}/body-site", Allowed.ContentEditor, HttpStatusCode.OK),
         ["cases.responses.delete"] = new("DELETE", "/api/cases/{case}/responses/{form}?version={caseversion}", Allowed.ContentEditor, HttpStatusCode.OK),
         ["groups.forms"] = new("GET", "/api/groups/{group}/forms?site=C77.3", Allowed.ContentReader, HttpStatusCode.OK),
+        ["groups.body-site-qualifiers"] = new("GET", "/api/groups/{group}/body-site-qualifiers?site=C77.3", Allowed.ContentReader, HttpStatusCode.OK),
         ["groups.case-types"] = new("PUT", "/api/groups/{group}/case-types", Allowed.ContentEditor, HttpStatusCode.OK),
 
         // N1a (rule table M in the N1a report (project archive), the maintainer's rule): any signed-in caller who can act may message User, who can act and
@@ -532,6 +533,7 @@ public static class AuthorizationMatrix
         ["cases.body-site"] = "PUT /api/cases/{id:guid}/body-site",
         ["cases.responses.delete"] = "DELETE /api/cases/{id:guid}/responses/{questionnaireId:guid}",
         ["groups.forms"] = "GET /api/groups/{id:guid}/forms",
+        ["groups.body-site-qualifiers"] = "GET /api/groups/{id:guid}/body-site-qualifiers",
         ["groups.case-types"] = "PUT /api/groups/{id:guid}/case-types",
         ["users.message"] = "POST /api/users/{id:guid}/messages",
         ["feedback.send"] = "POST /api/feedback",

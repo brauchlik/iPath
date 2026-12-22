@@ -26,6 +26,7 @@ internal sealed class CaseConfiguration : IEntityTypeConfiguration<Case>
         builder.Ignore(c => c.DescriptionFormat);
         builder.Ignore(c => c.CaseType);
         builder.Ignore(c => c.BodySiteCode);
+        builder.Ignore(c => c.BodySiteQualifiers);
         builder.Ignore(c => c.LegacyType);
         builder.Property(c => c.State).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(c => c.RemovalReason).HasMaxLength(Case.RemovalReasonMaxLength);

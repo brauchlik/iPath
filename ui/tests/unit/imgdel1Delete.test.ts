@@ -22,6 +22,7 @@ const removeCaseImage = vi.fn(async (_caseId: string, id: string) => {
   return { ok: true, status: 204, data: undefined };
 });
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   reorderCaseImages: vi.fn(),
   uploadCaseImage: vi.fn(),
   removeCaseImage: (...args: [string, string]) => removeCaseImage(...args),

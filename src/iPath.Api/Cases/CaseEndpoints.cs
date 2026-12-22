@@ -31,7 +31,9 @@ public sealed record CommentTextRequest(string? Text, string? MorphologyCode = n
 
 public sealed record CaseFieldsRequest(string? Title, string? AccessionNo, string? CaseType, string? Description, bool? BlindOpinions = null, string? BodySiteCode = null, string? Subtitle = null);
 
-public sealed record BodySiteRequest(int? Version, string? Code);
+public sealed record BodySiteQualifierRequest(string? Axis, string? Code, string? System);
+
+public sealed record BodySiteRequest(int? Version, string? Code, IReadOnlyList<BodySiteQualifierRequest>? Qualifiers = null);
 
 public sealed record EditCaseRequest(int? Version, string? Title, string? AccessionNo, string? CaseType, string? Description, bool? BlindOpinions = null, string? Subtitle = null);
 
@@ -360,7 +362,10 @@ public static class CaseEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         cases.MapPut("/{id:guid}/body-site", async (Guid id, BodySiteRequest request, IMessageBus bus, CancellationToken ct) =>
-                (await bus.InvokeAsync<Result<CaseVersionDto, Error>>(new SetCaseBodySite(id, request.Version, request.Code), ct)).ToHttpResult(TypedResults.Ok))
+            {
+                var qualifiers = request.Qualifiers?.Select(q => new BodySiteQualifier(q.Axis ?? string.Empty, q.Code ?? string.Empty, q.System ?? string.Empty)).ToList();
+                return (await bus.InvokeAsync<Result<CaseVersionDto, Error>>(new SetCaseBodySite(id, request.Version, request.Code, qualifiers), ct)).ToHttpResult(TypedResults.Ok);
+            })
             .AllowedForTokens(ApiScopes.CasesWrite)
             .Produces<CaseVersionDto>()
             .ProducesValidationProblem()

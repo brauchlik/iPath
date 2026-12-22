@@ -5,6 +5,7 @@ import { createI18n } from 'vue-i18n';
 
 const postComment = vi.fn();
 vi.mock('../../src/api/content', () => ({
+  getBodySiteQualifiers: () => Promise.resolve({ ok: true, status: 200, data: [] }),
   getCommentForms: () => Promise.resolve({ ok: true, data: { site: null, matchedAt: null, forms: [] } }),
   postComment: (...args: unknown[]) => postComment(...args) as unknown,
   editComment: vi.fn(), lockComment: vi.fn(), revealHiddenOpinions: vi.fn(),

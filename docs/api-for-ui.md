@@ -1611,6 +1611,13 @@ token is looked at, so it is neither counted nor audited, like an unknown token.
 `DELETE /api/account/api-tokens/{id}` revokes one of them (`204`; repeating it is `204` and changes nothing); an id that is unknown, another account's, or one the caller only made for someone else is `404 ApiToken.NotFound`. It works while the site is read-only. The revoke is audited as `Revoked` (ObjectType `ApiToken`; reason `Owner`, actor the caller). When the token was made by someone else (an admin made it for the caller), that admin gets a short mail (template `ApiTokenRevokedBySubject`: token name, the person, the time, a link to the token list; never the token), once, because their script stops; a token the caller made themself sends no mail.
 Creating a token stays with the system admins (`POST /api/admin/api-tokens`, step-up as above).
 
+## BSQ1: body site qualifiers
+
+Optional qualifiers on a case's body site (laterality, position, bone segment). They come from the FHIR CodeSystem supplements and `icdo-qual-<axis>` ValueSets under `ValueSets:Folder`; there is no per-community or per-group qualifier setting. The axes applicable to a body site are inherited through the ICD-O parent hierarchy; a stored qualifier whose terminology has disappeared is still readable and shown by its raw code, and is only validated on a later qualifier edit.
+
+- `GET /api/groups/{id}/body-site-qualifiers?site=&lang=` — anyone who sees the group: `[{axis, title, options: [{code, system, display}]}]`, in the inherited order; empty without a site or qualifiers. `site` must be an ICD-O topography code (400 `Case.BodySiteInvalid`); `lang` is two lower-case letters (400 `ValueSet.BadLanguage`).
+- `PUT /api/cases/{id}/body-site` — `{version, code, qualifiers?: [{axis, code, system}]}`. `qualifiers` omitted keeps the stored list filtered to the new site's axes; `[]` clears them. An explicit list is refused with `400 Case.BodySiteQualifierInvalid` for an unknown/non-applicable axis, an unknown code or system, or two values for one axis. Changing the site drops qualifiers whose axis no longer applies. `CaseDto` and list rows carry `bodySiteQualifiers` (list rows add the resolved `title` in the asked language). Saving qualifiers is the normal case-edit path, so `ModifiedOn` moves for the device delta sync; `case.json` carries the qualifiers inside `bodySite`.
+
 ## 7p. Two-factor authentication for system admins (built: ADMIN2FA1)
 
 Authenticator-app codes (RFC 6238; any app) for **system admins**, and one code **per session** to unlock the sensitive admin functions. The sign-in does not change. Design, threat and limits: `docs/design/admin-2fa.md`.
