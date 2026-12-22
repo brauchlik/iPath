@@ -105,7 +105,6 @@ public static class GroupEndpoints
 
         group.MapGet("/{id:guid}/body-site-qualifiers", async (Guid id, string? site, string? lang, IMessageBus bus, CancellationToken ct) =>
                 (await bus.InvokeAsync<Result<IReadOnlyList<iPath.Application.ValueSets.BodySiteQualifierAxisDto>, Error>>(new GetBodySiteQualifiers(id, site, lang), ct)).ToHttpResult(TypedResults.Ok))
-            .AllowedForDevices()
             .Produces<IReadOnlyList<iPath.Application.ValueSets.BodySiteQualifierAxisDto>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
