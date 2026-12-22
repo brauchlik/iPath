@@ -1,5 +1,5 @@
 import type { FhirQuestionnaire, QuestionnaireResponse } from './fhir';
-import { answerCount, answerGroups, questionnaireLanguage, readableText, templateFor, type AnswerGroup, type TemplateText, type TextMode, type TextWords } from './responseToText';
+import { answerCount, answerGroups, formWords, questionnaireLanguage, readableText, templateFor, type AnswerGroup, type TemplateText, type TextMode, type TextWords } from './responseToText';
 import type { TemplateBlock } from './templateMarkdown';
 import { parseResponse } from './sanitizeResponse';
 
@@ -41,9 +41,11 @@ export function formText(source: FormSource, language: string, words: TextWords)
   const parsed = parseJson(source.questionnaire);
   const form = parseForm(parsed);
   const response = typeof source.response === 'string' ? parseResponse(source.response) : source.response;
-  const template = templateFor(source.templates, language, questionnaireLanguage(parsed));
-  const groups = answerGroups(form, response, words);
-  const { mode, text, blocks } = readableText(form, response, source.textMode, template, words);
+  const formLanguage = questionnaireLanguage(parsed);
+  const effective = formWords(formLanguage, words);
+  const template = templateFor(source.templates, language, formLanguage);
+  const groups = answerGroups(form, response, effective);
+  const { mode, text, blocks } = readableText(form, response, source.textMode, template, effective);
   return {
     text,
     blocks,

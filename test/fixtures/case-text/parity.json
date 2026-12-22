@@ -10654,6 +10654,166 @@
      }
     ]
    }
+  },
+  {
+   "name": "wiztxt1-form-language-de-reader-en",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "item": [
+     {
+      "linkId": "a",
+      "text": "Biopsy taken",
+      "type": "choice"
+     },
+     {
+      "linkId": "b",
+      "text": "Metastases",
+      "type": "choice"
+     },
+     {
+      "linkId": "c",
+      "text": "Family",
+      "type": "choice"
+     }
+    ],
+    "language": "de"
+   },
+   "response": {
+    "item": [
+     {
+      "linkId": "a",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373066001",
+         "display": "Yes"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "b",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "373067005",
+         "display": "No"
+        }
+       }
+      ]
+     },
+     {
+      "linkId": "c",
+      "answer": [
+       {
+        "valueCoding": {
+         "code": "x",
+         "display": "Ja"
+        }
+       },
+       {
+        "valueCoding": {
+         "code": "unk",
+         "display": "Unbekannt"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "Summary",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Biopsy taken, Metastases (nein), Family, Family: Unbekannt",
+    "mode": "Summary",
+    "count": 3,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Biopsy taken",
+        "answer": "Yes"
+       },
+       {
+        "question": "Metastases",
+        "answer": "No"
+       },
+       {
+        "question": "Family",
+        "answer": "Ja, Unbekannt"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "wiztxt1-form-language-de-reader-en-boolean",
+   "questionnaire": {
+    "resourceType": "Questionnaire",
+    "language": "de",
+    "item": [
+     {
+      "linkId": "a",
+      "text": "Vergrössert",
+      "type": "boolean"
+     },
+     {
+      "linkId": "b",
+      "text": "Verkapselt",
+      "type": "boolean"
+     }
+    ]
+   },
+   "response": {
+    "resourceType": "QuestionnaireResponse",
+    "status": "completed",
+    "item": [
+     {
+      "linkId": "a",
+      "answer": [
+       {
+        "valueBoolean": true
+       }
+      ]
+     },
+     {
+      "linkId": "b",
+      "answer": [
+       {
+        "valueBoolean": false
+       }
+      ]
+     }
+    ]
+   },
+   "rawResponse": null,
+   "mode": "AnswerList",
+   "language": "en",
+   "templates": [],
+   "expected": {
+    "text": "Vergrössert: ja\nVerkapselt: nein",
+    "mode": "AnswerList",
+    "count": 2,
+    "groups": [
+     {
+      "group": null,
+      "rows": [
+       {
+        "question": "Vergrössert",
+        "answer": "ja"
+       },
+       {
+        "question": "Verkapselt",
+        "answer": "nein"
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "words": {

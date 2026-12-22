@@ -23,6 +23,7 @@ import { allItems, type FhirQuestionnaire, type QuestionnaireResponse } from '..
 import { caseTypeForSave, chosenForm, formDescription, type FormPick } from '../questionnaires/formChoice';
 import { formText } from '../questionnaires/formText';
 import { hasAnswers, parseResponse, sanitizeResponse } from '../questionnaires/sanitizeResponse';
+import { formWords, questionnaireLanguage } from '../questionnaires/responseToText';
 import ImageUploader from './ImageUploader.vue';
 import UploadLinkPanel from './UploadLinkPanel.vue';
 import WizardAdminRow from './WizardAdminRow.vue';
@@ -126,6 +127,7 @@ const aiForm = ref<string | null>(null);
 const aiMarks = ref<Record<string, AiMarks>>({});
 const aiBump = ref(0);
 const chosen = computed(() => chosenForm(options.value, pickWithAi(options.value, pick.value, aiForm.value)));
+const structuredText = computed(() => options.value.length > 0 || assist.value);
 const formSuggested = computed(() => assist.value && formIsSuggestion(options.value, pick.value, aiForm.value));
 // A stored response is shown on the form version it was made on (W1).
 const shownForm = computed(() => {
@@ -248,7 +250,7 @@ async function load() {
     await loadStored(props.draft.id);
     matched.value = await formsFor(savedSite.value ?? '');
     pick.value = defaultPick(true);
-  } else if (assist.value) {
+  } else {
     matched.value = await formsFor('');
   }
 
@@ -675,7 +677,8 @@ const aiChips = computed(() => {
   const marks = form ? aiMarks.value[form.questionnaireId] : undefined;
   if (!assist.value || !marks) return [];
   const items = allItems(formDefinition.value);
-  const words = { yes: t('questionnaire.text.yes'), no: t('questionnaire.text.no'), attachment: t('questionnaire.text.attachment') };
+  const readerWords = { yes: t('questionnaire.text.yes'), no: t('questionnaire.text.no'), attachment: t('questionnaire.text.attachment') };
+  const words = formWords(questionnaireLanguage(formDefinition.value), readerWords);
   return stillAi(shownAnswers.value, marks).map((flat) => {
     const name = items.find((item) => item.linkId === flat.linkId)?.text ?? flat.linkId;
     return { linkId: flat.linkId, name, label: `${name}: ${answerText(flat.answer, words)}` };
@@ -735,7 +738,8 @@ watch(
       />
       <WizardCaseTypeChips v-if="group.showCaseType !== false" v-model="chips" :options="chipOptions" />
       <div class="field">
-        <label class="lbl" for="wz-text">{{ t('shell.wizard.text') }} <em class="hint">{{ t('shell.wizard.optional') }}</em></label>
+        <label class="lbl" for="wz-text">{{ t(structuredText ? 'shell.wizard.textStructured' : 'shell.wizard.text') }} <em class="hint">{{ t('shell.wizard.optional') }}</em></label>
+        <p v-if="structuredText" class="sub" data-testid="wizard-text-structured-hint">{{ t('shell.wizard.textStructuredHint') }}</p>
         <textarea id="wz-text" v-model="description" class="inp" rows="8" data-testid="wizard-text" />
         <WizardTemplateLink v-if="template" @insert="insertTemplate" />
         <small v-else class="muted">{{ t('shell.wizard.textHint') }}</small>
@@ -744,7 +748,6 @@ watch(
         <small class="muted">{{ t('shell.wizard.ai.hint') }}</small>
         <label class="row start"><input v-model="aiOff" type="checkbox" data-testid="wizard-ai-off"><span>{{ t('shell.wizard.ai.optOut') }}</span></label>
       </div>
-      <WizardBlindOption v-if="blindMode !== 'Never'" v-model="blindOpinions" />
     </section>
 
     <section v-else-if="current === 'images'" class="wz-card" data-testid="wizard-images">
@@ -753,6 +756,7 @@ watch(
       <ImageUploader v-if="caseId" :case-id="caseId" :images="images" @changed="imagesChanged" />
       <!-- R46/R47: the same Slide Converter block as on the case page's Add images; only where Slide Scan upload is on for the group (else nothing about it is shown). -->
       <UploadLinkPanel v-if="caseId && group.slideScan?.effective" :case-id="caseId" />
+      <WizardBlindOption v-if="blindMode !== 'Never'" v-model="blindOpinions" />
     </section>
 
     <template v-else>
@@ -794,6 +798,9 @@ watch(
           </div>
         </div>
         <LhcForm v-if="chosen" :key="`${chosen.questionnaireId}:${aiBump}`" ref="lhc" :questionnaire="formDefinition" :answers="shownAnswers" testid="wizard-lhc" />
+      </section>
+      <section v-if="current === 'sitef' && blindMode !== 'Never'" class="wz-card" data-testid="wizard-blind-card">
+        <WizardBlindOption v-model="blindOpinions" />
       </section>
     </template>
     <template #footer>
