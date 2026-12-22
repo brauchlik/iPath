@@ -26,6 +26,18 @@ export interface TemplateText {
 
 const englishWords: TextWords = { yes: 'yes', no: 'no' };
 
+// The form's own language decides the small words when iPath has them; otherwise the reader's words stay.
+const wordsByLanguage: Readonly<Record<string, TextWords>> = {
+  en: { yes: 'yes', no: 'no', attachment: 'attachment' },
+  de: { yes: 'ja', no: 'nein', attachment: 'Anhang' },
+  fr: { yes: 'oui', no: 'non', attachment: 'pièce jointe' },
+};
+
+export function formWords(formLanguage: string | null | undefined, readerWords: TextWords): TextWords {
+  const language = formLanguage ? primaryLanguage(formLanguage) : '';
+  return wordsByLanguage[language] ?? readerWords;
+}
+
 // A linkId is anything without braces or white space (Form Builder ids carry "/" and ".").
 const placeholder = /\{([^{}\s]+)\}/g;
 
@@ -55,14 +67,15 @@ export function readableText(
   template: string | null | undefined,
   words: TextWords = englishWords,
 ): { mode: TextMode; text: string; blocks: TemplateBlock[] | null } {
+  const effective = formWords(questionnaireLanguage(questionnaire), words);
   // blocks (TPLMD1): the template's Markdown for the page, only in Template mode and only when the template uses a mark; `text` is always the plain text.
   if (wanted === 'Template' && template && template.trim()) {
-    return { mode: 'Template', text: responseToText(questionnaire, response, 'Template', template, words), blocks: templateBlocks(template, response, words) };
+    return { mode: 'Template', text: responseToText(questionnaire, response, 'Template', template, effective), blocks: templateBlocks(template, response, effective) };
   }
 
-  if (wanted === 'Summary') return { mode: 'Summary', text: responseToText(questionnaire, response, 'Summary', null, words), blocks: null };
+  if (wanted === 'Summary') return { mode: 'Summary', text: responseToText(questionnaire, response, 'Summary', null, effective), blocks: null };
 
-  return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, words), blocks: null };
+  return { mode: 'AnswerList', text: responseToText(questionnaire, response, 'AnswerList', null, effective), blocks: null };
 }
 
 // The primary subtag of a language tag, lower case: "de-CH" and "DE" give "de". A blank tag gives "".

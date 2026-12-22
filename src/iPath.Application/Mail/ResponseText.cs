@@ -19,6 +19,24 @@ public sealed record TextWords(string Yes, string No, string Attachment)
         "fr" => new("oui", "non", "pièce jointe"),
         _ => new("yes", "no", "attachment"),
     };
+
+    // WIZTXT1: the form's own language decides the small words when iPath has them; otherwise the reader's words stay.
+    public static TextWords ForForm(string? formLanguage, TextWords readerWords)
+    {
+        if (string.IsNullOrWhiteSpace(formLanguage))
+        {
+            return readerWords;
+        }
+
+        var primary = formLanguage.Trim().Split('-', '_')[0].ToLowerInvariant();
+        return primary switch
+        {
+            "en" => new("yes", "no", "attachment"),
+            "de" => new("ja", "nein", "Anhang"),
+            "fr" => new("oui", "non", "pièce jointe"),
+            _ => readerWords,
+        };
+    }
 }
 
 public sealed record AnswerRow(string Question, string Answer);
@@ -45,6 +63,7 @@ public static partial class ResponseText
     {
         var (form, formLanguage) = ParseForm(questionnaireJson);
         var items = ParseResponse(responseJson);
+        words = TextWords.ForForm(formLanguage, words);
         var template = TemplateFor(templates, language, formLanguage);
         var groups = AnswerGroups(form, items, words);
         var (mode, text) = ReadableText(form, items, wanted, template, words);
